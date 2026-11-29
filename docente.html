@@ -704,24 +704,85 @@
         </div>
 
         <div class="doc-subpanel" id="analiticaTabTendencia" role="tabpanel" aria-labelledby="tabTendenciaBtn" data-analitica-panel="tendencia" hidden>
-          <article class="chart-card chart-card--trend">
-            <div class="chart-card__head">
-              <div>
-                <h2 class="chart-card__title">Tendencia Histórica de participación</h2>
-                <p class="chart-card__sub">Pasa el cursor sobre cualquier punto para ver el porcentaje exacto y el tema de la semana.</p>
+          <div class="trend-toolbar">
+            <p class="trend-toolbar__summary">Tendencia Histórica del ciclo · Seguimiento semanal</p>
+            <div class="trend-period-pills" id="trendPeriodToggle" role="group" aria-label="Filtro de periodo">
+              <button type="button" class="trend-period-pill is-active" data-trend-period="all" aria-pressed="true">Ciclo completo (S1–S8)</button>
+              <button type="button" class="trend-period-pill" data-trend-period="last4" aria-pressed="false">Últimas 4 semanas</button>
+            </div>
+          </div>
+
+          <div class="trend-layout-grid">
+            <article class="chart-card chart-card--trend">
+              <div class="chart-card__head trend-card__head">
+                <div>
+                  <h2 class="chart-card__title">Participación y comprensión semanal</h2>
+                  <p class="chart-card__sub">Pasa el cursor sobre cualquier semana para ver el tema, participación y comprensión.</p>
+                </div>
+                <div class="trend-series-controls" role="group" aria-label="Series visibles en el gráfico">
+                  <label class="trend-series-toggle trend-series-toggle--part">
+                    <input type="checkbox" id="trendShowParticipation" checked>
+                    <span class="trend-series-toggle__dot" aria-hidden="true"></span>
+                    <span>Participación</span>
+                  </label>
+                  <label class="trend-series-toggle trend-series-toggle--comp">
+                    <input type="checkbox" id="trendShowComprehension" checked>
+                    <span class="trend-series-toggle__dot" aria-hidden="true"></span>
+                    <span>Comprensión</span>
+                  </label>
+                </div>
               </div>
-              <div class="trend-summary-pills" id="trendSummaryPills"></div>
-            </div>
-            <div class="trend-chart-wrap" id="trendChartWrap">
-              <svg id="trendChart" class="trend-chart" viewBox="0 0 680 300" role="img" aria-labelledby="trendTitle">
-                <title id="trendTitle">Tendencia Histórica de participación por semana</title>
-              </svg>
-              <div class="trend-tooltip" id="trendTooltip" hidden role="status"></div>
-            </div>
-            <ul class="trend-legend">
-              <li><span class="trend-legend__swatch"></span> Eje X: semanas del ciclo · Eje Y: % de participación del grupo</li>
-            </ul>
-          </article>
+
+              <div class="trend-chart-wrap" id="trendChartWrap">
+                <svg id="trendChart" class="trend-chart" viewBox="0 0 700 300" role="img" aria-labelledby="trendTitle">
+                  <title id="trendTitle">Tendencia Histórica de participación y comprensión por semana</title>
+                </svg>
+                <div class="trend-tooltip" id="trendTooltip" hidden role="status"></div>
+              </div>
+
+              <ul class="trend-legend">
+                <li><span class="trend-legend__swatch trend-legend__swatch--part"></span> Participación</li>
+                <li><span class="trend-legend__swatch trend-legend__swatch--comp"></span> Comprensión</li>
+                <li class="trend-legend__axes">Eje X: semanas del ciclo · Eje Y: % Participación y Comprensión</li>
+              </ul>
+
+              <div class="trend-insight-bar" id="trendInsightBar" role="note">
+                <span class="trend-insight-bar__icon" aria-hidden="true">💡</span>
+                <p class="trend-insight-bar__text">La participación repuntó en S8 (+7 pts frente a S7), pero la comprensión bajó en Polimorfismo: se sugiere aplicar una dinámica breve en clase.</p>
+              </div>
+            </article>
+
+            <aside class="trend-kpi-grid" id="trendKpiGrid" aria-label="Indicadores clave de tendencia">
+              <article class="trend-kpi-card">
+                <span class="trend-kpi-card__label">Participación actual</span>
+                <div class="trend-kpi-card__row">
+                  <p class="trend-kpi-card__value" id="trendKpiPartValue">78%</p>
+                  <span class="trend-kpi-badge trend-kpi-badge--mint" id="trendKpiPartDelta">+7 pts vs S7</span>
+                </div>
+              </article>
+              <article class="trend-kpi-card">
+                <span class="trend-kpi-card__label">Comprensión actual</span>
+                <div class="trend-kpi-card__row">
+                  <p class="trend-kpi-card__value" id="trendKpiCompValue">64%</p>
+                  <span class="trend-kpi-badge trend-kpi-badge--danger" id="trendKpiCompDelta">-2 pts vs S7</span>
+                </div>
+              </article>
+              <article class="trend-kpi-card">
+                <span class="trend-kpi-card__label">Promedio del ciclo</span>
+                <div class="trend-kpi-card__row">
+                  <p class="trend-kpi-card__value" id="trendKpiAvgValue">81%</p>
+                  <span class="trend-kpi-card__meta">Participación media</span>
+                </div>
+              </article>
+              <article class="trend-kpi-card">
+                <span class="trend-kpi-card__label">Mejor semana</span>
+                <div class="trend-kpi-card__row">
+                  <p class="trend-kpi-card__value" id="trendKpiBestWeek">S1</p>
+                  <span class="trend-kpi-card__meta" id="trendKpiBestTopic">Introducción a POO</span>
+                </div>
+              </article>
+            </aside>
+          </div>
         </div>
       </section>
 

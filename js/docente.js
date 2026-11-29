@@ -379,14 +379,14 @@ const activities = [
 ];
 
 const trendWeeks = [
-  { week: 'S1', value: 92, topic: 'Introducción a OOP' },
-  { week: 'S2', value: 88, topic: 'Clases y objetos' },
-  { week: 'S3', value: 84, topic: 'Encapsulamiento' },
-  { week: 'S4', value: 79, topic: 'Constructores' },
-  { week: 'S5', value: 81, topic: 'Relaciones' },
-  { week: 'S6', value: 74, topic: 'Herencia I' },
-  { week: 'S7', value: 71, topic: 'Herencia II' },
-  { week: 'S8', value: 78, topic: 'Polimorfismo' }
+  { week: 'S1', value: 92, comprehension: 84, topic: 'Introducción a POO' },
+  { week: 'S2', value: 88, comprehension: 80, topic: 'Clases y objetos' },
+  { week: 'S3', value: 84, comprehension: 76, topic: 'Encapsulamiento' },
+  { week: 'S4', value: 79, comprehension: 72, topic: 'Constructores' },
+  { week: 'S5', value: 81, comprehension: 74, topic: 'Relaciones' },
+  { week: 'S6', value: 74, comprehension: 69, topic: 'Herencia I' },
+  { week: 'S7', value: 71, comprehension: 66, topic: 'Herencia II' },
+  { week: 'S8', value: 78, comprehension: 64, topic: 'Polimorfismo' }
 ];
 
 const wordClusters = [
@@ -1469,70 +1469,159 @@ document.getElementById('activityDetailModal')?.addEventListener('click', (event
 });
 
 /* ——— Tendencia Histórica (HU-021) ——— */
-function renderTrendChart() {
-  const svg = document.getElementById('trendChart');
-  const pillsWrap = document.getElementById('trendSummaryPills');
-  if (!svg) return;
+let trendPeriod = 'all';
+let showParticipationSeries = true;
+let showComprehensionSeries = true;
+let lastTrendRenderWidth = 0;
 
-  const avg = Math.round(trendWeeks.reduce((acc, d) => acc + d.value, 0) / trendWeeks.length);
+function buildSmoothSvgPath(points, minY, maxY) {
+  if (points.length === 0) return '';
+  if (points.length === 1) return `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}`;
+  let d = `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i === 0 ? i : i - 1];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[i + 2 < points.length ? i + 2 : i + 1];
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = Math.min(maxY, Math.max(minY, p1.y + (p2.y - p0.y) / 6));
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = Math.min(maxY, Math.max(minY, p2.y - (p3.y - p1.y) / 6));
+    d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
+
+function renderTrendKpis() {
   const last = trendWeeks[trendWeeks.length - 1];
   const prev = trendWeeks[trendWeeks.length - 2] || last;
-  const delta = last.value - prev.value;
-  if (pillsWrap) {
-    pillsWrap.innerHTML = `
-      <span class="status-chip status-chip--purple">Promedio ciclo: ${avg}%</span>
-      <span class="status-chip ${delta >= 0 ? 'status-chip--mint' : 'status-chip--amber'}">Última (${last.week}): ${last.value}% (${delta >= 0 ? `+${delta}` : delta} pts)</span>
-    `;
-  }
+  const partDelta = last.value - prev.value;
+  const compDelta = last.comprehension - prev.comprehension;
+  const avgPart = Math.round(trendWeeks.reduce((acc, d) => acc + d.value, 0) / trendWeeks.length);
+  const bestWeek = trendWeeks.reduce((best, d) => (d.value > best.value ? d : best), trendWeeks[0]);
 
-  const w = 680;
-  const h = 300;
-  const pad = { t: 22, r: 28, b: 54, l: 64 };
+  const setKpiText = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  const setDeltaBadge = (id, delta, prevLabel) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const sign = delta >= 0 ? `+${delta}` : `${delta}`;
+    el.textContent = `${sign} pts vs ${prevLabel}`;
+    el.className = `trend-kpi-badge ${delta >= 0 ? 'trend-kpi-badge--mint' : 'trend-kpi-badge--danger'}`;
+  };
+
+  setKpiText('trendKpiPartValue', `${last.value}%`);
+  setDeltaBadge('trendKpiPartDelta', partDelta, prev.week);
+  setKpiText('trendKpiCompValue', `${last.comprehension}%`);
+  setDeltaBadge('trendKpiCompDelta', compDelta, prev.week);
+  setKpiText('trendKpiAvgValue', `${avgPart}%`);
+  setKpiText('trendKpiBestWeek', bestWeek.week);
+  setKpiText('trendKpiBestTopic', bestWeek.topic);
+}
+
+function renderTrendChart() {
+  const svg = document.getElementById('trendChart');
+  const wrap = document.getElementById('trendChartWrap');
+  const tooltip = document.getElementById('trendTooltip');
+  renderTrendKpis();
+  if (tooltip) tooltip.hidden = true;
+  if (!svg) return;
+
+  const visibleWeeks = trendPeriod === 'last4' ? trendWeeks.slice(-4) : trendWeeks;
+  const measuredWidth = Math.round(Math.max(wrap?.clientWidth || 0, svg?.clientWidth || 0));
+  if (measuredWidth > 0) lastTrendRenderWidth = measuredWidth;
+  const w = measuredWidth > 0 ? measuredWidth : 700;
+  const h = 286;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  const pad = { t: 18, r: 22, b: 44, l: 52 };
   const innerW = w - pad.l - pad.r;
   const innerH = h - pad.t - pad.b;
+  const baseY = pad.t + innerH;
   const maxY = 100;
-  const points = trendWeeks.map((d, i) => {
-    const x = pad.l + (i / (trendWeeks.length - 1)) * innerW;
-    const y = pad.t + innerH - (d.value / maxY) * innerH;
-    return { ...d, x, y };
+
+  const points = visibleWeeks.map((d, i) => {
+    const stepRatio = visibleWeeks.length > 1 ? i / (visibleWeeks.length - 1) : 0.5;
+    const x = pad.l + stepRatio * innerW;
+    const yPart = pad.t + innerH - (d.value / maxY) * innerH;
+    const yComp = pad.t + innerH - (d.comprehension / maxY) * innerH;
+    return { ...d, x, yPart, yComp };
   });
 
   const grid = [0, 25, 50, 75, 100].map((v) => {
     const y = pad.t + innerH - (v / maxY) * innerH;
-    return `<line x1="${pad.l}" y1="${y}" x2="${w - pad.r}" y2="${y}" stroke="#E4E7EF" /><text x="${pad.l - 10}" y="${y + 4}" text-anchor="end" class="trend-axis">${v}%</text>`;
+    return `<line x1="${pad.l}" y1="${y}" x2="${w - pad.r}" y2="${y}" stroke="#E4E7EF" stroke-dasharray="${v === 0 ? '' : '3 3'}" /><text x="${pad.l - 10}" y="${y + 4}" text-anchor="end" class="trend-axis">${v}%</text>`;
   }).join('');
 
-  const line = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
-  const dots = points.map((p, i) => `
-    <circle class="trend-dot" data-week-index="${i}" tabindex="0" role="button" aria-label="${p.week}: ${p.value}% de participación · Tema: ${escapeHtml(p.topic)}" cx="${p.x}" cy="${p.y}" r="7" fill="#5558F5" stroke="#fff" stroke-width="2" />
-  `).join('');
-  const labels = points.map((p) => `<text x="${p.x}" y="${h - 24}" text-anchor="middle" class="trend-axis">${p.week}</text>`).join('');
+  const labels = points.map((p) => `<text x="${p.x}" y="${h - 22}" text-anchor="middle" class="trend-axis">${p.week}</text>`).join('');
   const axisTitles = `
     <text x="${pad.l + innerW / 2}" y="${h - 6}" text-anchor="middle" class="trend-axis">Semanas del ciclo</text>
-    <text x="16" y="${pad.t + innerH / 2}" text-anchor="middle" transform="rotate(-90 16 ${pad.t + innerH / 2})" class="trend-axis">% Participación</text>
+    <text x="15" y="${pad.t + innerH / 2}" text-anchor="middle" transform="rotate(-90 15 ${pad.t + innerH / 2})" class="trend-axis">% Participación</text>
   `;
 
+  if (!showParticipationSeries && !showComprehensionSeries) {
+    svg.innerHTML = `
+      ${grid}
+      ${labels}
+      ${axisTitles}
+      <text x="${pad.l + innerW / 2}" y="${pad.t + innerH / 2}" text-anchor="middle" class="trend-axis">Activa al menos una serie para visualizar la tendencia.</text>
+    `;
+    return;
+  }
+
+  const partPts = points.map((p) => ({ x: p.x, y: p.yPart }));
+  const compPts = points.map((p) => ({ x: p.x, y: p.yComp }));
+  const partLine = showParticipationSeries ? buildSmoothSvgPath(partPts, pad.t, baseY) : '';
+  const compLine = showComprehensionSeries ? buildSmoothSvgPath(compPts, pad.t, baseY) : '';
+  const partArea = showParticipationSeries && partPts.length > 0
+    ? `${partLine} L${partPts[partPts.length - 1].x.toFixed(1)},${baseY.toFixed(1)} L${partPts[0].x.toFixed(1)},${baseY.toFixed(1)} Z`
+    : '';
+
+  const hitHalfW = Math.max(18, innerW / (Math.max(visibleWeeks.length - 1, 1) * 2.4));
+  const dots = points.map((p, i) => `
+    <g class="trend-dot" data-week-index="${i}" tabindex="0" role="button" aria-label="${p.week}: ${p.value}% participación, ${p.comprehension}% comprensión · Tema: ${escapeHtml(p.topic)}">
+      <rect x="${(p.x - hitHalfW).toFixed(1)}" y="${pad.t}" width="${(hitHalfW * 2).toFixed(1)}" height="${innerH}" fill="transparent" />
+      ${showParticipationSeries ? `<circle cx="${p.x.toFixed(1)}" cy="${p.yPart.toFixed(1)}" r="5" fill="#5B5FEF" stroke="#fff" stroke-width="2" />` : ''}
+      ${showComprehensionSeries ? `<circle cx="${p.x.toFixed(1)}" cy="${p.yComp.toFixed(1)}" r="5" fill="#14B8A6" stroke="#fff" stroke-width="2" />` : ''}
+    </g>
+  `).join('');
+
   svg.innerHTML = `
+    <defs>
+      <linearGradient id="trendParticipationGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#5B5FEF" stop-opacity="0.22" />
+        <stop offset="100%" stop-color="#5B5FEF" stop-opacity="0.01" />
+      </linearGradient>
+    </defs>
     ${grid}
-    <path d="${line}" fill="none" stroke="#5558F5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+    ${showParticipationSeries ? `<path d="${partArea}" fill="url(#trendParticipationGrad)" />` : ''}
+    ${showParticipationSeries ? `<path d="${partLine}" fill="none" stroke="#5B5FEF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+    ${showComprehensionSeries ? `<path d="${compLine}" fill="none" stroke="#14B8A6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ''}
     ${dots}
     ${labels}
     ${axisTitles}
   `;
 
-  const tooltip = document.getElementById('trendTooltip');
   const showPointTooltip = (pointIndex) => {
     if (!tooltip) return;
     const d = points[pointIndex];
     if (!d) return;
+    const anchorY = showParticipationSeries && showComprehensionSeries
+      ? Math.min(d.yPart, d.yComp)
+      : (showParticipationSeries ? d.yPart : d.yComp);
     const xPct = (d.x / w) * 100;
-    const yPct = (d.y / h) * 100;
-    const translateX = xPct > 78 ? '-92%' : xPct < 22 ? '-8%' : '-50%';
-    const showBelow = yPct < 38;
+    const yPct = (anchorY / h) * 100;
+    const translateX = xPct > 76 ? '-92%' : xPct < 24 ? '-8%' : '-50%';
+    const showBelow = yPct < 42;
     tooltip.hidden = false;
-    tooltip.innerHTML = `<strong>${d.week}: ${d.value}% participación</strong><br>Tema: ${escapeHtml(d.topic)}`;
+    tooltip.innerHTML = `
+      <strong>${d.week} · ${escapeHtml(d.topic)}</strong>
+      <div class="trend-tooltip__row"><span class="trend-tooltip__dot trend-tooltip__dot--part"></span>Participación: <strong>${d.value}%</strong></div>
+      <div class="trend-tooltip__row"><span class="trend-tooltip__dot trend-tooltip__dot--comp"></span>Comprensión: <strong>${d.comprehension}%</strong></div>
+    `;
     tooltip.style.left = `${xPct.toFixed(1)}%`;
-    tooltip.style.top = showBelow ? `${(yPct + 6).toFixed(1)}%` : `${Math.max(4, yPct - 6).toFixed(1)}%`;
+    tooltip.style.top = showBelow ? `${(yPct + 8).toFixed(1)}%` : `${Math.max(4, yPct - 6).toFixed(1)}%`;
     tooltip.style.transform = `translate(${translateX}, ${showBelow ? '0' : '-100%'})`;
   };
   const hidePointTooltip = () => {
@@ -1547,6 +1636,50 @@ function renderTrendChart() {
     dot.addEventListener('blur', hidePointTooltip);
   });
 }
+
+document.getElementById('trendPeriodToggle')?.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-trend-period]');
+  if (!btn) return;
+  const nextPeriod = btn.dataset.trendPeriod === 'last4' ? 'last4' : 'all';
+  if (nextPeriod === trendPeriod) return;
+  trendPeriod = nextPeriod;
+  document.querySelectorAll('#trendPeriodToggle [data-trend-period]').forEach((item) => {
+    const active = item.dataset.trendPeriod === trendPeriod;
+    item.classList.toggle('is-active', active);
+    item.setAttribute('aria-pressed', String(active));
+  });
+  renderTrendChart();
+});
+
+document.getElementById('trendShowParticipation')?.addEventListener('change', (event) => {
+  showParticipationSeries = Boolean(event.target.checked);
+  renderTrendChart();
+});
+
+document.getElementById('trendShowComprehension')?.addEventListener('change', (event) => {
+  showComprehensionSeries = Boolean(event.target.checked);
+  renderTrendChart();
+});
+
+const trendChartWrapEl = document.getElementById('trendChartWrap');
+function syncTrendChartWidth() {
+  if (!trendChartWrapEl) return;
+  const width = Math.round(trendChartWrapEl.clientWidth || 0);
+  if (width > 0 && Math.abs(width - lastTrendRenderWidth) >= 2) {
+    renderTrendChart();
+  }
+}
+
+if (trendChartWrapEl && typeof ResizeObserver === 'function') {
+  const trendResizeObserver = new ResizeObserver((entries) => {
+    const width = Math.round(entries[0]?.contentRect?.width || 0);
+    if (width > 0 && Math.abs(width - lastTrendRenderWidth) >= 2) {
+      renderTrendChart();
+    }
+  });
+  trendResizeObserver.observe(trendChartWrapEl);
+}
+window.addEventListener('resize', syncTrendChartWidth);
 
 /* ——— Crear contenido: Paso 1 (Material base y nivel) + Paso 2 (Multimedia y Flashcards) ——— */
 const MICROMODULES_STORAGE_KEYS = {
