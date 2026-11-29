@@ -929,6 +929,63 @@
     };
   }
 
+  function resolveStudentDisplayName(storedUserJson) {
+    if (!storedUserJson) return 'Estudiante NexIA';
+    try {
+      const parsed = JSON.parse(storedUserJson);
+      const explicitName = String(parsed?.name || '').trim();
+      if (explicitName && explicitName.toLowerCase() !== 'usuario') {
+        return explicitName;
+      }
+      const email = String(parsed?.email || '').trim();
+      if (email && email.includes('@')) {
+        const prefix = email.split('@')[0].replace(/[._-]+/g, ' ').trim();
+        if (prefix) {
+          return prefix
+            .split(/\s+/)
+            .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+            .join(' ');
+        }
+      }
+    } catch {
+      return 'Estudiante NexIA';
+    }
+    return 'Estudiante NexIA';
+  }
+
+  function validateSimulationProposal(text) {
+    const clean = String(text || '').trim();
+    if (clean.length < 10) {
+      return {
+        ok: false,
+        error: 'Escribe al menos una breve propuesta (mín. 10 caracteres) o graba una nota de voz antes de enviar.'
+      };
+    }
+    return { ok: true, text: clean };
+  }
+
+  function parseLoginRoleParam(searchString) {
+    const raw = String(searchString || '');
+    if (!raw) return null;
+    const params = new URLSearchParams(raw.startsWith('?') ? raw : `?${raw}`);
+    const role = (params.get('role') || '').trim().toLowerCase();
+    if (role === 'docente') {
+      return {
+        role: 'docente',
+        defaultEmail: 'docente@gmail.com',
+        subtitle: 'Acceso docente seleccionado · Ingresa tu contraseña para abrir el panel preclase.'
+      };
+    }
+    if (role === 'estudiante') {
+      return {
+        role: 'estudiante',
+        defaultEmail: '',
+        subtitle: 'Acceso estudiante seleccionado · Ingresa con tu correo para abrir tu espacio.'
+      };
+    }
+    return null;
+  }
+
   return {
     LESSON_CONCEPTS,
     COURSES_CATALOG,
@@ -951,6 +1008,9 @@
     getPracticeExercise,
     createViewHistory,
     getSpaceExerciseStep,
+    resolveStudentDisplayName,
+    validateSimulationProposal,
+    parseLoginRoleParam,
     validateUploadedFile,
     cyclePlaybackSpeed,
     seekMediaTime,

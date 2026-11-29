@@ -54,6 +54,11 @@ function navigateToView(targetViewId, options = {}) {
     }
   }
 
+  if (targetViewId !== 'leccion') {
+    if (typeof stopAudioTimer === 'function') stopAudioTimer();
+    if (typeof stopVideoTimer === 'function') stopVideoTimer();
+  }
+
   if (targetViewId === 'autoevaluacion' && typeof quizStartTime !== 'undefined') {
     quizStartTime = Date.now();
     quizClickTimestamps = [];
@@ -2095,13 +2100,22 @@ function renderVideoState() {
   }
 }
 
+function stopVideoTimer() {
+  videoPlaying = false;
+  if (videoTimer) {
+    window.clearInterval(videoTimer);
+    videoTimer = null;
+  }
+  if (videoPlayBtn) {
+    videoPlayBtn.classList.add('is-paused');
+    videoPlayBtn.setAttribute('aria-label', 'Reproducir');
+  }
+}
+
 if (videoPlayBtn && studentLogic) {
   videoPlayBtn.addEventListener('click', () => {
     if (videoPlaying) {
-      videoPlaying = false;
-      if (videoTimer) window.clearInterval(videoTimer);
-      videoPlayBtn.classList.add('is-paused');
-      videoPlayBtn.setAttribute('aria-label', 'Reproducir');
+      stopVideoTimer();
       return;
     }
     videoPlaying = true;
@@ -2110,12 +2124,7 @@ if (videoPlayBtn && studentLogic) {
     videoTimer = window.setInterval(() => {
       videoSeconds = studentLogic.seekMediaTime(videoSeconds, 1, MEDIA_DURATION_SEC);
       renderVideoState();
-      if (videoSeconds >= MEDIA_DURATION_SEC) {
-        videoPlaying = false;
-        window.clearInterval(videoTimer);
-        videoPlayBtn.classList.add('is-paused');
-        videoPlayBtn.setAttribute('aria-label', 'Reproducir');
-      }
+      if (videoSeconds >= MEDIA_DURATION_SEC) stopVideoTimer();
     }, 1000);
   });
 }
@@ -2412,5 +2421,75 @@ document.addEventListener('click', (event) => {
   if (!practiceTrigger) return;
   renderPracticeExercise(practiceTrigger.dataset.practiceTopic);
 });
+
+/* 11. Pilar 3 — Sesión sincronizada, cierre de modales, pausa en tabs y validación de simulación */
+if (studentLogic) {
+  const initialStudentName = studentLogic.resolveStudentDisplayName(localStorage.getItem('nexia_user'));
+  applyStudentName(initialStudentName);
+}
+
+if (saveProfileBtn && studentLogic) {
+  saveProfileBtn.addEventListener('click', () => {
+    const res = studentLogic.validateProfileUpdate(profileNameInput?.value, profileScheduleInput?.value);
+    if (!res.ok) return;
+    try {
+      const current = JSON.parse(localStorage.getItem('nexia_user') || '{}');
+      localStorage.setItem('nexia_user', JSON.stringify({ ...current, name: res.name, role: 'estudiante' }));
+    } catch {
+      localStorage.setItem('nexia_user', JSON.stringify({ name: res.name, role: 'estudiante' }));
+    }
+  });
+}
+
+const logoutStudentBtn = document.getElementById('logoutStudentBtn');
+if (logoutStudentBtn) {
+  logoutStudentBtn.addEventListener('click', () => {
+    localStorage.removeItem('nexia_role');
+    localStorage.removeItem('nexia_user');
+  });
+}
+
+function closeAllStudentModals() {
+  document.querySelectorAll('.doubt-modal').forEach((modal) => {
+    modal.hidden = true;
+  });
+}
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    closeAllStudentModals();
+  }
+});
+
+document.querySelectorAll('.doubt-modal').forEach((modal) => {
+  modal.addEventListener('click', (event) => {
+    if (event.target === modal) {
+      modal.hidden = true;
+    }
+  });
+});
+
+lessonTabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    const target = tab.dataset.lessonTab;
+    if (target !== 'audio' && typeof stopAudioTimer === 'function') stopAudioTimer();
+    if (target !== 'video' && typeof stopVideoTimer === 'function') stopVideoTimer();
+  });
+});
+
+const simSubmitBtn = document.getElementById('simSubmitBtn');
+if (simSubmitBtn && studentLogic) {
+  simSubmitBtn.addEventListener('click', () => {
+    const check = studentLogic.validateSimulationProposal(simProposalInput?.value);
+    if (!check.ok) {
+      if (voiceFeedbackNote) voiceFeedbackNote.textContent = check.error;
+      showStudentToast(check.error);
+      if (simProposalInput) simProposalInput.focus();
+      return;
+    }
+    navigateToView('repaso-resumen');
+  });
+}
+
 
 
