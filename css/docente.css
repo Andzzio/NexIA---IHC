@@ -809,6 +809,107 @@
   background: var(--doc-error);
 }
 
+/* Barra compacta de sesión preclase (HU-013) */
+.session-bar {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--doc-mint);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.session-bar__info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+}
+
+.session-bar__label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--doc-text);
+}
+
+.session-bar__sep {
+  color: var(--color-text-muted);
+}
+
+.session-bar__timer {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.session-bar__btn {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.session-modal-summary {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.session-modal__section-label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+/* Sub-pestañas internas de Panel preclase */
+.doc-subtabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: #EFEFFE;
+  padding: 5px;
+  border-radius: 14px;
+  margin-bottom: 18px;
+}
+
+.doc-subtab {
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 10px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.doc-subtab:hover {
+  color: var(--doc-text);
+}
+
+.doc-subtab.is-active {
+  background: var(--color-surface);
+  color: var(--doc-primary-dark);
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}
+
+.doc-subpanel[hidden] {
+  display: none !important;
+}
+
+.doc-subpanel > .chart-card:first-child {
+  margin-top: 0;
+}
+
 .lock-card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -988,8 +1089,181 @@
   color: var(--color-text-muted);
 }
 
+/* HU-022: Priorización de tarjetas críticas */
+.priority-card {
+  margin-top: 18px;
+}
+
+.priority-summary-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.priority-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.priority-mini-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  background: var(--color-surface-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.priority-mini-card--active {
+  background: #FFFBEB;
+  border-color: #FDE68A;
+}
+
+.priority-mini-card--ok {
+  background: #ECFDF5;
+  border-color: #A7F3D0;
+}
+
+.priority-mini-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.priority-mini-card__area {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-primary-text);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.priority-mini-card__title {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--doc-text);
+}
+
+.priority-mini-card__ref {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+
+.threshold-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.threshold-preview__box {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.88rem;
+}
+
+.threshold-preview__box--warn {
+  background: #FFFBEB;
+  border-color: #FDE68A;
+}
+
+.threshold-preview__box--ok {
+  background: #ECFDF5;
+  border-color: #A7F3D0;
+}
+
+.threshold-preview__list {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--color-text-muted);
+}
+
+.modal-cognitive-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+
+.modal-cognitive-chip {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.84rem;
+}
+
+.modal-cognitive-chip--below {
+  background: #FEF2F2;
+  border-color: #FECACA;
+}
+
+.modal-cognitive-chip--ok {
+  background: #ECFDF5;
+  border-color: #A7F3D0;
+}
+
+.modal-priority-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  margin-bottom: 14px;
+  font-size: 0.88rem;
+}
+
+.modal-priority-box--warn {
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+}
+
+.modal-priority-box--ok {
+  background: #ECFDF5;
+  border: 1px solid #A7F3D0;
+}
+
 @media (min-width: 768px) {
   .live-pill { display: inline-flex; }
+
+  .session-bar {
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 16px;
+  }
+
+  .session-bar__info {
+    flex-wrap: nowrap;
+  }
+
+  .session-bar__btn {
+    width: auto;
+    flex-shrink: 0;
+  }
+
+  .doc-subtabs {
+    display: inline-grid;
+    grid-template-columns: auto auto;
+    min-width: 420px;
+  }
+
+  .doc-subtab {
+    padding: 10px 22px;
+  }
+
+  .priority-cards-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 
   .lock-card__head {
     flex-direction: row;

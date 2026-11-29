@@ -148,181 +148,200 @@
           </div>
         </div>
 
-        <div class="doc-kpi-grid" id="preclaseKpis">
-          <article class="stat-card stat-card--tall">
-            <div class="stat-card__top">
-              <span class="icon-box icon-box--purple" aria-hidden="true">%</span>
-              <p class="stat-card__value" id="kpiParticipacion">78%</p>
-            </div>
-            <p class="stat-card__label">Participación</p>
-            <p class="stat-card__foot" id="kpiParticipacionFoot">19 de 24 completaron</p>
-          </article>
-          <article class="stat-card stat-card--tall">
-            <div class="stat-card__top">
-              <span class="icon-box icon-box--mint" aria-hidden="true">✓</span>
-              <p class="stat-card__value" id="kpiComprension">64%</p>
-            </div>
-            <p class="stat-card__label">Comprensión general</p>
-            <p class="stat-card__foot">Asimilación del grupo</p>
-          </article>
-          <article class="stat-card stat-card--tall">
-            <div class="stat-card__top">
-              <span class="icon-box icon-box--amber" aria-hidden="true">!</span>
-              <p class="stat-card__value" id="kpiCriticos">3</p>
-            </div>
-            <p class="stat-card__label">Temas críticos</p>
-            <p class="stat-card__foot">Requieren nivelación</p>
-          </article>
-          <article class="stat-card stat-card--tall">
-            <div class="stat-card__top">
-              <span class="icon-box icon-box--purple" aria-hidden="true">⏱</span>
-              <p class="stat-card__value" id="kpiLive">+2</p>
-            </div>
-            <p class="stat-card__label">Nuevos intentos</p>
-            <p class="stat-card__foot">Últimos 5 minutos</p>
-          </article>
+        <!-- HU-013: Barra superior compacta de sesión y bloqueo automático -->
+        <div class="session-bar lock-card--open" id="preclaseLockCard" role="region" aria-label="Estado de la sesión preclase">
+          <div class="session-bar__info">
+            <span class="lock-status-pill lock-status-pill--open" id="lockStatusBadge" role="status" aria-live="polite">Abierto</span>
+            <span class="session-bar__label">Cuestionario preclase</span>
+            <span class="session-bar__sep" aria-hidden="true">·</span>
+            <span class="session-bar__timer" id="lockTimerDisplay">--:--:--</span>
+          </div>
+          <button type="button" class="app-btn app-btn--sm app-btn--primary session-bar__btn" id="openSessionTimeModalBtn">Gestionar tiempo / cierre</button>
         </div>
 
-        <!-- HU-013: Cierre automático y bloqueo del material preclase -->
-        <article class="lock-card lock-card--open" id="preclaseLockCard" aria-labelledby="lockCardTitle">
-          <div class="lock-card__head">
-            <div>
-              <p class="lock-card__eyebrow">HU-013 · CIERRE AUTOMÁTICO PRECLASE</p>
-              <h2 class="lock-card__title" id="lockCardTitle">Control de acceso al cuestionario</h2>
-            </div>
-            <span class="lock-status-pill lock-status-pill--open" id="lockStatusBadge" role="status" aria-live="polite">Abierto</span>
+        <!-- Sub-pestañas internas de Panel preclase -->
+        <div class="doc-subtabs" role="tablist" aria-label="Vistas del panel preclase">
+          <button
+            type="button"
+            class="doc-subtab is-active"
+            id="tabDiagnosticoBtn"
+            role="tab"
+            aria-selected="true"
+            aria-controls="preclaseTabDiagnostico"
+            data-preclase-tab="diagnostico"
+          >
+            Diagnóstico del grupo
+          </button>
+          <button
+            type="button"
+            class="doc-subtab"
+            id="tabEstudiantesBtn"
+            role="tab"
+            aria-selected="false"
+            aria-controls="preclaseTabEstudiantes"
+            data-preclase-tab="estudiantes"
+          >
+            Estudiantes y lectura base
+          </button>
+        </div>
+
+        <!-- Pestaña 1: Diagnóstico del grupo -->
+        <div class="doc-subpanel is-active" id="preclaseTabDiagnostico" role="tabpanel" aria-labelledby="tabDiagnosticoBtn" data-preclase-panel="diagnostico">
+          <div class="doc-kpi-grid" id="preclaseKpis">
+            <article class="stat-card stat-card--tall">
+              <div class="stat-card__top">
+                <span class="icon-box icon-box--purple" aria-hidden="true">%</span>
+                <p class="stat-card__value" id="kpiParticipacion">78%</p>
+              </div>
+              <p class="stat-card__label">Participación</p>
+              <p class="stat-card__foot" id="kpiParticipacionFoot">19 de 24 completaron</p>
+            </article>
+            <article class="stat-card stat-card--tall">
+              <div class="stat-card__top">
+                <span class="icon-box icon-box--mint" aria-hidden="true">✓</span>
+                <p class="stat-card__value" id="kpiComprension">64%</p>
+              </div>
+              <p class="stat-card__label">Comprensión general</p>
+              <p class="stat-card__foot">Asimilación del grupo</p>
+            </article>
+            <article class="stat-card stat-card--tall">
+              <div class="stat-card__top">
+                <span class="icon-box icon-box--amber" aria-hidden="true">!</span>
+                <p class="stat-card__value" id="kpiCriticos">3</p>
+              </div>
+              <p class="stat-card__label">Temas críticos</p>
+              <p class="stat-card__foot">Requieren nivelación</p>
+            </article>
+            <article class="stat-card stat-card--tall">
+              <div class="stat-card__top">
+                <span class="icon-box icon-box--purple" aria-hidden="true">⏱</span>
+                <p class="stat-card__value" id="kpiLive">+2</p>
+              </div>
+              <p class="stat-card__label">Nuevos intentos</p>
+              <p class="stat-card__foot">Últimos 5 minutos</p>
+            </article>
           </div>
 
-          <div class="lock-meta-grid">
-            <div class="lock-meta-item">
-              <p class="lock-meta-item__label">Horario oficial sincronizado</p>
-              <p class="lock-meta-item__value" id="lockScheduleDisplay">POO · Sección A — 08:00</p>
-              <p class="lock-meta-item__sub" id="lockSyncDisplay">Sincronizado con horario oficial</p>
-            </div>
-            <div class="lock-meta-item">
-              <p class="lock-meta-item__label">Reloj y cierre programado</p>
-              <p class="lock-meta-item__value" id="lockTimerDisplay">--:--:--</p>
-              <p class="lock-meta-item__sub" id="lockDeadlineDisplay">Cierre automático al iniciar la clase</p>
-            </div>
-            <div class="lock-meta-item">
-              <p class="lock-meta-item__label">Botón «Enviar evaluación» (alumnos)</p>
-              <p class="lock-meta-item__value" id="lockStudentBtnDisplay">Habilitado</p>
-              <p class="lock-meta-item__sub" id="lockExtraSummary">Sin tiempo adicional otorgado</p>
-            </div>
+          <article class="exec-card" id="executiveCard">
+            <p class="exec-card__eyebrow">PRIORIDAD EN CLASE</p>
+            <h2 class="exec-card__title">3 puntos teóricos a aclarar hoy</h2>
+            <ol class="exec-card__list" id="executivePoints">
+              <li><strong>Polimorfismo vs sobrecarga:</strong> el 58% confunde ambos conceptos.</li>
+              <li><strong>Sobreescritura de métodos:</strong> errores al identificar qué método se ejecuta.</li>
+              <li><strong>Clases abstractas:</strong> duda sobre cuándo declarar un método abstracto.</li>
+            </ol>
+          </article>
+
+          <div class="doc-split-grid">
+            <article class="chart-card">
+              <div class="chart-card__head">
+                <div>
+                  <h2 class="chart-card__title">Errores más frecuentes</h2>
+                  <p class="chart-card__sub">Síntesis del cuestionario preclase</p>
+                </div>
+                <span class="status-chip status-chip--purple" id="chartModuleLabel">Todos los módulos</span>
+              </div>
+              <div class="topic-bars" id="errorBars">
+                <button type="button" class="topic-bar-item topic-bar-item--clickable" data-concept="polimorfismo">
+                  <div class="topic-bar-item__head"><span>Polimorfismo</span><span class="space-code-text">68% error</span></div>
+                  <div class="progress-track"><span class="progress-fill progress-fill--danger" style="width:68%"></span></div>
+                </button>
+                <button type="button" class="topic-bar-item topic-bar-item--clickable" data-concept="sobreescritura">
+                  <div class="topic-bar-item__head"><span>Sobreescritura</span><span class="space-code-text">52% error</span></div>
+                  <div class="progress-track"><span class="progress-fill progress-fill--warn" style="width:52%"></span></div>
+                </button>
+                <button type="button" class="topic-bar-item topic-bar-item--clickable" data-concept="abstractas">
+                  <div class="topic-bar-item__head"><span>Clases abstractas</span><span class="space-code-text">41% error</span></div>
+                  <div class="progress-track"><span class="progress-fill progress-fill--warn" style="width:41%"></span></div>
+                </button>
+                <button type="button" class="topic-bar-item topic-bar-item--clickable" data-concept="herencia">
+                  <div class="topic-bar-item__head"><span>Herencia</span><span class="space-code-text">22% error</span></div>
+                  <div class="progress-track"><span class="progress-fill" style="width:22%"></span></div>
+                </button>
+              </div>
+              <div class="concept-breakdown" id="conceptBreakdown" hidden>
+                <h3 class="concept-breakdown__title" id="conceptBreakdownTitle">Desglose</h3>
+                <ul class="concept-breakdown__list" id="conceptBreakdownList"></ul>
+              </div>
+            </article>
+
+            <!-- HU-022 / HU-038: Mapa de áreas cognitivas -->
+            <article class="chart-card">
+              <h2 class="chart-card__title">Mapa de áreas cognitivas</h2>
+              <p class="chart-card__sub" id="cognitiveHeatSubtitle">Frente al mínimo esperado por área</p>
+              <div class="heat-list" id="cognitiveHeat">
+                <div class="heat-row heat-row--critical">
+                  <div><p class="heat-row__label">Aplicación</p><p class="heat-row__meta">Mín. 60% · Actual 48%</p></div>
+                  <span class="heat-badge">Crítico</span>
+                </div>
+                <div class="heat-row heat-row--warn">
+                  <div><p class="heat-row__label">Comprensión</p><p class="heat-row__meta">Mín. 60% · Actual 57%</p></div>
+                  <span class="heat-badge heat-badge--warn">Bajo mínimo</span>
+                </div>
+                <div class="heat-row heat-row--ok">
+                  <div><p class="heat-row__label">Análisis</p><p class="heat-row__meta">Mín. 55% · Actual 71%</p></div>
+                  <span class="heat-badge heat-badge--ok">En rango</span>
+                </div>
+                <div class="heat-row heat-row--ok">
+                  <div><p class="heat-row__label">Recuerdo</p><p class="heat-row__meta">Mín. 55% · Actual 82%</p></div>
+                  <span class="heat-badge heat-badge--ok">En rango</span>
+                </div>
+              </div>
+            </article>
           </div>
+        </div>
 
-          <div class="lock-actions">
-            <div class="lock-extra-group" role="group" aria-label="Otorgar tiempo adicional">
-              <button type="button" class="app-btn app-btn--sm app-btn--primary" id="grantExtra10Btn" data-grant-extra="10">Tiempo adicional (+10 min)</button>
-              <button type="button" class="app-btn app-btn--sm app-btn--outline" data-grant-extra="5">+5 min</button>
-              <button type="button" class="app-btn app-btn--sm app-btn--outline" data-grant-extra="15">+15 min</button>
-            </div>
-            <div class="lock-secondary-group">
-              <button type="button" class="app-btn app-btn--sm app-btn--muted" id="resetLockBtn">Restablecer horario</button>
-              <button type="button" class="app-btn app-btn--sm app-btn--outline" data-nav-target="configuracion">Configurar horario</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="exec-card" id="executiveCard">
-          <p class="exec-card__eyebrow">TARJETA EJECUTIVA · PRIORIDAD EN CLASE</p>
-          <h2 class="exec-card__title">3 puntos teóricos a aclarar hoy</h2>
-          <ol class="exec-card__list" id="executivePoints">
-            <li><strong>Polimorfismo vs sobrecarga:</strong> el 58% confunde ambos conceptos.</li>
-            <li><strong>Sobreescritura de métodos:</strong> errores al identificar qué método se ejecuta.</li>
-            <li><strong>Clases abstractas:</strong> duda sobre cuándo declarar un método abstracto.</li>
-          </ol>
-        </article>
-
-        <div class="doc-split-grid">
+        <!-- Pestaña 2: Estudiantes y lectura base -->
+        <div class="doc-subpanel" id="preclaseTabEstudiantes" role="tabpanel" aria-labelledby="tabEstudiantesBtn" data-preclase-panel="estudiantes" hidden>
           <article class="chart-card">
             <div class="chart-card__head">
               <div>
-                <h2 class="chart-card__title">Errores más frecuentes</h2>
-                <p class="chart-card__sub">Síntesis del cuestionario preclase</p>
+                <h2 class="chart-card__title">Estudiantes del grupo</h2>
+                <p class="chart-card__sub">Haz clic en un nombre para ver el detalle del intento</p>
               </div>
-              <span class="status-chip status-chip--purple" id="chartModuleLabel">Todos los módulos</span>
+              <div class="student-filter-bar">
+                <div class="filter-chips" role="group" aria-label="Filtrar por estado">
+                  <button type="button" class="filter-chip is-active" data-student-filter="todos">Todos</button>
+                  <button type="button" class="filter-chip" data-student-filter="completado">Completado</button>
+                  <button type="button" class="filter-chip" data-student-filter="en-proceso">En proceso</button>
+                  <button type="button" class="filter-chip" data-student-filter="sin-iniciar">Sin iniciar</button>
+                </div>
+                <button type="button" class="app-btn app-btn--primary" id="sendReminderBtn" hidden>Enviar recordatorio</button>
+              </div>
             </div>
-            <div class="topic-bars" id="errorBars">
-              <button type="button" class="topic-bar-item topic-bar-item--clickable" data-concept="polimorfismo">
-                <div class="topic-bar-item__head"><span>Polimorfismo</span><span class="space-code-text">68% error</span></div>
-                <div class="progress-track"><span class="progress-fill progress-fill--danger" style="width:68%"></span></div>
-              </button>
-              <button type="button" class="topic-bar-item topic-bar-item--clickable" data-concept="sobreescritura">
-                <div class="topic-bar-item__head"><span>Sobreescritura</span><span class="space-code-text">52% error</span></div>
-                <div class="progress-track"><span class="progress-fill progress-fill--warn" style="width:52%"></span></div>
-              </button>
-              <button type="button" class="topic-bar-item topic-bar-item--clickable" data-concept="abstractas">
-                <div class="topic-bar-item__head"><span>Clases abstractas</span><span class="space-code-text">41% error</span></div>
-                <div class="progress-track"><span class="progress-fill progress-fill--warn" style="width:41%"></span></div>
-              </button>
-              <button type="button" class="topic-bar-item topic-bar-item--clickable" data-concept="herencia">
-                <div class="topic-bar-item__head"><span>Herencia</span><span class="space-code-text">22% error</span></div>
-                <div class="progress-track"><span class="progress-fill" style="width:22%"></span></div>
-              </button>
-            </div>
-            <div class="concept-breakdown" id="conceptBreakdown" hidden>
-              <h3 class="concept-breakdown__title" id="conceptBreakdownTitle">Desglose</h3>
-              <ul class="concept-breakdown__list" id="conceptBreakdownList"></ul>
+
+            <div class="student-table-wrap">
+              <table class="student-table" id="studentTable">
+                <thead>
+                  <tr>
+                    <th scope="col"><input type="checkbox" id="selectAllLagging" aria-label="Seleccionar rezagados" hidden></th>
+                    <th scope="col">Estudiante</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Acierto</th>
+                    <th scope="col">Priorización</th>
+                    <th scope="col">Tiempo</th>
+                  </tr>
+                </thead>
+                <tbody id="studentTableBody"></tbody>
+              </table>
             </div>
           </article>
 
-          <article class="chart-card">
-            <h2 class="chart-card__title">Mapa de áreas cognitivas</h2>
-            <p class="chart-card__sub">Frente al mínimo definido (60%)</p>
-            <div class="heat-list" id="cognitiveHeat">
-              <div class="heat-row heat-row--critical">
-                <div><p class="heat-row__label">Aplicación</p><p class="heat-row__meta">Mín. 60% · Actual 48%</p></div>
-                <span class="heat-badge">Crítico</span>
+          <!-- HU-022: Resumen de priorización de tarjetas críticas -->
+          <article class="chart-card priority-card" id="criticalPrioritizationCard" aria-labelledby="priorityCardTitle">
+            <div class="chart-card__head">
+              <div>
+                <p class="view-eyebrow">REFUERZO EN LECTURA BASE · SIN MATERIAL NUEVO</p>
+                <h2 class="chart-card__title" id="priorityCardTitle">Tarjetas críticas de lectura base</h2>
+                <p class="chart-card__sub" id="priorityCardSub">Calculando impacto según los umbrales cognitivos...</p>
               </div>
-              <div class="heat-row heat-row--warn">
-                <div><p class="heat-row__label">Comprensión</p><p class="heat-row__meta">Mín. 60% · Actual 57%</p></div>
-                <span class="heat-badge heat-badge--warn">Bajo mínimo</span>
-              </div>
-              <div class="heat-row heat-row--ok">
-                <div><p class="heat-row__label">Análisis</p><p class="heat-row__meta">Mín. 60% · Actual 71%</p></div>
-                <span class="heat-badge heat-badge--ok">En rango</span>
-              </div>
-              <div class="heat-row heat-row--ok">
-                <div><p class="heat-row__label">Recuerdo</p><p class="heat-row__meta">Mín. 55% · Actual 82%</p></div>
-                <span class="heat-badge heat-badge--ok">En rango</span>
-              </div>
+              <button type="button" class="app-btn app-btn--sm app-btn--outline" data-nav-target="configuracion">Ajustar umbrales</button>
             </div>
+
+            <div class="priority-summary-pills" id="prioritySummaryPills"></div>
+            <div class="priority-cards-grid" id="priorityCardsGrid"></div>
           </article>
         </div>
-
-        <article class="chart-card">
-          <div class="chart-card__head">
-            <div>
-              <h2 class="chart-card__title">Estudiantes del grupo</h2>
-              <p class="chart-card__sub">Haz clic en un nombre para ver el detalle del intento</p>
-            </div>
-            <div class="student-filter-bar">
-              <div class="filter-chips" role="group" aria-label="Filtrar por estado">
-                <button type="button" class="filter-chip is-active" data-student-filter="todos">Todos</button>
-                <button type="button" class="filter-chip" data-student-filter="completado">Completado</button>
-                <button type="button" class="filter-chip" data-student-filter="en-proceso">En proceso</button>
-                <button type="button" class="filter-chip" data-student-filter="sin-iniciar">Sin iniciar</button>
-              </div>
-              <button type="button" class="app-btn app-btn--primary" id="sendReminderBtn" hidden>Enviar recordatorio</button>
-            </div>
-          </div>
-
-          <div class="student-table-wrap">
-            <table class="student-table" id="studentTable">
-              <thead>
-                <tr>
-                  <th scope="col"><input type="checkbox" id="selectAllLagging" aria-label="Seleccionar rezagados" hidden></th>
-                  <th scope="col">Estudiante</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col">Acierto</th>
-                  <th scope="col">Tiempo</th>
-                </tr>
-              </thead>
-              <tbody id="studentTableBody"></tbody>
-            </table>
-          </div>
-        </article>
       </section>
 
       <!-- HU02 -->
@@ -512,9 +531,11 @@
         </div>
 
         <div class="create-grid">
-          <article class="chart-card">
+          <!-- HU-022: Puntaje mínimo por área cognitiva -->
+          <article class="chart-card" id="thresholdsConfigCard">
+            <p class="view-eyebrow">CRITERIOS DE COMPRENSIÓN</p>
             <h2 class="chart-card__title">Puntaje mínimo por área cognitiva</h2>
-            <p class="chart-card__sub">Si el estudiante no alcanza el mínimo, se resaltan secciones de la lectura base (sin material nuevo).</p>
+            <p class="chart-card__sub">Si el estudiante no alcanza el mínimo, se resaltan secciones de la lectura base (sin material nuevo). Si supera el corte, no se asigna material adicional.</p>
             <div class="threshold-list">
               <label class="threshold-row">
                 <span>Comprensión</span>
@@ -531,9 +552,39 @@
                 <input type="number" class="form-input threshold-input" data-area="analisis" min="0" max="100" value="55">
                 <span>%</span>
               </label>
+              <label class="threshold-row">
+                <span>Recuerdo</span>
+                <input type="number" class="form-input threshold-input" data-area="recuerdo" min="0" max="100" value="55">
+                <span>%</span>
+              </label>
             </div>
-            <button type="button" class="app-btn app-btn--primary" id="saveThresholdsBtn">Guardar umbrales</button>
+
+            <div class="setting-toggle-row schedule-toggle-row">
+              <div>
+                <p class="schedule-toggle-title">Priorizar solo lectura base oficial</p>
+                <p class="chart-card__sub">Evita asignar contenido nuevo si el alumno alcanza todos los mínimos.</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="prioritizeCardsToggle" checked aria-label="Priorizar solo secciones de la lectura base sin material adicional">
+                <span class="switch__slider"></span>
+              </label>
+            </div>
+
+            <div class="create-actions">
+              <button type="button" class="app-btn app-btn--primary" id="saveThresholdsBtn">Guardar umbrales</button>
+              <button type="button" class="app-btn app-btn--muted" id="resetThresholdsBtn">Restablecer mínimos</button>
+            </div>
             <p class="inline-hint" id="thresholdSaved" hidden>Umbrales guardados. Estudiantes sobre el corte no reciben material adicional.</p>
+
+            <hr class="card-divider">
+
+            <div class="threshold-preview">
+              <div class="form-group">
+                <label class="form-label" for="thresholdPreviewStudent">Vista previa de priorización por alumno</label>
+                <select id="thresholdPreviewStudent" class="form-input"></select>
+              </div>
+              <div class="threshold-preview__box" id="thresholdPreviewResult" aria-live="polite"></div>
+            </div>
           </article>
 
           <article class="chart-card">
@@ -557,10 +608,11 @@
           </article>
         </div>
 
+        <!-- HU-013: Horario oficial y cierre automático -->
         <article class="chart-card schedule-config-card" id="scheduleConfigCard">
           <div class="chart-card__head">
             <div>
-              <p class="view-eyebrow">HU-013 · SINCRONIZACIÓN Y BLOQUEO</p>
+              <p class="view-eyebrow">HORARIO DE CLASE Y CIERRE</p>
               <h2 class="chart-card__title">Horario oficial y cierre automático</h2>
               <p class="chart-card__sub">Al alcanzar la hora de inicio de la clase presencial, el botón «Enviar evaluación» se deshabilita automáticamente para los alumnos.</p>
             </div>
@@ -708,6 +760,52 @@
           </button>
         </div>
         <p class="inline-hint" id="exportFeedback" hidden></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal gestionar tiempo y cierre HU-013 -->
+  <div class="doc-modal" id="sessionTimeModal" hidden>
+    <div class="doc-modal__backdrop" data-close-modal></div>
+    <div class="doc-modal__panel" role="dialog" aria-modal="true" aria-labelledby="sessionTimeModalTitle">
+      <header class="doc-modal__header">
+        <div>
+          <p class="view-eyebrow">CONTROL DE LA SESIÓN</p>
+          <h2 id="sessionTimeModalTitle">Gestionar tiempo / cierre</h2>
+        </div>
+        <button type="button" class="doc-modal__close" data-close-modal aria-label="Cerrar">×</button>
+      </header>
+      <div class="doc-modal__body">
+        <div class="session-modal-summary">
+          <div class="lock-meta-item">
+            <p class="lock-meta-item__label">Horario oficial registrado</p>
+            <p class="lock-meta-item__value" id="lockScheduleDisplay">POO · Sección A — 08:00</p>
+            <p class="lock-meta-item__sub" id="lockSyncDisplay">Sincronizado con horario oficial</p>
+          </div>
+          <div class="lock-meta-item">
+            <p class="lock-meta-item__label">Cierre programado</p>
+            <p class="lock-meta-item__value" id="lockDeadlineDisplay">Cierre automático al iniciar la clase</p>
+            <p class="lock-meta-item__sub" id="lockExtraSummary">Sin tiempo adicional otorgado</p>
+          </div>
+          <div class="lock-meta-item">
+            <p class="lock-meta-item__label">Botón «Enviar evaluación» para alumnos</p>
+            <p class="lock-meta-item__value" id="lockStudentBtnDisplay">Habilitado</p>
+          </div>
+        </div>
+
+        <p class="form-label session-modal__section-label">Otorgar tiempo adicional</p>
+        <div class="lock-extra-group" role="group" aria-label="Otorgar tiempo adicional">
+          <button type="button" class="app-btn app-btn--sm app-btn--outline" data-grant-extra="5">+5 min</button>
+          <button type="button" class="app-btn app-btn--sm app-btn--primary" id="grantExtra10Btn" data-grant-extra="10">+10 min</button>
+          <button type="button" class="app-btn app-btn--sm app-btn--outline" data-grant-extra="15">+15 min</button>
+        </div>
+
+        <hr class="card-divider">
+
+        <div class="lock-secondary-group">
+          <button type="button" class="app-btn app-btn--sm app-btn--muted" id="resetLockBtn">Restablecer</button>
+          <button type="button" class="app-btn app-btn--sm app-btn--outline" id="modalGoConfigScheduleBtn" data-nav-target="configuracion">Configurar horario</button>
+        </div>
       </div>
     </div>
   </div>

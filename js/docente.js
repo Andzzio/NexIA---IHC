@@ -83,14 +83,14 @@ document.addEventListener('keydown', (event) => {
 
 /* ——— Datos demo ——— */
 const students = [
-  { id: 1, name: 'Ana Quispe', status: 'completado', score: 92, time: '18 min', correct: 9, incorrect: 1, hints: 1, fails: ['Ninguna crítica'] },
-  { id: 2, name: 'Luis Mendoza', status: 'completado', score: 55, time: '24 min', correct: 5, incorrect: 5, hints: 3, fails: ['Polimorfismo Q4', 'Sobreescritura Q7'] },
-  { id: 3, name: 'María Torres', status: 'en-proceso', score: 40, time: '11 min', correct: 2, incorrect: 3, hints: 2, fails: ['Clases abstractas'] },
-  { id: 4, name: 'Carlos Ruiz', status: 'sin-iniciar', score: null, time: '—', correct: 0, incorrect: 0, hints: 0, fails: [] },
-  { id: 5, name: 'Elena Vargas', status: 'sin-iniciar', score: null, time: '—', correct: 0, incorrect: 0, hints: 0, fails: [] },
-  { id: 6, name: 'Diego Paredes', status: 'completado', score: 78, time: '16 min', correct: 8, incorrect: 2, hints: 1, fails: ['Polimorfismo Q4'] },
-  { id: 7, name: 'Sofía León', status: 'sin-iniciar', score: null, time: '—', correct: 0, incorrect: 0, hints: 0, fails: [] },
-  { id: 8, name: 'Pedro Salas', status: 'completado', score: 61, time: '21 min', correct: 6, incorrect: 4, hints: 2, fails: ['Sobreescritura Q9'] }
+  { id: 1, name: 'Ana Quispe', status: 'completado', score: 92, time: '18 min', correct: 9, incorrect: 1, hints: 1, fails: ['Ninguna crítica'], cognitiveScores: { aplicacion: 84, comprension: 90, analisis: 94, recuerdo: 96 } },
+  { id: 2, name: 'Luis Mendoza', status: 'completado', score: 55, time: '24 min', correct: 5, incorrect: 5, hints: 3, fails: ['Polimorfismo Q4', 'Sobreescritura Q7'], cognitiveScores: { aplicacion: 30, comprension: 42, analisis: 64, recuerdo: 78 } },
+  { id: 3, name: 'María Torres', status: 'en-proceso', score: 40, time: '11 min', correct: 2, incorrect: 3, hints: 2, fails: ['Clases abstractas'], cognitiveScores: { aplicacion: 20, comprension: 24, analisis: 49, recuerdo: 68 } },
+  { id: 4, name: 'Carlos Ruiz', status: 'sin-iniciar', score: null, time: '—', correct: 0, incorrect: 0, hints: 0, fails: [], cognitiveScores: null },
+  { id: 5, name: 'Elena Vargas', status: 'sin-iniciar', score: null, time: '—', correct: 0, incorrect: 0, hints: 0, fails: [], cognitiveScores: null },
+  { id: 6, name: 'Diego Paredes', status: 'completado', score: 78, time: '16 min', correct: 8, incorrect: 2, hints: 1, fails: ['Polimorfismo Q4'], cognitiveScores: { aplicacion: 64, comprension: 75, analisis: 82, recuerdo: 88 } },
+  { id: 7, name: 'Sofía León', status: 'sin-iniciar', score: null, time: '—', correct: 0, incorrect: 0, hints: 0, fails: [], cognitiveScores: null },
+  { id: 8, name: 'Pedro Salas', status: 'completado', score: 61, time: '21 min', correct: 6, incorrect: 4, hints: 2, fails: ['Sobreescritura Q9'], cognitiveScores: { aplicacion: 42, comprension: 54, analisis: 66, recuerdo: 80 } }
 ];
 
 const moduleData = {
@@ -118,6 +118,7 @@ const moduleData = {
     participacionFoot: '20 de 24 en esta lectura',
     comprension: '78%',
     criticos: '1',
+    cognitive: { aplicacion: 72, comprension: 78, analisis: 74, recuerdo: 88 },
     bars: [
       { name: 'Jerarquía de clases', error: 28, key: 'herencia' },
       { name: 'super()', error: 34, key: 'herencia' },
@@ -134,6 +135,7 @@ const moduleData = {
     participacionFoot: '17 de 24 en esta lectura',
     comprension: '42%',
     criticos: '2',
+    cognitive: { aplicacion: 34, comprension: 42, analisis: 48, recuerdo: 76 },
     bars: [
       { name: 'Polimorfismo dinámico', error: 71, key: 'polimorfismo' },
       { name: 'Vs sobrecarga', error: 64, key: 'polimorfismo' },
@@ -150,6 +152,7 @@ const moduleData = {
     participacionFoot: '17 de 24 en esta lectura',
     comprension: '51%',
     criticos: '1',
+    cognitive: { aplicacion: 46, comprension: 51, analisis: 58, recuerdo: 79 },
     bars: [
       { name: '@Override', error: 55, key: 'sobreescritura' },
       { name: 'Firma del método', error: 49, key: 'sobreescritura' }
@@ -164,6 +167,7 @@ const moduleData = {
     participacionFoot: '16 de 24 en esta lectura',
     comprension: '58%',
     criticos: '1',
+    cognitive: { aplicacion: 55, comprension: 58, analisis: 52, recuerdo: 81 },
     bars: [
       { name: 'Métodos abstractos', error: 44, key: 'abstractas' },
       { name: 'Vs interfaces', error: 39, key: 'abstractas' }
@@ -259,6 +263,365 @@ const wordClusters = [
   { word: 'claro', count: 7, examples: ['“La intro de herencia sí se entendió.”'] }
 ];
 
+/* ——— Priorización de tarjetas críticas (HU-022) ——— */
+const THRESHOLD_STORAGE_KEYS = {
+  thresholds: 'nexia_cognitive_thresholds',
+  policy: 'nexia_critical_cards_policy'
+};
+
+const DEFAULT_THRESHOLDS = {
+  comprension: 60,
+  aplicacion: 60,
+  analisis: 55,
+  recuerdo: 55
+};
+
+const COGNITIVE_AREAS = {
+  aplicacion: {
+    key: 'aplicacion',
+    label: 'Aplicación',
+    sectionId: 'sec-polimorfismo-codigo',
+    readingSection: 'Lectura base · Sección 2.1: Dispatch dinámico en código',
+    cardTitle: 'Tarjeta crítica · Polimorfismo vs. sobrecarga en práctica',
+    summary: 'Refuerza con ejemplos del material oficial cuándo se resuelve cada método.'
+  },
+  comprension: {
+    key: 'comprension',
+    label: 'Comprensión',
+    sectionId: 'sec-herencia-concepto',
+    readingSection: 'Lectura base · Sección 1.2: Clases padre e hija',
+    cardTitle: 'Tarjeta base · Reutilización mediante herencia',
+    summary: 'Repasa cómo la clase hija hereda atributos y métodos de la clase base.'
+  },
+  analisis: {
+    key: 'analisis',
+    label: 'Análisis',
+    sectionId: 'sec-sobreescritura-abstractas',
+    readingSection: 'Lectura base · Sección 2.4: Firma @Override y clases abstractas',
+    cardTitle: 'Tarjeta crítica · Diseño con abstract vs. interface',
+    summary: 'Analiza las firmas válidas de sobreescritura y métodos abstractos.'
+  },
+  recuerdo: {
+    key: 'recuerdo',
+    label: 'Recuerdo',
+    sectionId: 'sec-glosario-poo',
+    readingSection: 'Lectura base · Sección 1.1: Vocabulario esencial POO',
+    cardTitle: 'Tarjeta base · Glosario de clase, objeto y método',
+    summary: 'Consolida las definiciones fundamentales del tema oficial.'
+  }
+};
+
+function clampThreshold(value, fallback) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(100, Math.max(0, Math.round(num)));
+}
+
+function loadThresholdState() {
+  const stored = readStoredJson(THRESHOLD_STORAGE_KEYS.thresholds);
+  const storedThresholds = stored && typeof stored === 'object' ? stored.thresholds : null;
+  const thresholds = {};
+  Object.keys(DEFAULT_THRESHOLDS).forEach((area) => {
+    thresholds[area] = clampThreshold(storedThresholds?.[area], DEFAULT_THRESHOLDS[area]);
+  });
+  return {
+    thresholds,
+    prioritizeBaseReadingOnly: stored?.prioritizeBaseReadingOnly !== false
+  };
+}
+
+let thresholdState = loadThresholdState();
+let currentModuleKey = 'todos';
+
+function evaluateStudentPrioritization(
+  student,
+  thresholdsObj = thresholdState.thresholds,
+  prioritizeBaseOnly = thresholdState.prioritizeBaseReadingOnly
+) {
+  if (!student || !student.cognitiveScores) {
+    return {
+      evaluated: false,
+      belowAreas: [],
+      highlightedCards: [],
+      assignExtraMaterial: false,
+      status: 'pending'
+    };
+  }
+
+  const belowAreas = Object.keys(COGNITIVE_AREAS)
+    .map((key) => {
+      const score = Number(student.cognitiveScores[key]);
+      const min = Number(thresholdsObj[key]);
+      return {
+        ...COGNITIVE_AREAS[key],
+        score,
+        min,
+        gap: min - score
+      };
+    })
+    .filter((item) => item.score < item.min)
+    .sort((a, b) => b.gap - a.gap);
+
+  const highlightedCards = prioritizeBaseOnly
+    ? belowAreas.map((item) => ({
+      area: item.key,
+      areaLabel: item.label,
+      sectionId: item.sectionId,
+      readingSection: item.readingSection,
+      cardTitle: item.cardTitle,
+      studentScore: item.score,
+      requiredMin: item.min
+    }))
+    : [];
+
+  return {
+    evaluated: true,
+    belowAreas,
+    highlightedCards,
+    assignExtraMaterial: false,
+    status: belowAreas.length > 0 ? 'prioritize_base_reading' : 'no_extra_material'
+  };
+}
+
+function computeGroupAreaAverages(moduleKey = currentModuleKey) {
+  if (moduleKey && moduleKey !== 'todos' && moduleData[moduleKey]?.cognitive) {
+    return { ...moduleData[moduleKey].cognitive };
+  }
+  const evaluated = students.filter((s) => s.cognitiveScores);
+  const averages = {};
+  Object.keys(COGNITIVE_AREAS).forEach((key) => {
+    const sum = evaluated.reduce((acc, s) => acc + Number(s.cognitiveScores[key] || 0), 0);
+    averages[key] = evaluated.length ? Math.round(sum / evaluated.length) : 0;
+  });
+  return averages;
+}
+
+function saveThresholdPersistence() {
+  const nowIso = new Date().toISOString();
+  const thresholdsPayload = {
+    course: 'Programación Orientada a Objetos',
+    prioritizeBaseReadingOnly: thresholdState.prioritizeBaseReadingOnly,
+    noExtraMaterialAboveThreshold: true,
+    thresholds: { ...thresholdState.thresholds },
+    updatedAt: nowIso
+  };
+
+  const evaluatedStudents = students.filter((s) => s.cognitiveScores);
+  const studentPrioritization = evaluatedStudents.map((s) => {
+    const evalResult = evaluateStudentPrioritization(s);
+    return {
+      id: s.id,
+      name: s.name,
+      cognitiveScores: { ...s.cognitiveScores },
+      belowThresholdAreas: evalResult.belowAreas.map((a) => a.key),
+      highlightedSections: evalResult.highlightedCards,
+      assignExtraMaterial: false,
+      status: evalResult.status
+    };
+  });
+
+  const prioritizedCount = studentPrioritization.filter((s) => s.status === 'prioritize_base_reading').length;
+  const exemptCount = studentPrioritization.length - prioritizedCount;
+
+  const baseReadingCards = Object.values(COGNITIVE_AREAS).map((area) => ({
+    area: area.key,
+    areaLabel: area.label,
+    threshold: thresholdState.thresholds[area.key],
+    sectionId: area.sectionId,
+    readingSection: area.readingSection,
+    cardTitle: area.cardTitle,
+    summary: area.summary,
+    isOfficialBaseMaterial: true
+  }));
+
+  const policyPayload = {
+    course: 'Programación Orientada a Objetos',
+    prioritizeBaseReadingOnly: thresholdState.prioritizeBaseReadingOnly,
+    noExtraMaterialAboveThreshold: true,
+    thresholds: { ...thresholdState.thresholds },
+    baseReadingCards,
+    groupSummary: {
+      evaluatedCount: evaluatedStudents.length,
+      prioritizedCount,
+      exemptCount,
+      areaAverages: computeGroupAreaAverages('todos')
+    },
+    studentPrioritization,
+    updatedAt: nowIso
+  };
+
+  try {
+    localStorage.setItem(THRESHOLD_STORAGE_KEYS.thresholds, JSON.stringify(thresholdsPayload));
+    localStorage.setItem(THRESHOLD_STORAGE_KEYS.policy, JSON.stringify(policyPayload));
+  } catch {
+    // Ignorar errores de almacenamiento en entornos restringidos
+  }
+}
+
+function renderCognitiveHeat(moduleKey = currentModuleKey) {
+  const list = document.getElementById('cognitiveHeat');
+  const subtitle = document.getElementById('cognitiveHeatSubtitle');
+  if (!list) return;
+
+  const averages = computeGroupAreaAverages(moduleKey);
+  const rows = Object.values(COGNITIVE_AREAS)
+    .map((area) => {
+      const actual = averages[area.key] ?? 0;
+      const min = thresholdState.thresholds[area.key] ?? 60;
+      const gap = min - actual;
+      let rowCls = 'heat-row--ok';
+      let badgeCls = 'heat-badge--ok';
+      let badgeLabel = 'En rango';
+      if (gap >= 10) {
+        rowCls = 'heat-row--critical';
+        badgeCls = '';
+        badgeLabel = 'Crítico';
+      } else if (gap > 0) {
+        rowCls = 'heat-row--warn';
+        badgeCls = 'heat-badge--warn';
+        badgeLabel = 'Bajo mínimo';
+      }
+      return { area, actual, min, gap, rowCls, badgeCls, badgeLabel };
+    })
+    .sort((a, b) => b.gap - a.gap);
+
+  if (subtitle) {
+    const label = moduleData[moduleKey]?.label || 'Todos los módulos';
+    subtitle.textContent = `${label} · Comparado frente al mínimo configurado por área`;
+  }
+
+  list.innerHTML = rows.map((r) => `
+    <div class="heat-row ${r.rowCls}">
+      <div>
+        <p class="heat-row__label">${r.area.label}</p>
+        <p class="heat-row__meta">Mín. ${r.min}% · Actual ${r.actual}%</p>
+      </div>
+      <span class="heat-badge ${r.badgeCls}">${r.badgeLabel}</span>
+    </div>
+  `).join('');
+}
+
+function renderCriticalPrioritizationCard() {
+  const subEl = document.getElementById('priorityCardSub');
+  const pillsEl = document.getElementById('prioritySummaryPills');
+  const gridEl = document.getElementById('priorityCardsGrid');
+  if (!pillsEl || !gridEl) return;
+
+  const evaluated = students.filter((s) => s.cognitiveScores);
+  const results = evaluated.map((s) => ({ student: s, eval: evaluateStudentPrioritization(s) }));
+  const prioritizedStudents = results.filter((r) => r.eval.belowAreas.length > 0);
+  const exemptStudents = results.filter((r) => r.eval.belowAreas.length === 0);
+
+  if (subEl) {
+    subEl.textContent = thresholdState.prioritizeBaseReadingOnly
+      ? 'Resalta automáticamente las secciones de la lectura base solo para alumnos bajo el mínimo (sin contenido nuevo).'
+      : 'Priorización automática de lectura base desactivada (los alumnos sobre el corte tampoco reciben material extra).';
+  }
+
+  pillsEl.innerHTML = `
+    <span class="status-chip status-chip--amber">${prioritizedStudents.length} ${prioritizedStudents.length === 1 ? 'alumno' : 'alumnos'} con secciones resaltadas</span>
+    <span class="status-chip status-chip--mint">${exemptStudents.length} ${exemptStudents.length === 1 ? 'alumno' : 'alumnos'} sobre el corte · sin material adicional</span>
+    <span class="status-chip status-chip--purple">${thresholdState.prioritizeBaseReadingOnly ? 'Solo material oficial base' : 'Resaltado en pausa'}</span>
+  `;
+
+  gridEl.innerHTML = Object.values(COGNITIVE_AREAS).map((area) => {
+    const min = thresholdState.thresholds[area.key];
+    const affected = results.filter((r) => r.student.cognitiveScores[area.key] < min);
+    const active = thresholdState.prioritizeBaseReadingOnly && affected.length > 0;
+    return `
+      <div class="priority-mini-card ${active ? 'priority-mini-card--active' : 'priority-mini-card--ok'}">
+        <div class="priority-mini-card__head">
+          <span class="priority-mini-card__area">${area.label} · Mín. ${min}%</span>
+          <span class="status-chip ${active ? 'status-chip--amber' : 'status-chip--mint'}">
+            ${affected.length > 0 ? `${affected.length} bajo umbral` : 'Todos sobre corte'}
+          </span>
+        </div>
+        <p class="priority-mini-card__title">${area.cardTitle}</p>
+        <p class="priority-mini-card__ref">${area.readingSection}</p>
+      </div>
+    `;
+  }).join('');
+}
+
+function readThresholdsFromInputs() {
+  const next = { ...thresholdState.thresholds };
+  document.querySelectorAll('.threshold-input[data-area]').forEach((input) => {
+    const area = input.dataset.area;
+    if (area && Object.prototype.hasOwnProperty.call(DEFAULT_THRESHOLDS, area)) {
+      next[area] = clampThreshold(input.value, DEFAULT_THRESHOLDS[area]);
+    }
+  });
+  const toggleEl = document.getElementById('prioritizeCardsToggle');
+  const prioritizeBaseReadingOnly = toggleEl ? Boolean(toggleEl.checked) : thresholdState.prioritizeBaseReadingOnly;
+  return { thresholds: next, prioritizeBaseReadingOnly };
+}
+
+function syncThresholdInputs() {
+  document.querySelectorAll('.threshold-input[data-area]').forEach((input) => {
+    const area = input.dataset.area;
+    if (area && thresholdState.thresholds[area] !== undefined) {
+      input.value = String(thresholdState.thresholds[area]);
+    }
+  });
+  const toggleEl = document.getElementById('prioritizeCardsToggle');
+  if (toggleEl) toggleEl.checked = thresholdState.prioritizeBaseReadingOnly;
+
+  const previewSelect = document.getElementById('thresholdPreviewStudent');
+  if (previewSelect) {
+    const currentVal = previewSelect.value;
+    const evaluated = students.filter((s) => s.cognitiveScores);
+    previewSelect.innerHTML = evaluated.map((s) => `
+      <option value="${s.id}">${s.name} (${s.score}%)</option>
+    `).join('');
+    if (evaluated.some((s) => String(s.id) === currentVal)) {
+      previewSelect.value = currentVal;
+    } else if (evaluated.some((s) => s.id === 2)) {
+      previewSelect.value = '2';
+    }
+  }
+}
+
+function renderThresholdPreview() {
+  const selectEl = document.getElementById('thresholdPreviewStudent');
+  const box = document.getElementById('thresholdPreviewResult');
+  if (!selectEl || !box) return;
+
+  const student = students.find((s) => String(s.id) === selectEl.value) || students.find((s) => s.cognitiveScores);
+  if (!student) return;
+
+  const draft = readThresholdsFromInputs();
+  const evalResult = evaluateStudentPrioritization(student, draft.thresholds, draft.prioritizeBaseReadingOnly);
+
+  box.classList.remove('threshold-preview__box--warn', 'threshold-preview__box--ok');
+
+  if (evalResult.belowAreas.length === 0) {
+    box.classList.add('threshold-preview__box--ok');
+    box.innerHTML = `
+      <p><strong>${student.name} supera todos los puntajes de corte.</strong></p>
+      <p>No se asigna material adicional ni tarjetas extra de refuerzo.</p>
+    `;
+    return;
+  }
+
+  box.classList.add('threshold-preview__box--warn');
+  const listItems = evalResult.belowAreas.map((area) => `
+    <li><strong>${area.label} (${area.score}% &lt; ${area.min}%):</strong> ${area.readingSection}</li>
+  `).join('');
+
+  box.innerHTML = `
+    <p><strong>${student.name}</strong> queda bajo el mínimo en ${evalResult.belowAreas.length} ${evalResult.belowAreas.length === 1 ? 'área' : 'áreas'}:</p>
+    <p>${draft.prioritizeBaseReadingOnly ? 'Se destacan estas secciones de la lectura base (sin material nuevo):' : 'Áreas bajo el mínimo (el resaltado en lectura base está pausado):'}</p>
+    <ul class="threshold-preview__list">${listItems}</ul>
+  `;
+}
+
+function renderThresholdsAll(moduleKey = currentModuleKey) {
+  renderCognitiveHeat(moduleKey);
+  renderCriticalPrioritizationCard();
+  renderStudents();
+  renderThresholdPreview();
+}
+
 /* ——— Estudiantes (HU03, HU04) ——— */
 let currentStudentFilter = 'todos';
 const studentTableBody = document.getElementById('studentTableBody');
@@ -285,15 +648,25 @@ function renderStudents() {
   if (selectAllLagging) selectAllLagging.hidden = !showCheck;
   if (sendReminderBtn) sendReminderBtn.hidden = !showCheck;
 
-  studentTableBody.innerHTML = filtered.map((s) => `
-    <tr data-student-id="${s.id}">
-      <td>${showCheck ? `<input type="checkbox" class="lagging-check" value="${s.id}" aria-label="Seleccionar ${s.name}">` : ''}</td>
-      <td><button type="button" class="student-name-btn" data-open-student="${s.id}">${s.name}</button></td>
-      <td><span class="status-chip ${statusClass(s.status)}">${statusLabel(s.status)}</span></td>
-      <td>${s.score == null ? '—' : s.score + '%'}</td>
-      <td>${s.time}</td>
-    </tr>
-  `).join('');
+  studentTableBody.innerHTML = filtered.map((s) => {
+    const evalResult = evaluateStudentPrioritization(s);
+    let priorityBadge = '<span class="status-chip status-chip--gray">Sin intento</span>';
+    if (evalResult.evaluated) {
+      priorityBadge = evalResult.belowAreas.length > 0
+        ? `<span class="status-chip status-chip--amber">${evalResult.belowAreas.length} ${evalResult.belowAreas.length === 1 ? 'sección resaltada' : 'secciones resaltadas'}</span>`
+        : '<span class="status-chip status-chip--mint">Sin material adicional</span>';
+    }
+    return `
+      <tr data-student-id="${s.id}">
+        <td>${showCheck ? `<input type="checkbox" class="lagging-check" value="${s.id}" aria-label="Seleccionar ${s.name}">` : ''}</td>
+        <td><button type="button" class="student-name-btn" data-open-student="${s.id}">${s.name}</button></td>
+        <td><span class="status-chip ${statusClass(s.status)}">${statusLabel(s.status)}</span></td>
+        <td>${s.score == null ? '—' : s.score + '%'}</td>
+        <td>${priorityBadge}</td>
+        <td>${s.time}</td>
+      </tr>
+    `;
+  }).join('');
 }
 
 document.querySelectorAll('[data-student-filter]').forEach((chip) => {
@@ -321,6 +694,44 @@ document.addEventListener('click', (event) => {
 
   document.getElementById('studentModalTitle').textContent = student.name;
   const body = document.getElementById('studentModalBody');
+  const evalResult = evaluateStudentPrioritization(student);
+
+  let cognitiveHtml = '';
+  if (evalResult.evaluated) {
+    const chips = Object.values(COGNITIVE_AREAS).map((area) => {
+      const score = student.cognitiveScores[area.key];
+      const min = thresholdState.thresholds[area.key];
+      const below = score < min;
+      return `
+        <div class="modal-cognitive-chip ${below ? 'modal-cognitive-chip--below' : 'modal-cognitive-chip--ok'}">
+          <strong>${area.label}: ${score}%</strong>
+          <span>Mín. ${min}% · ${below ? 'Bajo umbral' : 'Supera corte'}</span>
+        </div>
+      `;
+    }).join('');
+
+    const priorityBox = evalResult.belowAreas.length > 0
+      ? `
+        <div class="modal-priority-box modal-priority-box--warn">
+          <p><strong>Lectura base priorizada:</strong> se destacan ${evalResult.belowAreas.length} ${evalResult.belowAreas.length === 1 ? 'sección' : 'secciones'} del material oficial, sin asignar contenido nuevo.</p>
+          <ul class="concept-breakdown__list">
+            ${evalResult.belowAreas.map((a) => `<li><strong>${a.label} (${a.score}%):</strong> ${a.readingSection}</li>`).join('')}
+          </ul>
+        </div>
+      `
+      : `
+        <div class="modal-priority-box modal-priority-box--ok">
+          <p><strong>Sobre el puntaje de corte:</strong> alcanza o supera todos los mínimos configurados. No se asigna material adicional.</p>
+        </div>
+      `;
+
+    cognitiveHtml = `
+      <h3 class="concept-breakdown__title">Áreas cognitivas vs. mínimo</h3>
+      <div class="modal-cognitive-grid">${chips}</div>
+      ${priorityBox}
+    `;
+  }
+
   body.innerHTML = `
     <div class="modal-stats">
       <div><p class="modal-stats__label">Correctas</p><p class="modal-stats__value">${student.correct}</p></div>
@@ -328,6 +739,7 @@ document.addEventListener('click', (event) => {
       <div><p class="modal-stats__label">Pistas usadas</p><p class="modal-stats__value">${student.hints}</p></div>
       <div><p class="modal-stats__label">Tiempo total</p><p class="modal-stats__value">${student.time}</p></div>
     </div>
+    ${cognitiveHtml}
     <h3 class="concept-breakdown__title">Temas / preguntas falladas</h3>
     <ul class="concept-breakdown__list">
       ${(student.fails.length ? student.fails : ['Sin intentos registrados aún']).map((f) => `<li>${f}</li>`).join('')}
@@ -357,7 +769,8 @@ document.getElementById('confirmReminderBtn')?.addEventListener('click', () => {
 
 /* ——— Filtro módulo HU06 + errores HU01/HU14 ——— */
 function renderModule(key) {
-  const data = moduleData[key] || moduleData.todos;
+  currentModuleKey = moduleData[key] ? key : 'todos';
+  const data = moduleData[currentModuleKey];
   document.getElementById('kpiParticipacion').textContent = data.participacion;
   document.getElementById('kpiParticipacionFoot').textContent = data.participacionFoot;
   document.getElementById('kpiComprension').textContent = data.comprension;
@@ -378,6 +791,7 @@ function renderModule(key) {
     data.executive.map((item) => `<li>${item}</li>`).join('');
 
   document.getElementById('conceptBreakdown').hidden = true;
+  renderCognitiveHeat(currentModuleKey);
 }
 
 document.getElementById('moduleFilter')?.addEventListener('change', (e) => {
@@ -738,10 +1152,53 @@ document.getElementById('generateDebateBtn')?.addEventListener('click', () => {
   showToast('3 tarjetas de debate listas para proyectar.');
 });
 
-/* ——— Config HU08 + HU15 ——— */
+/* ——— Config HU-022 + HU15 ——— */
+document.querySelectorAll('.threshold-input[data-area]').forEach((input) => {
+  input.addEventListener('input', renderThresholdPreview);
+});
+
+document.getElementById('thresholdPreviewStudent')?.addEventListener('change', renderThresholdPreview);
+
+document.getElementById('prioritizeCardsToggle')?.addEventListener('change', (event) => {
+  thresholdState.prioritizeBaseReadingOnly = Boolean(event.target.checked);
+  saveThresholdPersistence();
+  renderThresholdsAll(currentModuleKey);
+  showToast(
+    thresholdState.prioritizeBaseReadingOnly
+      ? 'Priorización automática de lectura base activada.'
+      : 'Resaltado de tarjetas críticas pausado.'
+  );
+});
+
 document.getElementById('saveThresholdsBtn')?.addEventListener('click', () => {
-  document.getElementById('thresholdSaved').hidden = false;
+  const next = readThresholdsFromInputs();
+  thresholdState = next;
+  syncThresholdInputs();
+  saveThresholdPersistence();
+  renderThresholdsAll(currentModuleKey);
+
+  const savedHint = document.getElementById('thresholdSaved');
+  if (savedHint) {
+    savedHint.hidden = false;
+    savedHint.textContent = `Umbrales guardados (Comprensión ${next.thresholds.comprension}%, Aplicación ${next.thresholds.aplicacion}%, Análisis ${next.thresholds.analisis}%, Recuerdo ${next.thresholds.recuerdo}%). Estudiantes sobre el corte no reciben material adicional.`;
+  }
   showToast('Umbrales guardados. Sin material extra si se supera el corte.');
+});
+
+document.getElementById('resetThresholdsBtn')?.addEventListener('click', () => {
+  thresholdState = {
+    thresholds: { ...DEFAULT_THRESHOLDS },
+    prioritizeBaseReadingOnly: true
+  };
+  syncThresholdInputs();
+  saveThresholdPersistence();
+  renderThresholdsAll(currentModuleKey);
+  const savedHint = document.getElementById('thresholdSaved');
+  if (savedHint) {
+    savedHint.hidden = false;
+    savedHint.textContent = 'Mínimos restablecidos (60% / 60% / 55% / 55%).';
+  }
+  showToast('Umbrales cognitivos restablecidos a valores recomendados.');
 });
 
 document.querySelectorAll('.tutor-style').forEach((btn) => {
@@ -1110,7 +1567,7 @@ function renderPreclaseLockUI(nowMs = Date.now(), { persistOnTransition = true }
 
   const configHint = document.getElementById('configLockStatusHint');
   if (configHint) {
-    configHint.textContent = `${snapshot.lockReason} Estado guardado en localStorage (${LOCK_STORAGE_KEYS.evalDisabled} = ${snapshot.submitEvaluationDisabled}).`;
+    configHint.textContent = `${snapshot.lockReason} El estado se aplica automáticamente en la vista del estudiante.`;
   }
 }
 
@@ -1258,17 +1715,67 @@ document.getElementById('configGrantExtraBtn')?.addEventListener('click', () => 
 document.getElementById('resetLockBtn')?.addEventListener('click', resetToOfficialSchedule);
 document.getElementById('configResetLockBtn')?.addEventListener('click', resetToOfficialSchedule);
 
+/* ——— Controles UX: modal de sesión y sub-pestañas de Panel preclase ——— */
+document.getElementById('openSessionTimeModalBtn')?.addEventListener('click', () => {
+  openModal('sessionTimeModal');
+});
+
+document.getElementById('modalGoConfigScheduleBtn')?.addEventListener('click', () => {
+  closeModals();
+});
+
+const preclaseTabs = document.querySelectorAll('[data-preclase-tab]');
+const preclasePanels = document.querySelectorAll('[data-preclase-panel]');
+
+function activatePreclaseTab(targetTab) {
+  preclaseTabs.forEach((tab) => {
+    const active = tab.dataset.preclaseTab === targetTab;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+  preclasePanels.forEach((panel) => {
+    const active = panel.dataset.preclasePanel === targetTab;
+    panel.hidden = !active;
+    panel.classList.toggle('is-active', active);
+  });
+}
+
+preclaseTabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => {
+    activatePreclaseTab(tab.dataset.preclaseTab);
+  });
+  tab.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const nextIndex = event.key === 'ArrowRight'
+      ? (index + 1) % preclaseTabs.length
+      : (index - 1 + preclaseTabs.length) % preclaseTabs.length;
+    const nextTab = preclaseTabs[nextIndex];
+    activatePreclaseTab(nextTab.dataset.preclaseTab);
+    nextTab.focus();
+  });
+});
+
 window.addEventListener('storage', (event) => {
   if (event.key === LOCK_STORAGE_KEYS.schedule || event.key === LOCK_STORAGE_KEYS.lock) {
     preclaseState = loadPreclaseState();
     syncScheduleFormInputs();
     renderPreclaseLockUI(Date.now(), { persistOnTransition: false });
   }
+  if (event.key === THRESHOLD_STORAGE_KEYS.thresholds || event.key === THRESHOLD_STORAGE_KEYS.policy) {
+    thresholdState = loadThresholdState();
+    syncThresholdInputs();
+    renderThresholdsAll(currentModuleKey);
+  }
 });
 
 /* Init */
+syncThresholdInputs();
+saveThresholdPersistence();
 renderStudents();
 renderModule('todos');
+renderCriticalPrioritizationCard();
+renderThresholdPreview();
 renderActivities();
 renderTrendChart();
 renderWordCloud();
