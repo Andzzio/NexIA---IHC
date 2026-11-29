@@ -200,6 +200,15 @@ const conceptDetails = {
   ]
 };
 
+const CONCEPT_LABELS = {
+  polimorfismo: 'Polimorfismo',
+  sobreescritura: 'Sobreescritura',
+  herencia: 'Herencia',
+  abstractas: 'Clases abstractas'
+};
+
+const ACTIVITY_PLAN_STORAGE_KEY = 'nexia_session_activities';
+
 const activities = [
   {
     id: 'a1',
@@ -208,7 +217,7 @@ const activities = [
     concept: 'polimorfismo',
     recommended: true,
     objective: 'Diferenciar polimorfismo de sobrecarga con ejemplos del grupo.',
-    steps: ['Proyectar 2 snippets ambiguos', 'Votación rápida A/B', 'Debatir por qué el binding es dinámico', 'Cierre con regla mnemotécnica'],
+    steps: ['Proyectar 2 snippets ambiguos en pantalla', 'Votación rápida A/B con mano alzada', 'Debatir por qué el enlace dinámico ocurre en ejecución', 'Cerrar con regla mnemotécnica compartida'],
     resources: ['Pizarra', 'Proyector', 'Snippets NX-POO-04']
   },
   {
@@ -218,7 +227,7 @@ const activities = [
     concept: 'sobreescritura',
     recommended: true,
     objective: 'Detectar firmas incorrectas que rompen la sobreescritura.',
-    steps: ['Entregar 4 métodos rotos', 'Parejas corrigen la firma', 'Comparten 1 error típico', 'Checklist de override'],
+    steps: ['Entregar 4 métodos con firmas alteradas', 'En parejas corrigen parámetro o retorno', 'Compartir 1 error típico al pleno', 'Construir checklist rápido de @Override'],
     resources: ['Hojas impresas', 'Temporizador 5 min']
   },
   {
@@ -228,7 +237,7 @@ const activities = [
     concept: 'herencia',
     recommended: false,
     objective: 'Construir una jerarquía coherente a partir de un dominio cotidiano.',
-    steps: ['Elegir dominio (vehículos/animales)', 'Pegar clases en mural', 'Validar relaciones is-a', 'Reflexión 3 min'],
+    steps: ['Elegir dominio común (vehículos o animales)', 'Ubicar clase base e hijas en mural', 'Validar relaciones «es-un» y uso de super()', 'Reflexión final de 3 minutos'],
     resources: ['Post-its', 'Marcadores']
   },
   {
@@ -238,8 +247,88 @@ const activities = [
     concept: 'abstractas',
     recommended: true,
     objective: 'Decidir el artefacto correcto según el diseño.',
-    steps: ['Presentar 3 escenarios', 'Voto individual', 'Confrontar con rúbrica', 'Síntesis docente'],
+    steps: ['Presentar 3 escenarios de diseño reales', 'Voto individual de 2 minutos', 'Confrontar decisiones con rúbrica', 'Síntesis guiada por el docente'],
     resources: ['Rúbrica de diseño', 'Slides 2–3']
+  },
+  {
+    id: 'a5',
+    title: 'Quiz relámpago de polimorfismo',
+    duration: '15',
+    concept: 'polimorfismo',
+    recommended: true,
+    objective: 'Predecir la salida de llamadas polimórficas en 3 microcasos.',
+    steps: ['Mostrar 3 fragmentos breves de 4 líneas', 'Cada grupo anota la salida esperada en 2 min', 'Contrastar respuestas y corregir confusión con overload'],
+    resources: ['Tarjetas de votación', 'Diapositiva única']
+  },
+  {
+    id: 'a6',
+    title: 'Ronda exprés de firmas @Override',
+    duration: '15',
+    concept: 'sobreescritura',
+    recommended: true,
+    objective: 'Distinguir en segundos cuándo hay sobreescritura válida y cuándo sobrecarga.',
+    steps: ['Proyectar 5 pares padre/hija en sucesión rápida', 'Levantar tarjeta verde (override) o ámbar (overload)', 'Explicar las 2 firmas más falladas'],
+    resources: ['Tarjetas bicolor', 'Cronómetro 15 min']
+  },
+  {
+    id: 'a7',
+    title: 'Clasifica: clase padre o subclase',
+    duration: '15',
+    concept: 'herencia',
+    recommended: false,
+    objective: 'Identificar atributos comunes vs. especializados y visibilidad protected.',
+    steps: ['Listar 8 atributos/métodos mezclados', 'Separar en pizarra qué sube a la clase base', 'Aclarar cuándo usar protected frente a private'],
+    resources: ['Pizarra dividida', 'Plumones']
+  },
+  {
+    id: 'a8',
+    title: 'Verdadero o falso: clase abstracta',
+    duration: '15',
+    concept: 'abstractas',
+    recommended: true,
+    objective: 'Despejar errores básicos sobre instanciación y métodos abstractos.',
+    steps: ['Leer 4 afirmaciones frecuentes del cuestionario', 'Discusión en parejas de 1 minuto por ítem', 'Justificar por qué no se puede instanciar una clase abstracta'],
+    resources: ['Lista de 4 afirmaciones', 'Pizarra']
+  },
+  {
+    id: 'a9',
+    title: 'Taller: refactorizando condicionales con polimorfismo',
+    duration: '45',
+    concept: 'polimorfismo',
+    recommended: true,
+    objective: 'Reemplazar un bloque if/else extenso por jerarquía polimórfica.',
+    steps: ['Entregar código inicial con múltiples condicionales por tipo', 'Equipos diseñan clase base y subclases en 20 min', 'Implementar método común en cada subclase', 'Revisión cruzada entre dos equipos'],
+    resources: ['Repositorio base', 'Computadoras por pareja', 'Guía paso a paso']
+  },
+  {
+    id: 'a10',
+    title: 'Clínica de código: depurando sobreescritura',
+    duration: '45',
+    concept: 'sobreescritura',
+    recommended: true,
+    objective: 'Corregir errores silenciosos de firma y tipo de retorno en un proyecto guiado.',
+    steps: ['Analizar un módulo con 5 bugs de sobreescritura', 'Agregar @Override y registrar errores de compilación', 'Corregir firmas y ejecutar pruebas unitarias', 'Documentar checklist grupal'],
+    resources: ['Proyecto con pruebas', 'Proyector', 'Guía de depuración']
+  },
+  {
+    id: 'a11',
+    title: 'Laboratorio de jerarquía y uso de super()',
+    duration: '45',
+    concept: 'herencia',
+    recommended: false,
+    objective: 'Implementar una jerarquía de tres niveles reutilizando constructores y métodos.',
+    steps: ['Modelar diagrama UML de 3 clases', 'Codificar constructores encadenados con super()', 'Probar acceso a atributos protected', 'Socializar decisiones de diseño'],
+    resources: ['Plantilla UML', 'Editor de código']
+  },
+  {
+    id: 'a12',
+    title: 'Diseño guiado: sistema de pagos con abstract e interface',
+    duration: '45',
+    concept: 'abstractas',
+    recommended: true,
+    objective: 'Combinar clases abstractas e interfaces en un caso práctico realista.',
+    steps: ['Leer requerimientos del sistema de pagos', 'Definir qué comportamiento compartido va en clase abstracta', 'Definir contratos en interfaces complementarias', 'Presentar arquitectura en 5 min por equipo'],
+    resources: ['Caso impreso', 'Pizarra / Papelógrafos']
   }
 ];
 
@@ -272,8 +361,8 @@ const THRESHOLD_STORAGE_KEYS = {
 const DEFAULT_THRESHOLDS = {
   comprension: 60,
   aplicacion: 60,
-  analisis: 55,
-  recuerdo: 55
+  analisis: 60,
+  recuerdo: 60
 };
 
 const COGNITIVE_AREAS = {
@@ -545,81 +634,39 @@ function renderCriticalPrioritizationCard() {
 
 function readThresholdsFromInputs() {
   const next = { ...thresholdState.thresholds };
-  document.querySelectorAll('.threshold-input[data-area]').forEach((input) => {
+  document.querySelectorAll('.threshold-range[data-area]').forEach((input) => {
     const area = input.dataset.area;
     if (area && Object.prototype.hasOwnProperty.call(DEFAULT_THRESHOLDS, area)) {
       next[area] = clampThreshold(input.value, DEFAULT_THRESHOLDS[area]);
     }
   });
-  const toggleEl = document.getElementById('prioritizeCardsToggle');
-  const prioritizeBaseReadingOnly = toggleEl ? Boolean(toggleEl.checked) : thresholdState.prioritizeBaseReadingOnly;
-  return { thresholds: next, prioritizeBaseReadingOnly };
+  return { thresholds: next, prioritizeBaseReadingOnly: true };
+}
+
+function updateThresholdOutputs() {
+  document.querySelectorAll('.threshold-range[data-area]').forEach((input) => {
+    const area = input.dataset.area;
+    if (!area) return;
+    const cap = area.charAt(0).toUpperCase() + area.slice(1);
+    const out = document.getElementById(`thresholdValue${cap}`);
+    if (out) out.textContent = `${clampThreshold(input.value, 60)}%`;
+  });
 }
 
 function syncThresholdInputs() {
-  document.querySelectorAll('.threshold-input[data-area]').forEach((input) => {
+  document.querySelectorAll('.threshold-range[data-area]').forEach((input) => {
     const area = input.dataset.area;
     if (area && thresholdState.thresholds[area] !== undefined) {
       input.value = String(thresholdState.thresholds[area]);
     }
   });
-  const toggleEl = document.getElementById('prioritizeCardsToggle');
-  if (toggleEl) toggleEl.checked = thresholdState.prioritizeBaseReadingOnly;
-
-  const previewSelect = document.getElementById('thresholdPreviewStudent');
-  if (previewSelect) {
-    const currentVal = previewSelect.value;
-    const evaluated = students.filter((s) => s.cognitiveScores);
-    previewSelect.innerHTML = evaluated.map((s) => `
-      <option value="${s.id}">${s.name} (${s.score}%)</option>
-    `).join('');
-    if (evaluated.some((s) => String(s.id) === currentVal)) {
-      previewSelect.value = currentVal;
-    } else if (evaluated.some((s) => s.id === 2)) {
-      previewSelect.value = '2';
-    }
-  }
-}
-
-function renderThresholdPreview() {
-  const selectEl = document.getElementById('thresholdPreviewStudent');
-  const box = document.getElementById('thresholdPreviewResult');
-  if (!selectEl || !box) return;
-
-  const student = students.find((s) => String(s.id) === selectEl.value) || students.find((s) => s.cognitiveScores);
-  if (!student) return;
-
-  const draft = readThresholdsFromInputs();
-  const evalResult = evaluateStudentPrioritization(student, draft.thresholds, draft.prioritizeBaseReadingOnly);
-
-  box.classList.remove('threshold-preview__box--warn', 'threshold-preview__box--ok');
-
-  if (evalResult.belowAreas.length === 0) {
-    box.classList.add('threshold-preview__box--ok');
-    box.innerHTML = `
-      <p><strong>${student.name} supera todos los puntajes de corte.</strong></p>
-      <p>No se asigna material adicional ni tarjetas extra de refuerzo.</p>
-    `;
-    return;
-  }
-
-  box.classList.add('threshold-preview__box--warn');
-  const listItems = evalResult.belowAreas.map((area) => `
-    <li><strong>${area.label} (${area.score}% &lt; ${area.min}%):</strong> ${area.readingSection}</li>
-  `).join('');
-
-  box.innerHTML = `
-    <p><strong>${student.name}</strong> queda bajo el mínimo en ${evalResult.belowAreas.length} ${evalResult.belowAreas.length === 1 ? 'área' : 'áreas'}:</p>
-    <p>${draft.prioritizeBaseReadingOnly ? 'Se destacan estas secciones de la lectura base (sin material nuevo):' : 'Áreas bajo el mínimo (el resaltado en lectura base está pausado):'}</p>
-    <ul class="threshold-preview__list">${listItems}</ul>
-  `;
+  updateThresholdOutputs();
 }
 
 function renderThresholdsAll(moduleKey = currentModuleKey) {
   renderCognitiveHeat(moduleKey);
   renderCriticalPrioritizationCard();
   renderStudents();
-  renderThresholdPreview();
 }
 
 /* ——— Estudiantes (HU03, HU04) ——— */
@@ -792,7 +839,12 @@ function renderModule(key) {
 
   document.getElementById('conceptBreakdown').hidden = true;
   renderCognitiveHeat(currentModuleKey);
+  if (typeof renderActivities === 'function') {
+    renderActivities();
+  }
 }
+
+let activeBreakdownConcept = '';
 
 document.getElementById('moduleFilter')?.addEventListener('change', (e) => {
   renderModule(e.target.value);
@@ -802,11 +854,28 @@ document.getElementById('errorBars')?.addEventListener('click', (event) => {
   const item = event.target.closest('[data-concept]');
   if (!item) return;
   const key = item.dataset.concept;
+  activeBreakdownConcept = key;
   const details = conceptDetails[key] || [];
   const box = document.getElementById('conceptBreakdown');
-  document.getElementById('conceptBreakdownTitle').textContent = `Desglose: ${item.querySelector('span')?.textContent || key}`;
+  const conceptName = item.querySelector('span')?.textContent || CONCEPT_LABELS[key] || key;
+  document.getElementById('conceptBreakdownTitle').textContent = `Desglose: ${conceptName}`;
   document.getElementById('conceptBreakdownList').innerHTML = details.map((d) => `<li>${d}</li>`).join('');
+  const jumpBtn = document.getElementById('breakdownActivitiesBtn');
+  if (jumpBtn) {
+    jumpBtn.textContent = `Ver actividades para ${CONCEPT_LABELS[key] || conceptName} →`;
+  }
   box.hidden = false;
+});
+
+document.getElementById('breakdownActivitiesBtn')?.addEventListener('click', () => {
+  if (!activeBreakdownConcept) return;
+  const conceptSelect = document.getElementById('activityConcept');
+  const durationSelect = document.getElementById('activityDuration');
+  if (conceptSelect) conceptSelect.value = activeBreakdownConcept;
+  if (durationSelect) durationSelect.value = '20-30';
+  onlyRecommendedActivities = false;
+  renderActivities();
+  navigateToView('actividades');
 });
 
 /* ——— Export HU05 ——— */
@@ -850,35 +919,270 @@ setInterval(() => {
   }
 }, 8000);
 
-/* ——— Actividades HU02 ——— */
+/* ——— Actividades HU-004 ——— */
+let onlyRecommendedActivities = false;
+
+function loadPlannedActivityIds() {
+  const stored = readStoredJson(ACTIVITY_PLAN_STORAGE_KEY);
+  if (!Array.isArray(stored)) return new Set();
+  return new Set(stored.map((item) => (typeof item === 'string' ? item : item?.id)).filter(Boolean));
+}
+
+let plannedActivityIds = loadPlannedActivityIds();
+
+function savePlannedActivities() {
+  const payload = activities
+    .filter((a) => plannedActivityIds.has(a.id))
+    .map((a) => ({
+      id: a.id,
+      title: a.title,
+      duration: a.duration,
+      concept: a.concept,
+      conceptLabel: CONCEPT_LABELS[a.concept] || a.concept,
+      objective: a.objective
+    }));
+  try {
+    localStorage.setItem(ACTIVITY_PLAN_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignorar errores de almacenamiento en entornos restringidos
+  }
+}
+
+function getReportWeakConcepts(moduleKey = currentModuleKey) {
+  const mod = moduleData[moduleKey] || moduleData.todos;
+  const maxByConcept = {};
+  (mod.bars || []).forEach((bar) => {
+    const prev = maxByConcept[bar.key] ?? 0;
+    if (bar.error > prev) maxByConcept[bar.key] = bar.error;
+  });
+
+  const ranked = Object.entries(maxByConcept)
+    .map(([key, error]) => ({
+      key,
+      label: CONCEPT_LABELS[key] || key,
+      error
+    }))
+    .sort((a, b) => b.error - a.error);
+
+  const critical = ranked.filter((c) => c.error >= 40);
+  const prioritized = critical.length > 0 ? critical : ranked.slice(0, 2);
+  const recommendedKeys = new Set(prioritized.map((c) => c.key));
+
+  return {
+    moduleLabel: mod.label || 'Todos los módulos',
+    ranked,
+    prioritized,
+    recommendedKeys,
+    errorByConcept: maxByConcept
+  };
+}
+
+function renderActivityPlanSummary() {
+  const countEl = document.getElementById('activityPlanCount');
+  const clearBtn = document.getElementById('clearActivityPlanBtn');
+  const count = plannedActivityIds.size;
+  if (countEl) {
+    countEl.textContent = count === 1
+      ? '1 dinámica en plan de hoy'
+      : `${count} dinámicas en plan de hoy`;
+  }
+  if (clearBtn) {
+    clearBtn.hidden = count === 0;
+  }
+}
+
+function updateRecommendBanner(reportInfo, recommendedCount, durationLabel) {
+  const eyebrow = document.getElementById('activityRecommendEyebrow');
+  const title = document.getElementById('activityRecommendTitle');
+  const text = document.getElementById('activityRecommendText');
+  const toggleBtn = document.getElementById('filterRecommendedBtn');
+
+  const topList = reportInfo.prioritized.slice(0, 2);
+  if (eyebrow) {
+    eyebrow.textContent = `RECOMENDADO PARA TU GRUPO · ${reportInfo.moduleLabel.toUpperCase()}`;
+  }
+  if (title && topList.length > 0) {
+    const summary = topList.map((c) => `${c.label} (${c.error}% error)`).join(' y ');
+    title.textContent = `Prioriza ${summary}`;
+  }
+  if (text) {
+    text.textContent = `${recommendedCount} ${recommendedCount === 1 ? 'dinámica recomendada' : 'dinámicas recomendadas'} (${durationLabel}) alineadas a los puntos débiles detectados en el reporte preclase.`;
+  }
+  if (toggleBtn) {
+    toggleBtn.textContent = onlyRecommendedActivities ? 'Ver todas' : 'Ver recomendadas';
+  }
+}
+
+function formatDurationLabel(durationVal) {
+  if (durationVal === 'todos') return 'todas las duraciones';
+  return `${durationVal.replace('-', '–')} min`;
+}
+
 function renderActivities() {
   const duration = document.getElementById('activityDuration')?.value || '20-30';
   const concept = document.getElementById('activityConcept')?.value || 'todos';
   const grid = document.getElementById('activityGrid');
+  const metaEl = document.getElementById('activityResultsMeta');
   if (!grid) return;
 
-  const list = activities.filter((a) => {
-    const okDuration = a.duration === duration || duration === '20-30';
+  const reportInfo = getReportWeakConcepts(currentModuleKey);
+
+  const enriched = activities.map((a) => {
+    const isRecommended = reportInfo.recommendedKeys.has(a.concept);
+    const errorPct = reportInfo.errorByConcept[a.concept] ?? 0;
+    return {
+      ...a,
+      isRecommended,
+      errorPct,
+      conceptLabel: CONCEPT_LABELS[a.concept] || a.concept,
+      isPlanned: plannedActivityIds.has(a.id)
+    };
+  });
+
+  const matchingDurationConcept = enriched.filter((a) => {
+    const okDuration = duration === 'todos' || a.duration === duration;
     const okConcept = concept === 'todos' || a.concept === concept;
     return okDuration && okConcept;
   });
 
+  const recommendedInScope = matchingDurationConcept.filter((a) => a.isRecommended).length;
+  updateRecommendBanner(reportInfo, recommendedInScope, formatDurationLabel(duration));
+
+  const list = matchingDurationConcept
+    .filter((a) => !onlyRecommendedActivities || a.isRecommended)
+    .sort((a, b) => {
+      if (a.isRecommended !== b.isRecommended) return a.isRecommended ? -1 : 1;
+      if (b.errorPct !== a.errorPct) return b.errorPct - a.errorPct;
+      return 0;
+    });
+
+  if (metaEl) {
+    const recCount = list.filter((a) => a.isRecommended).length;
+    metaEl.textContent = `Mostrando ${list.length} ${list.length === 1 ? 'dinámica' : 'dinámicas'} (${recCount} ${recCount === 1 ? 'recomendada' : 'recomendadas'} según el reporte preclase).`;
+  }
+
   grid.innerHTML = list.map((a) => `
-    <article class="activity-card ${a.recommended ? 'activity-card--recommended' : ''}">
-      ${a.recommended ? '<span class="pill-badge pill-badge--purple">Recomendada</span>' : ''}
+    <article class="activity-card ${a.isRecommended ? 'activity-card--recommended' : ''} ${a.isPlanned ? 'activity-card--planned' : ''}">
+      <div class="activity-card__badges">
+        ${a.isRecommended ? `<span class="pill-badge pill-badge--purple">Recomendada${a.errorPct ? ` · ${a.errorPct}% error` : ''}</span>` : ''}
+        ${a.isPlanned ? '<span class="pill-badge pill-badge--mint">En plan de hoy</span>' : ''}
+      </div>
       <h3 class="activity-card__title">${a.title}</h3>
-      <p class="activity-card__meta">${a.duration.replace('-', '–')} min · ${a.concept}</p>
+      <p class="activity-card__meta">${a.duration.replace('-', '–')} min · ${a.conceptLabel}</p>
       <p class="activity-card__obj"><strong>Objetivo:</strong> ${a.objective}</p>
       <ol class="activity-card__steps">
         ${a.steps.map((s) => `<li>${s}</li>`).join('')}
       </ol>
       <p class="activity-card__res"><strong>Recursos:</strong> ${a.resources.join(' · ')}</p>
+      <div class="activity-card__actions">
+        <button type="button" class="app-btn app-btn--sm ${a.isPlanned ? 'app-btn--primary' : 'app-btn--outline'}" data-plan-activity="${a.id}">
+          ${a.isPlanned ? 'En plan de hoy ✓' : 'Planificar en sesión'}
+        </button>
+        <button type="button" class="app-btn app-btn--sm app-btn--muted" data-open-activity="${a.id}">Ver detalle</button>
+      </div>
     </article>
-  `).join('') || '<p class="inline-hint">No hay dinámicas para ese filtro.</p>';
+  `).join('') || '<p class="inline-hint">No hay dinámicas para ese filtro. Cambia a «Todas las duraciones» o desactiva «Ver recomendadas».</p>';
+
+  renderActivityPlanSummary();
+}
+
+function togglePlannedActivity(activityId) {
+  const item = activities.find((a) => a.id === activityId);
+  if (!item) return;
+  if (plannedActivityIds.has(activityId)) {
+    plannedActivityIds.delete(activityId);
+    showToast(`«${item.title}» retirada del plan de sesión.`);
+  } else {
+    plannedActivityIds.add(activityId);
+    showToast(`«${item.title}» añadida al plan de sesión.`);
+  }
+  savePlannedActivities();
+  renderActivities();
+}
+
+function openActivityDetailModal(activityId) {
+  const item = activities.find((a) => a.id === activityId);
+  if (!item) return;
+
+  const reportInfo = getReportWeakConcepts(currentModuleKey);
+  const isRecommended = reportInfo.recommendedKeys.has(item.concept);
+  const errorPct = reportInfo.errorByConcept[item.concept] ?? 0;
+  const isPlanned = plannedActivityIds.has(item.id);
+  const conceptLabel = CONCEPT_LABELS[item.concept] || item.concept;
+
+  const titleEl = document.getElementById('activityModalTitle');
+  const metaEl = document.getElementById('activityModalMeta');
+  const bodyEl = document.getElementById('activityModalBody');
+
+  if (titleEl) titleEl.textContent = item.title;
+  if (metaEl) metaEl.textContent = `${item.duration.replace('-', '–')} MINUTOS · ${conceptLabel.toUpperCase()}`;
+  if (bodyEl) {
+    bodyEl.innerHTML = `
+      <div class="activity-card__badges">
+        ${isRecommended ? `<span class="pill-badge pill-badge--purple">Recomendada${errorPct ? ` · ${errorPct}% error en reporte` : ''}</span>` : ''}
+        <span class="status-chip status-chip--mint">${item.duration.replace('-', '–')} min</span>
+      </div>
+      <div class="activity-modal-block">
+        <h3 class="concept-breakdown__title">Objetivo de la dinámica</h3>
+        <p>${item.objective}</p>
+      </div>
+      <div class="activity-modal-block">
+        <h3 class="concept-breakdown__title">Instrucciones paso a paso</h3>
+        <ol class="activity-card__steps">
+          ${item.steps.map((s) => `<li>${s}</li>`).join('')}
+        </ol>
+      </div>
+      <div class="activity-modal-block">
+        <h3 class="concept-breakdown__title">Recursos necesarios</h3>
+        <div class="activity-modal-resources">
+          ${item.resources.map((r) => `<span class="status-chip status-chip--purple">${r}</span>`).join('')}
+        </div>
+      </div>
+      <div class="create-actions">
+        <button type="button" class="app-btn app-btn--primary" id="modalPlanActivityBtn" data-modal-plan-id="${item.id}">
+          ${isPlanned ? 'Quitar del plan de hoy' : 'Añadir al plan de hoy'}
+        </button>
+        <button type="button" class="app-btn app-btn--outline" data-close-modal>Cerrar</button>
+      </div>
+    `;
+  }
+  openModal('activityDetailModal');
 }
 
 document.getElementById('activityDuration')?.addEventListener('change', renderActivities);
 document.getElementById('activityConcept')?.addEventListener('change', renderActivities);
+
+document.getElementById('filterRecommendedBtn')?.addEventListener('click', () => {
+  onlyRecommendedActivities = !onlyRecommendedActivities;
+  renderActivities();
+});
+
+document.getElementById('clearActivityPlanBtn')?.addEventListener('click', () => {
+  plannedActivityIds.clear();
+  savePlannedActivities();
+  renderActivities();
+  showToast('Plan de actividades limpiado.');
+});
+
+document.getElementById('activityGrid')?.addEventListener('click', (event) => {
+  const planBtn = event.target.closest('[data-plan-activity]');
+  if (planBtn) {
+    togglePlannedActivity(planBtn.dataset.planActivity);
+    return;
+  }
+  const detailBtn = event.target.closest('[data-open-activity]');
+  if (detailBtn) {
+    openActivityDetailModal(detailBtn.dataset.openActivity);
+  }
+});
+
+document.getElementById('activityDetailModal')?.addEventListener('click', (event) => {
+  const modalPlanBtn = event.target.closest('[data-modal-plan-id]');
+  if (!modalPlanBtn) return;
+  const id = modalPlanBtn.dataset.modalPlanId;
+  togglePlannedActivity(id);
+  openActivityDetailModal(id);
+});
 
 /* ——— Tendencia HU07 ——— */
 function renderTrendChart() {
@@ -927,6 +1231,639 @@ function renderTrendChart() {
     dot.addEventListener('mouseleave', () => { tooltip.hidden = true; });
   });
 }
+
+/* ——— Carga de documentos y generación de micromódulos HU-023 ——— */
+const MICROMODULES_STORAGE_KEYS = {
+  draft: 'nexia_micromodules_draft',
+  published: 'nexia_published_micromodules'
+};
+const MAX_DOC_UPLOAD_BYTES = 15 * 1024 * 1024;
+const ALLOWED_DOC_EXTENSIONS = new Set(['pdf', 'docx']);
+const ALLOWED_DOC_MIMES = new Set([
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+]);
+const AI_SUMMARY_DELAY_MS = 1200;
+
+let micromoduleState = {
+  file: null,
+  topic: 'Herencia y polimorfismo',
+  cards: [],
+  published: false,
+  publishedAt: null,
+  updatedAt: null
+};
+let editingMicromoduleId = null;
+let micromoduleTimer = null;
+let isSummarizingDoc = false;
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatFileSize(bytes) {
+  const num = Number(bytes) || 0;
+  if (num < 1024) return `${num} B`;
+  if (num < 1024 * 1024) return `${Math.max(1, Math.round(num / 1024))} KB`;
+  return `${(num / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function validateUploadedDocument(file) {
+  if (!file) return { valid: false, message: 'No se seleccionó ningún archivo.' };
+  const name = String(file.name || '').trim();
+  const extMatch = name.toLowerCase().match(/\.([a-z0-9]+)$/);
+  const ext = extMatch ? extMatch[1] : '';
+  const mime = String(file.type || '').toLowerCase();
+
+  let resolvedExt = '';
+  if (ALLOWED_DOC_EXTENSIONS.has(ext)) {
+    resolvedExt = ext;
+  } else if (!ext && ALLOWED_DOC_MIMES.has(mime)) {
+    resolvedExt = mime === 'application/pdf' ? 'pdf' : 'docx';
+  }
+
+  if (!resolvedExt) {
+    return {
+      valid: false,
+      message: 'Formato no compatible. Sube únicamente documentos PDF (.pdf) o Word (.docx).'
+    };
+  }
+  if (Number(file.size) <= 0 && !file.isSample) {
+    return {
+      valid: false,
+      message: 'El archivo seleccionado está vacío. Verifica tu documento e inténtalo de nuevo.'
+    };
+  }
+  if (Number(file.size) > MAX_DOC_UPLOAD_BYTES) {
+    return {
+      valid: false,
+      message: 'El documento supera el límite de 15 MB. Sube un archivo más compacto.'
+    };
+  }
+  return { valid: true, ext: resolvedExt };
+}
+
+function loadMicromodulesState() {
+  const storedDraft = readStoredJson(MICROMODULES_STORAGE_KEYS.draft);
+  const storedPublished = readStoredJson(MICROMODULES_STORAGE_KEYS.published);
+  const base = {
+    file: null,
+    topic: document.getElementById('moduleTitleInput')?.value.trim() || 'Herencia y polimorfismo',
+    cards: [],
+    published: false,
+    publishedAt: null,
+    updatedAt: null
+  };
+  if (!storedDraft || typeof storedDraft !== 'object') return base;
+
+  const cards = Array.isArray(storedDraft.cards)
+    ? storedDraft.cards.filter((c) => c && typeof c.title === 'string').map((c, idx) => ({
+      id: String(c.id || `mm-${idx + 1}`),
+      title: String(c.title).trim(),
+      summary: String(c.summary || '').trim(),
+      takeaway: String(c.takeaway || '').trim(),
+      minutes: Math.max(1, Math.min(20, Number(c.minutes) || 2))
+    }))
+    : [];
+
+  return {
+    file: storedDraft.file && storedDraft.file.name ? storedDraft.file : null,
+    topic: String(storedDraft.topic || base.topic).trim() || base.topic,
+    cards,
+    published: Boolean(storedDraft.published || storedPublished?.published),
+    publishedAt: storedDraft.publishedAt || storedPublished?.publishedAt || null,
+    updatedAt: storedDraft.updatedAt || null
+  };
+}
+
+function saveMicromodulesState() {
+  const payload = {
+    file: micromoduleState.file,
+    topic: micromoduleState.topic,
+    cards: micromoduleState.cards,
+    published: micromoduleState.published,
+    publishedAt: micromoduleState.publishedAt,
+    updatedAt: micromoduleState.updatedAt || new Date().toISOString()
+  };
+  try {
+    localStorage.setItem(MICROMODULES_STORAGE_KEYS.draft, JSON.stringify(payload));
+    const publishedPayload = micromoduleState.published
+      ? {
+        published: true,
+        publishedAt: micromoduleState.publishedAt || new Date().toISOString(),
+        topic: micromoduleState.topic,
+        fileName: micromoduleState.file?.name || 'Documento docente',
+        fileExt: micromoduleState.file?.ext || 'pdf',
+        cards: micromoduleState.cards
+      }
+      : { published: false, topic: micromoduleState.topic, cards: [] };
+    localStorage.setItem(MICROMODULES_STORAGE_KEYS.published, JSON.stringify(publishedPayload));
+  } catch {
+    // Ignorar errores de almacenamiento en entornos restringidos
+  }
+}
+
+function buildMicromodulesFromMaterial({ topic, fileName, ext }) {
+  const cleanTopic = topic.trim() || 'Conceptos clave del módulo';
+  const sourceLabel = `${fileName} (${ext.toUpperCase()})`;
+  const normalized = cleanTopic.toLowerCase();
+  const isPooDefault =
+    normalized.includes('polimorf') ||
+    normalized.includes('herencia') ||
+    normalized.includes('sobreescrit') ||
+    normalized.includes('override') ||
+    normalized.includes('abstract');
+
+  if (isPooDefault) {
+    return [
+      {
+        id: 'mm-1',
+        title: '1. Herencia y reutilización',
+        summary: `Extraído de ${sourceLabel}: una subclase hereda atributos y comportamiento de la clase padre usando una relación «es-un» sin duplicar lógica.`,
+        takeaway: 'Usa super() cuando necesites inicializar o extender el constructor padre.',
+        minutes: 2
+      },
+      {
+        id: 'mm-2',
+        title: '2. Polimorfismo en tiempo de ejecución',
+        summary: 'El mismo mensaje o llamada de método ejecuta implementaciones distintas según la instancia concreta en runtime (late binding).',
+        takeaway: 'No confundir polimorfismo (runtime) con sobrecarga de métodos (compile-time).',
+        minutes: 3
+      },
+      {
+        id: 'mm-3',
+        title: '3. Reglas de sobreescritura (@Override)',
+        summary: 'Para sobreescribir correctamente en la subclase se debe conservar exactamente el nombre y los parámetros de la firma heredada.',
+        takeaway: '@Override permite que el compilador detecte errores de firma antes de ejecutar.',
+        minutes: 2
+      },
+      {
+        id: 'mm-4',
+        title: '4. Clases abstractas vs. interfaces',
+        summary: 'Una clase abstracta comparte estado y código base parcial (no se instancia); una interfaz define contratos de capacidad entre clases.',
+        takeaway: 'Pregunta clave previa: ¿necesitas compartir implementación o solo comportamiento común?',
+        minutes: 2
+      }
+    ];
+  }
+
+  return [
+    {
+      id: 'mm-1',
+      title: `1. Idea central de ${cleanTopic}`,
+      summary: `Síntesis generada desde ${sourceLabel}: define el propósito principal de ${cleanTopic} y los elementos mínimos necesarios para aplicarlo.`,
+      takeaway: `Comprender qué problema resuelve ${cleanTopic} antes de memorizar detalles.`,
+      minutes: 2
+    },
+    {
+      id: 'mm-2',
+      title: `2. Reglas clave y distinciones`,
+      summary: `Resume las condiciones, propiedades o criterios que diferencian ${cleanTopic} frente a conceptos cercanos analizados en el documento.`,
+      takeaway: `Contrastar dos casos límite ayuda a fijar las reglas de ${cleanTopic}.`,
+      minutes: 3
+    },
+    {
+      id: 'mm-3',
+      title: `3. Caso práctico guiado`,
+      summary: `Ejemplo paso a paso extraído del material base para observar cómo evoluciona ${cleanTopic} desde el planteamiento hasta el resultado.`,
+      takeaway: 'Seguir la traza completa reduce errores mecánicos en la autoevaluación.',
+      minutes: 3
+    },
+    {
+      id: 'mm-4',
+      title: `4. Error frecuente a evitar`,
+      summary: `Punto de atención detectado en ${cleanTopic}: evita confundir su definición formal con atajos o suposiciones incorrectas.`,
+      takeaway: 'Checklist rápido antes de responder preguntas preclase sobre este tema.',
+      minutes: 2
+    }
+  ];
+}
+
+function setDocUploadError(message) {
+  const errEl = document.getElementById('docUploadError');
+  if (!errEl) return;
+  if (message) {
+    errEl.textContent = message;
+    errEl.hidden = false;
+  } else {
+    errEl.textContent = '';
+    errEl.hidden = true;
+  }
+}
+
+function setAiProcessingUI(processing, detailMessage) {
+  isSummarizingDoc = processing;
+  const loaderEl = document.getElementById('docAiProcessing');
+  const titleEl = document.getElementById('docAiProcessingTitle');
+  const subEl = document.getElementById('docAiProcessingSub');
+  const genBtn = document.getElementById('generateMicromodulesBtn');
+  const selectBtn = document.getElementById('selectDocFileBtn');
+  const sampleBtn = document.getElementById('loadSamplePdfBtn');
+
+  if (loaderEl) loaderEl.hidden = !processing;
+  if (titleEl) titleEl.textContent = 'La IA está resumiendo tu material';
+  if (subEl && detailMessage) subEl.textContent = detailMessage;
+  if (genBtn) genBtn.disabled = processing;
+  if (selectBtn) selectBtn.disabled = processing;
+  if (sampleBtn) sampleBtn.disabled = processing;
+  renderDocTopStatus();
+}
+
+function renderDocTopStatus() {
+  const topStatus = document.getElementById('micromoduleTopStatus');
+  if (!topStatus) return;
+  topStatus.classList.remove('status-chip--purple', 'status-chip--mint', 'status-chip--amber');
+
+  if (isSummarizingDoc) {
+    topStatus.classList.add('status-chip--amber');
+    topStatus.textContent = 'Procesando documento…';
+  } else if (micromoduleState.cards.length > 0 && micromoduleState.published) {
+    topStatus.classList.add('status-chip--mint');
+    topStatus.textContent = `Publicado · ${micromoduleState.cards.length} tarjetas`;
+  } else if (micromoduleState.cards.length > 0) {
+    topStatus.classList.add('status-chip--amber');
+    topStatus.textContent = `Borrador · ${micromoduleState.cards.length} tarjetas`;
+  } else if (micromoduleState.file) {
+    topStatus.classList.add('status-chip--mint');
+    topStatus.textContent = `Archivo listo · ${micromoduleState.file.ext.toUpperCase()}`;
+  } else {
+    topStatus.classList.add('status-chip--purple');
+    topStatus.textContent = 'Sin documento cargado';
+  }
+}
+
+function renderMicromodulesDraft() {
+  const draftWrap = document.getElementById('micromodulesDraft');
+  const grid = document.getElementById('micromodulesGrid');
+  const titleEl = document.getElementById('micromodulesDraftTitle');
+  const subEl = document.getElementById('micromodulesDraftSub');
+  const publishBadge = document.getElementById('micromodulesPublishBadge');
+  const publishBtn = document.getElementById('publishMicromodulesBtn');
+  if (!draftWrap || !grid) return;
+
+  const hasCards = micromoduleState.cards.length > 0;
+  draftWrap.hidden = !hasCards;
+  if (!hasCards) {
+    grid.innerHTML = '';
+    return;
+  }
+
+  if (titleEl) {
+    titleEl.textContent = `Micromódulos: ${micromoduleState.topic}`;
+  }
+  if (subEl) {
+    const sourceText = micromoduleState.file ? ` desde «${micromoduleState.file.name}»` : '';
+    subEl.textContent = `${micromoduleState.cards.length} tarjeta(s) breve(s) generada(s)${sourceText}.`;
+  }
+  if (publishBadge) {
+    publishBadge.classList.remove('status-chip--amber', 'status-chip--mint');
+    publishBadge.classList.add(micromoduleState.published ? 'status-chip--mint' : 'status-chip--amber');
+    publishBadge.textContent = micromoduleState.published ? 'Publicado para alumnos' : 'Borrador privado';
+  }
+  if (publishBtn) {
+    publishBtn.textContent = micromoduleState.published ? 'Actualizar publicación' : 'Publicar micromódulos';
+  }
+
+  grid.innerHTML = micromoduleState.cards.map((card, index) => {
+    const isEditing = editingMicromoduleId === card.id;
+    if (isEditing) {
+      return `
+        <article class="micromodule-card micromodule-card--editing" data-micro-id="${escapeHtml(card.id)}">
+          <div class="micromodule-card__head">
+            <span class="pill-badge pill-badge--purple">Editando tarjeta ${index + 1}</span>
+          </div>
+          <div class="micromodule-card__edit-form">
+            <label class="form-label" for="editTitle-${escapeHtml(card.id)}">Título breve</label>
+            <input type="text" id="editTitle-${escapeHtml(card.id)}" class="form-input" data-micro-field="title" value="${escapeHtml(card.title)}">
+            <label class="form-label" for="editSummary-${escapeHtml(card.id)}">Resumen condensado</label>
+            <textarea id="editSummary-${escapeHtml(card.id)}" class="form-textarea" rows="3" data-micro-field="summary">${escapeHtml(card.summary)}</textarea>
+            <label class="form-label" for="editTakeaway-${escapeHtml(card.id)}">Idea clave</label>
+            <input type="text" id="editTakeaway-${escapeHtml(card.id)}" class="form-input" data-micro-field="takeaway" value="${escapeHtml(card.takeaway)}">
+            <label class="form-label" for="editMinutes-${escapeHtml(card.id)}">Lectura (min)</label>
+            <input type="number" id="editMinutes-${escapeHtml(card.id)}" class="form-input" min="1" max="20" data-micro-field="minutes" value="${Number(card.minutes) || 2}">
+          </div>
+          <div class="create-actions">
+            <button type="button" class="app-btn app-btn--sm app-btn--primary" data-save-micro="${escapeHtml(card.id)}">Guardar tarjeta</button>
+            <button type="button" class="app-btn app-btn--sm app-btn--outline" data-cancel-edit-micro>Cancelar</button>
+          </div>
+        </article>
+      `;
+    }
+
+    return `
+      <article class="micromodule-card" data-micro-id="${escapeHtml(card.id)}">
+        <div class="micromodule-card__head">
+          <div class="micromodule-card__badges">
+            <span class="pill-badge pill-badge--purple">Tarjeta ${index + 1}</span>
+            <span class="status-chip status-chip--mint">${Number(card.minutes) || 2} min</span>
+          </div>
+          <div class="micromodule-card__actions">
+            <button type="button" class="app-btn app-btn--sm app-btn--outline" data-edit-micro="${escapeHtml(card.id)}">Editar</button>
+            <button type="button" class="app-btn app-btn--sm app-btn--muted" data-delete-micro="${escapeHtml(card.id)}" aria-label="Quitar ${escapeHtml(card.title)}">Quitar</button>
+          </div>
+        </div>
+        <h3 class="micromodule-card__title">${escapeHtml(card.title)}</h3>
+        <p class="micromodule-card__summary">${escapeHtml(card.summary)}</p>
+        ${card.takeaway ? `<p class="micromodule-card__takeaway"><strong>Idea clave:</strong> ${escapeHtml(card.takeaway)}</p>` : ''}
+      </article>
+    `;
+  }).join('');
+}
+
+function renderDocUploadState() {
+  const topicInput = document.getElementById('moduleTitleInput');
+  if (topicInput && micromoduleState.topic && document.activeElement !== topicInput) {
+    topicInput.value = micromoduleState.topic;
+  }
+
+  const chip = document.getElementById('docFileChip');
+  const badge = document.getElementById('docFileExtBadge');
+  const nameEl = document.getElementById('docFileName');
+  const metaEl = document.getElementById('docFileMeta');
+
+  if (chip && micromoduleState.file) {
+    chip.hidden = false;
+    if (badge) {
+      badge.textContent = micromoduleState.file.ext.toUpperCase();
+      badge.classList.toggle('doc-file-chip__badge--docx', micromoduleState.file.ext === 'docx');
+    }
+    if (nameEl) nameEl.textContent = micromoduleState.file.name;
+    if (metaEl) {
+      metaEl.textContent = micromoduleState.cards.length > 0
+        ? `${micromoduleState.file.sizeLabel} · Resumido en ${micromoduleState.cards.length} tarjetas`
+        : `${micromoduleState.file.sizeLabel} · Listo para resumir`;
+    }
+  } else if (chip) {
+    chip.hidden = true;
+  }
+
+  renderDocTopStatus();
+  renderMicromodulesDraft();
+}
+
+function handleIncomingDocument(file) {
+  const validation = validateUploadedDocument(file);
+  if (!validation.valid) {
+    setDocUploadError(validation.message);
+    showToast(validation.message);
+    return false;
+  }
+
+  setDocUploadError('');
+  micromoduleState.file = {
+    name: file.name,
+    ext: validation.ext,
+    sizeBytes: Number(file.size) || 0,
+    sizeLabel: file.sizeLabel || formatFileSize(file.size),
+    isSample: Boolean(file.isSample)
+  };
+  micromoduleState.published = false;
+  micromoduleState.updatedAt = new Date().toISOString();
+
+  const topicInput = document.getElementById('moduleTitleInput');
+  if (topicInput && !topicInput.value.trim()) {
+    const inferredTopic = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+    if (inferredTopic) {
+      topicInput.value = inferredTopic;
+      micromoduleState.topic = inferredTopic;
+    }
+  }
+
+  saveMicromodulesState();
+  renderDocUploadState();
+  showToast(`Documento ${validation.ext.toUpperCase()} cargado: ${file.name}`);
+  return true;
+}
+
+document.getElementById('selectDocFileBtn')?.addEventListener('click', (event) => {
+  event.stopPropagation();
+  document.getElementById('docFileInput')?.click();
+});
+
+document.getElementById('loadSamplePdfBtn')?.addEventListener('click', (event) => {
+  event.stopPropagation();
+  const topicInput = document.getElementById('moduleTitleInput');
+  if (topicInput && !topicInput.value.trim()) {
+    topicInput.value = 'Herencia y polimorfismo';
+    micromoduleState.topic = 'Herencia y polimorfismo';
+  }
+  handleIncomingDocument({
+    name: 'Guia_POO_Polimorfismo.pdf',
+    size: 1468006,
+    sizeLabel: '1.4 MB',
+    type: 'application/pdf',
+    isSample: true
+  });
+});
+
+document.getElementById('docFileInput')?.addEventListener('change', (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  handleIncomingDocument(file);
+});
+
+const docDropzone = document.getElementById('docUploadDropzone');
+if (docDropzone) {
+  docDropzone.addEventListener('click', (event) => {
+    if (event.target.closest('button')) return;
+    document.getElementById('docFileInput')?.click();
+  });
+  docDropzone.addEventListener('dragenter', (event) => {
+    event.preventDefault();
+    docDropzone.classList.add('is-dragover');
+  });
+  docDropzone.addEventListener('dragover', (event) => {
+    event.preventDefault();
+    docDropzone.classList.add('is-dragover');
+  });
+  docDropzone.addEventListener('dragleave', (event) => {
+    if (!docDropzone.contains(event.relatedTarget)) {
+      docDropzone.classList.remove('is-dragover');
+    }
+  });
+  docDropzone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    docDropzone.classList.remove('is-dragover');
+    const file = event.dataTransfer?.files?.[0];
+    if (file) handleIncomingDocument(file);
+  });
+}
+
+document.getElementById('removeDocFileBtn')?.addEventListener('click', () => {
+  if (micromoduleTimer) {
+    clearTimeout(micromoduleTimer);
+    micromoduleTimer = null;
+    setAiProcessingUI(false);
+  }
+  const input = document.getElementById('docFileInput');
+  if (input) input.value = '';
+  micromoduleState.file = null;
+  micromoduleState.updatedAt = new Date().toISOString();
+  setDocUploadError('');
+  saveMicromodulesState();
+  renderDocUploadState();
+  showToast('Archivo retirado.');
+});
+
+document.getElementById('moduleTitleInput')?.addEventListener('input', (event) => {
+  micromoduleState.topic = event.target.value.trim();
+  if (micromoduleState.topic) setDocUploadError('');
+  if (micromoduleState.cards.length > 0 || micromoduleState.file) {
+    saveMicromodulesState();
+  }
+});
+
+document.getElementById('generateMicromodulesBtn')?.addEventListener('click', () => {
+  if (isSummarizingDoc) return;
+  const topicInput = document.getElementById('moduleTitleInput');
+  const topic = topicInput?.value.trim() || '';
+
+  if (!topic) {
+    setDocUploadError('Indica primero el tema del módulo para enfocar el resumen de la IA.');
+    topicInput?.focus();
+    return;
+  }
+  if (!micromoduleState.file) {
+    setDocUploadError('Sube un archivo PDF o DOCX (o usa la guía de ejemplo) antes de resumir.');
+    return;
+  }
+
+  setDocUploadError('');
+  micromoduleState.topic = topic;
+  editingMicromoduleId = null;
+
+  setAiProcessingUI(
+    true,
+    `Procesando «${micromoduleState.file.name}» (${micromoduleState.file.ext.toUpperCase()}) para el tema «${topic}»…`
+  );
+
+  micromoduleTimer = setTimeout(() => {
+    micromoduleTimer = null;
+    micromoduleState.cards = buildMicromodulesFromMaterial({
+      topic,
+      fileName: micromoduleState.file.name,
+      ext: micromoduleState.file.ext
+    });
+    micromoduleState.published = false;
+    micromoduleState.publishedAt = null;
+    micromoduleState.updatedAt = new Date().toISOString();
+    setAiProcessingUI(false);
+    saveMicromodulesState();
+    renderDocUploadState();
+    showToast(`Vista previa lista: ${micromoduleState.cards.length} micromódulos breves en borrador.`);
+  }, AI_SUMMARY_DELAY_MS);
+});
+
+document.getElementById('micromodulesGrid')?.addEventListener('click', (event) => {
+  const editBtn = event.target.closest('[data-edit-micro]');
+  if (editBtn) {
+    editingMicromoduleId = editBtn.dataset.editMicro;
+    renderMicromodulesDraft();
+    return;
+  }
+
+  if (event.target.closest('[data-cancel-edit-micro]')) {
+    editingMicromoduleId = null;
+    renderMicromodulesDraft();
+    return;
+  }
+
+  const saveBtn = event.target.closest('[data-save-micro]');
+  if (saveBtn) {
+    const id = saveBtn.dataset.saveMicro;
+    const cardEl = saveBtn.closest('[data-micro-id]');
+    const card = micromoduleState.cards.find((c) => c.id === id);
+    if (!card || !cardEl) return;
+
+    const nextTitle = cardEl.querySelector('[data-micro-field="title"]')?.value.trim() || '';
+    const nextSummary = cardEl.querySelector('[data-micro-field="summary"]')?.value.trim() || '';
+    const nextTakeaway = cardEl.querySelector('[data-micro-field="takeaway"]')?.value.trim() || '';
+    const nextMinutes = Number(cardEl.querySelector('[data-micro-field="minutes"]')?.value) || 2;
+
+    if (!nextTitle || !nextSummary) {
+      showToast('El título y el resumen breve son obligatorios.');
+      return;
+    }
+
+    card.title = nextTitle;
+    card.summary = nextSummary;
+    card.takeaway = nextTakeaway;
+    card.minutes = Math.max(1, Math.min(20, Math.round(nextMinutes)));
+    micromoduleState.updatedAt = new Date().toISOString();
+    editingMicromoduleId = null;
+    saveMicromodulesState();
+    renderDocUploadState();
+    showToast('Tarjeta actualizada en el borrador.');
+    return;
+  }
+
+  const delBtn = event.target.closest('[data-delete-micro]');
+  if (delBtn) {
+    const id = delBtn.dataset.deleteMicro;
+    const idx = micromoduleState.cards.findIndex((c) => c.id === id);
+    if (idx >= 0) {
+      micromoduleState.cards.splice(idx, 1);
+      if (editingMicromoduleId === id) editingMicromoduleId = null;
+      if (micromoduleState.cards.length === 0) micromoduleState.published = false;
+      micromoduleState.updatedAt = new Date().toISOString();
+      saveMicromodulesState();
+      renderDocUploadState();
+      showToast('Tarjeta eliminada del borrador.');
+    }
+  }
+});
+
+document.getElementById('addMicromoduleCardBtn')?.addEventListener('click', () => {
+  const nextIdx = micromoduleState.cards.length + 1;
+  const newCard = {
+    id: `mm-${Date.now()}`,
+    title: `${nextIdx}. Concepto adicional de ${micromoduleState.topic || 'la sesión'}`,
+    summary: 'Escribe aquí la síntesis breve de este concepto para reforzar el aprendizaje preclase.',
+    takeaway: 'Punto clave a recordar antes de clase.',
+    minutes: 2
+  };
+  micromoduleState.cards.push(newCard);
+  editingMicromoduleId = newCard.id;
+  micromoduleState.updatedAt = new Date().toISOString();
+  saveMicromodulesState();
+  renderDocUploadState();
+});
+
+document.getElementById('publishMicromodulesBtn')?.addEventListener('click', () => {
+  if (micromoduleState.cards.length === 0) {
+    showToast('Genera al menos una tarjeta breve antes de publicar.');
+    return;
+  }
+  editingMicromoduleId = null;
+  micromoduleState.published = true;
+  micromoduleState.publishedAt = new Date().toISOString();
+  micromoduleState.updatedAt = micromoduleState.publishedAt;
+  saveMicromodulesState();
+  renderDocUploadState();
+  showToast('Micromódulos publicados. Ya están disponibles para la vista del estudiante.');
+});
+
+document.getElementById('syncNotesFromMicroBtn')?.addEventListener('click', () => {
+  const notesEl = document.getElementById('moduleNotes');
+  if (!notesEl || micromoduleState.cards.length === 0) return;
+  previousNotes = notesEl.value;
+  notesEl.value = micromoduleState.cards
+    .map((c) => `• ${c.title}: ${c.summary}`)
+    .join('\n\n');
+  const undoBtn = document.getElementById('undoRewriteBtn');
+  if (undoBtn) undoBtn.disabled = false;
+  showToast('Resumen de micromódulos pasado a «Apuntes o texto fuente».');
+});
+
+document.getElementById('generateQuizFromDocBtn')?.addEventListener('click', () => {
+  prepareNewEvalDraftFromTopic();
+  showToast('Cuestionario borrador generado desde tu material.');
+});
 
 /* ——— Crear contenido HU10, HU12, HU13 ——— */
 let previousNotes = '';
@@ -990,17 +1927,29 @@ document.getElementById('mediaPreview')?.addEventListener('click', (e) => {
 document.getElementById('generateFlashcardsBtn')?.addEventListener('click', () => {
   const draft = document.getElementById('flashcardsDraft');
   const grid = document.getElementById('flashDraftGrid');
-  const cards = [
-    { front: 'Polimorfismo', back: 'Misma interfaz, comportamientos distintos según el tipo concreto.' },
-    { front: 'Sobreescritura', back: 'Redefinir en la subclase un método heredado con la misma firma.' },
-    { front: 'Clase abstracta', back: 'No se instancia; puede declarar métodos abstractos a implementar.' }
-  ];
+  const topicLower = (micromoduleState.topic || '').toLowerCase();
+  const isCustomMicro =
+    micromoduleState.cards.length > 0 &&
+    !topicLower.includes('polimorf') &&
+    !topicLower.includes('herencia');
+
+  const cards = isCustomMicro
+    ? micromoduleState.cards.slice(0, 4).map((c) => ({
+      front: c.title.replace(/^\d+\.\s*/, ''),
+      back: c.takeaway || c.summary
+    }))
+    : [
+      { front: 'Polimorfismo', back: 'Misma interfaz, comportamientos distintos según el tipo concreto.' },
+      { front: 'Sobreescritura', back: 'Redefinir en la subclase un método heredado con la misma firma.' },
+      { front: 'Clase abstracta', back: 'No se instancia; puede declarar métodos abstractos a implementar.' }
+    ];
+
   grid.innerHTML = cards.map((c, i) => `
     <div class="flash-draft-card">
       <label class="form-label">Anverso</label>
-      <input class="form-input flash-front" data-i="${i}" value="${c.front}">
+      <input class="form-input flash-front" data-i="${i}" value="${escapeHtml(c.front)}">
       <label class="form-label">Reverso</label>
-      <textarea class="form-textarea flash-back" data-i="${i}" rows="2">${c.back}</textarea>
+      <textarea class="form-textarea flash-back" data-i="${i}" rows="2">${escapeHtml(c.back)}</textarea>
     </div>
   `).join('');
   draft.hidden = false;
@@ -1011,90 +1960,605 @@ document.getElementById('publishFlashcardsBtn')?.addEventListener('click', () =>
   showToast('Flashcards publicadas en el módulo del alumno.');
 });
 
-/* ——— Borrador evaluación HU09 ——— */
-const draftQuestions = [
+/* ——— Borrador evaluación HU-024 ——— */
+const EVAL_STORAGE_KEYS = {
+  draft: 'nexia_eval_draft',
+  published: 'nexia_eval_published',
+  spaces: 'nexia_shared_spaces'
+};
+const SPACE_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+const defaultDraftQuestions = [
   {
     id: 'q1',
     text: '¿Qué diferencia al polimorfismo de la sobrecarga?',
-    options: ['El momento de resolución (runtime vs compile-time)', 'Ambos son exactamente iguales', 'Solo existe en interfaces', 'No requiere herencia']
+    options: ['El momento de resolución (runtime vs compile-time)', 'Ambos son exactamente iguales', 'Solo existe en interfaces', 'No requiere herencia'],
+    correctIndex: 0
   },
   {
     id: 'q2',
     text: '¿Cuándo se usa una clase abstracta?',
-    options: ['Cuando hay comportamiento parcial compartido', 'Para instanciar objetos genéricos', 'Solo en lenguajes funcionales', 'Nunca junto a interfaces']
+    options: ['Cuando hay comportamiento parcial compartido', 'Para instanciar objetos genéricos', 'Solo en lenguajes funcionales', 'Nunca junto a interfaces'],
+    correctIndex: 0
   },
   {
     id: 'q3',
     text: 'La anotación @Override sirve para…',
-    options: ['Detectar errores de firma al sobreescribir', 'Marcar métodos privados', 'Habilitar sobrecarga', 'Crear clases abstractas']
+    options: ['Detectar errores de firma al sobreescribir', 'Marcar métodos privados', 'Habilitar sobrecarga', 'Crear clases abstractas'],
+    correctIndex: 0
   }
 ];
 
+let evalDraftState = {
+  topic: 'Herencia y polimorfismo',
+  questions: defaultDraftQuestions.map((q) => ({ ...q, options: [...q.options] })),
+  approved: false,
+  visibleToStudents: false,
+  hasUnpublishedChanges: false,
+  joinCode: null,
+  publishedAt: null,
+  updatedAt: null
+};
+let editingDraft = null;
+
+function cloneDefaultQuestions() {
+  return defaultDraftQuestions.map((q) => ({ ...q, options: [...q.options] }));
+}
+
+function normalizeQuestionList(rawList) {
+  if (!Array.isArray(rawList)) return cloneDefaultQuestions();
+  return rawList
+    .filter((q) => q && typeof q.text === 'string' && Array.isArray(q.options))
+    .map((q, idx) => {
+      const options = q.options.map((o) => String(o).trim()).filter(Boolean);
+      const safeOpts = options.length >= 2 ? options : ['Opción A', 'Opción B'];
+      const rawCorrect = Number(q.correctIndex);
+      const correctIndex = Number.isInteger(rawCorrect) && rawCorrect >= 0 && rawCorrect < safeOpts.length ? rawCorrect : 0;
+      return {
+        id: String(q.id || `q-${idx + 1}`),
+        text: String(q.text).trim(),
+        options: safeOpts,
+        correctIndex
+      };
+    });
+}
+
+function loadEvalState() {
+  const storedDraft = readStoredJson(EVAL_STORAGE_KEYS.draft);
+  const fallbackTopic = document.getElementById('moduleTitleInput')?.value.trim() || 'Herencia y polimorfismo';
+  if (!storedDraft || typeof storedDraft !== 'object') {
+    return {
+      topic: fallbackTopic,
+      questions: cloneDefaultQuestions(),
+      approved: false,
+      visibleToStudents: false,
+      hasUnpublishedChanges: false,
+      joinCode: null,
+      publishedAt: null,
+      updatedAt: null
+    };
+  }
+  const hasQuestionsKey = Array.isArray(storedDraft.questions);
+  return {
+    topic: String(storedDraft.topic || fallbackTopic).trim() || fallbackTopic,
+    questions: hasQuestionsKey ? normalizeQuestionList(storedDraft.questions) : cloneDefaultQuestions(),
+    approved: Boolean(storedDraft.approved),
+    visibleToStudents: Boolean(storedDraft.visibleToStudents),
+    hasUnpublishedChanges: Boolean(storedDraft.hasUnpublishedChanges),
+    joinCode: storedDraft.joinCode ? String(storedDraft.joinCode) : null,
+    publishedAt: storedDraft.publishedAt || null,
+    updatedAt: storedDraft.updatedAt || null
+  };
+}
+
+function saveEvalState() {
+  const courseName = typeof preclaseState !== 'undefined' && preclaseState?.schedule?.course
+    ? preclaseState.schedule.course
+    : 'Programación Orientada a Objetos';
+  const updatedAt = evalDraftState.updatedAt || new Date().toISOString();
+  const draftPayload = {
+    topic: evalDraftState.topic,
+    questions: evalDraftState.questions,
+    approved: evalDraftState.approved,
+    visibleToStudents: evalDraftState.visibleToStudents,
+    hasUnpublishedChanges: evalDraftState.hasUnpublishedChanges,
+    joinCode: evalDraftState.joinCode,
+    publishedAt: evalDraftState.publishedAt,
+    updatedAt
+  };
+
+  try {
+    localStorage.setItem(EVAL_STORAGE_KEYS.draft, JSON.stringify(draftPayload));
+
+    if (!evalDraftState.visibleToStudents || !evalDraftState.approved || !evalDraftState.joinCode) {
+      localStorage.setItem(EVAL_STORAGE_KEYS.published, JSON.stringify({
+        approved: false,
+        visibleToStudents: false,
+        joinCode: null,
+        topic: evalDraftState.topic,
+        course: courseName,
+        questions: [],
+        updatedAt
+      }));
+      if (evalDraftState.joinCode) {
+        const spaces = readStoredJson(EVAL_STORAGE_KEYS.spaces);
+        if (spaces && typeof spaces === 'object' && spaces[evalDraftState.joinCode]) {
+          spaces[evalDraftState.joinCode].visibleToStudents = false;
+          localStorage.setItem(EVAL_STORAGE_KEYS.spaces, JSON.stringify(spaces));
+        }
+      }
+      return;
+    }
+
+    if (!evalDraftState.hasUnpublishedChanges) {
+      const publishedPayload = {
+        approved: true,
+        visibleToStudents: true,
+        joinCode: evalDraftState.joinCode,
+        topic: evalDraftState.topic,
+        course: courseName,
+        questions: evalDraftState.questions,
+        publishedAt: evalDraftState.publishedAt || updatedAt,
+        updatedAt
+      };
+      localStorage.setItem(EVAL_STORAGE_KEYS.published, JSON.stringify(publishedPayload));
+
+      const rawSpaces = readStoredJson(EVAL_STORAGE_KEYS.spaces);
+      const spaces = rawSpaces && typeof rawSpaces === 'object' ? rawSpaces : {};
+      spaces[evalDraftState.joinCode] = {
+        code: evalDraftState.joinCode,
+        topic: evalDraftState.topic,
+        course: courseName,
+        questions: evalDraftState.questions,
+        micromodules: micromoduleState.cards,
+        visibleToStudents: true,
+        createdBy: 'docente',
+        publishedAt: evalDraftState.publishedAt || updatedAt,
+        updatedAt
+      };
+      localStorage.setItem(EVAL_STORAGE_KEYS.spaces, JSON.stringify(spaces));
+    }
+  } catch {
+    // Ignorar errores de almacenamiento en entornos restringidos
+  }
+}
+
+function generateUniqueSpaceCode() {
+  const rawSpaces = readStoredJson(EVAL_STORAGE_KEYS.spaces);
+  const existingCodes = new Set(
+    rawSpaces && typeof rawSpaces === 'object' ? Object.keys(rawSpaces) : []
+  );
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    let suffix = '';
+    for (let i = 0; i < 4; i += 1) {
+      suffix += SPACE_CODE_CHARS[Math.floor(Math.random() * SPACE_CODE_CHARS.length)];
+    }
+    const candidate = `NX-${suffix}`;
+    if (!existingCodes.has(candidate)) return candidate;
+  }
+  return `NX-${Date.now().toString(36).slice(-4).toUpperCase()}`;
+}
+
+function buildTopicQuestions() {
+  const topic = (document.getElementById('moduleTitleInput')?.value || micromoduleState.topic || '').trim();
+  const topicLower = topic.toLowerCase();
+  const isDefaultPoo =
+    !topic ||
+    topicLower.includes('polimorf') ||
+    topicLower.includes('herencia') ||
+    topicLower.includes('sobreescrit');
+
+  if (isDefaultPoo) {
+    return { topic: topic || 'Herencia y polimorfismo', questions: cloneDefaultQuestions() };
+  }
+
+  const firstMicro = micromoduleState.cards[0];
+  return {
+    topic,
+    questions: [
+      {
+        id: 'q1',
+        text: `Sobre ${topic}: ¿cuál es el propósito principal descrito en el material base?`,
+        options: [
+          firstMicro?.takeaway || `Estructurar y resolver correctamente casos clave de ${topic}`,
+          'Memorizar sintaxis aislada sin validar condiciones de borde',
+          'Evitar contrastar el concepto con casos prácticos',
+          'Omitir las reglas base antes de la evaluación'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'q2',
+        text: `Al aplicar ${topic} en un ejercicio práctico, ¿qué error frecuente debe evitarse?`,
+        options: [
+          'Confundir su definición formal con conceptos similares o atajos incorrectos',
+          'Revisar la traza completa paso a paso',
+          'Validar las condiciones previas del problema',
+          'Comprobar ejemplos límite'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'q3',
+        text: `Según el documento ${micromoduleState.file?.name || 'subido'}, ¿cómo se valida la comprensión de ${topic}?`,
+        options: [
+          'Aplicando sus reglas en un caso guiado y justificando el resultado',
+          'Repitiendo definiciones sin ejemplo',
+          'Saltando la lectura de conceptos clave',
+          'Asumiendo que todas las variantes funcionan igual'
+        ],
+        correctIndex: 0
+      }
+    ]
+  };
+}
+
+function prepareNewEvalDraftFromTopic() {
+  const generated = buildTopicQuestions();
+  editingDraft = null;
+  evalDraftState = {
+    topic: generated.topic,
+    questions: generated.questions,
+    approved: false,
+    visibleToStudents: false,
+    hasUnpublishedChanges: false,
+    joinCode: null,
+    publishedAt: null,
+    updatedAt: new Date().toISOString()
+  };
+  saveEvalState();
+  renderDraftQuestions();
+}
+
+function markDraftEdited() {
+  evalDraftState.updatedAt = new Date().toISOString();
+  if (evalDraftState.visibleToStudents) {
+    evalDraftState.hasUnpublishedChanges = true;
+  }
+  saveEvalState();
+  renderDraftQuestions();
+}
+
+function renderEvalHeaderAndPublishBox() {
+  const eyebrow = document.getElementById('evalDraftEyebrow');
+  const subtitle = document.getElementById('evalDraftSubtitle');
+  const statusChip = document.getElementById('evalDraftStatusChip');
+  const approveBtn = document.getElementById('approvePublishBtn');
+  const successBox = document.getElementById('publishSuccess');
+  const codeEl = document.getElementById('spaceJoinCode');
+  const metaEl = document.getElementById('publishSuccessMeta');
+  const qCount = evalDraftState.questions.length;
+
+  if (eyebrow) {
+    if (evalDraftState.visibleToStudents && evalDraftState.hasUnpublishedChanges) {
+      eyebrow.textContent = 'PUBLICADO · CAMBIOS PENDIENTES DE APROBAR';
+    } else if (evalDraftState.visibleToStudents) {
+      eyebrow.textContent = 'ESPACIO PUBLICADO · VISIBLE PARA ESTUDIANTES';
+    } else {
+      eyebrow.textContent = 'BORRADOR · NO VISIBLE PARA ESTUDIANTES';
+    }
+  }
+
+  if (subtitle) {
+    subtitle.textContent = `Módulo «${evalDraftState.topic}» — revisa, edita o elimina las preguntas antes de publicarlas.`;
+  }
+
+  if (statusChip) {
+    statusChip.classList.remove('status-chip--amber', 'status-chip--mint');
+    if (evalDraftState.visibleToStudents && !evalDraftState.hasUnpublishedChanges) {
+      statusChip.classList.add('status-chip--mint');
+      statusChip.textContent = `Visible para alumnos · ${evalDraftState.joinCode}`;
+    } else if (evalDraftState.visibleToStudents && evalDraftState.hasUnpublishedChanges) {
+      statusChip.classList.add('status-chip--amber');
+      statusChip.textContent = `Cambios sin aprobar · ${evalDraftState.joinCode}`;
+    } else {
+      statusChip.classList.add('status-chip--amber');
+      statusChip.textContent = `No visible para alumnos · ${qCount} ${qCount === 1 ? 'pregunta' : 'preguntas'}`;
+    }
+  }
+
+  if (approveBtn) {
+    approveBtn.disabled = qCount === 0;
+  }
+
+  if (successBox) {
+    successBox.hidden = !(evalDraftState.visibleToStudents && evalDraftState.joinCode);
+  }
+  if (codeEl && evalDraftState.joinCode) {
+    codeEl.textContent = evalDraftState.joinCode;
+  }
+  if (metaEl && evalDraftState.joinCode) {
+    metaEl.textContent = evalDraftState.hasUnpublishedChanges
+      ? `Versión anterior activa con el código (${evalDraftState.joinCode}). Pulsa «Aprobar y Publicar» para aplicar tus ediciones recientes.`
+      : `Cuestionario «${evalDraftState.topic}» (${qCount} preguntas) visible para estudiantes. Código único para unirse:`;
+  }
+}
+
 function renderDraftQuestions() {
+  renderEvalHeaderAndPublishBox();
   const list = document.getElementById('draftQuestionList');
   if (!list) return;
-  list.innerHTML = draftQuestions.map((q, index) => `
-    <article class="draft-card" data-qid="${q.id}">
-      <div class="draft-card__head">
-        <h3>Pregunta ${index + 1}</h3>
-        <div class="draft-card__actions">
-          <button type="button" class="app-btn app-btn--sm app-btn--outline" data-edit-text="${q.id}">Editar texto</button>
-          <button type="button" class="app-btn app-btn--sm app-btn--outline" data-edit-opts="${q.id}">Editar alternativas</button>
-          <button type="button" class="app-btn app-btn--sm app-btn--muted" data-delete-q="${q.id}">Eliminar pregunta</button>
+
+  if (evalDraftState.questions.length === 0) {
+    list.innerHTML = `
+      <div class="draft-empty-state">
+        <h3>No hay preguntas en el borrador</h3>
+        <p class="chart-card__sub">Agrega una pregunta manual o restaura la propuesta generada por IA.</p>
+        <div class="create-actions">
+          <button type="button" class="app-btn app-btn--sm app-btn--primary" data-empty-add-q>+ Añadir pregunta</button>
+          <button type="button" class="app-btn app-btn--sm app-btn--outline" id="restoreDraftQuestionsBtn">Restaurar preguntas sugeridas</button>
         </div>
       </div>
-      <p class="draft-card__text" id="text-${q.id}">${q.text}</p>
-      <ul class="draft-card__opts" id="opts-${q.id}">
-        ${q.options.map((o) => `<li>${o}</li>`).join('')}
-      </ul>
-      <p class="inline-hint">Borrador — no visible para estudiantes hasta aprobar.</p>
-    </article>
-  `).join('');
+    `;
+    return;
+  }
+
+  list.innerHTML = evalDraftState.questions.map((q, index) => {
+    const isEditingText = editingDraft?.qid === q.id && editingDraft.mode === 'text';
+    const isEditingOpts = editingDraft?.qid === q.id && editingDraft.mode === 'options';
+    const isEditing = isEditingText || isEditingOpts;
+    const correctIdx = Number.isInteger(q.correctIndex) ? q.correctIndex : 0;
+
+    let editorHtml = '';
+    if (isEditingText) {
+      editorHtml = `
+        <div class="draft-card__editor">
+          <label class="form-label" for="draftTextInput-${escapeHtml(q.id)}">Enunciado de la pregunta</label>
+          <textarea id="draftTextInput-${escapeHtml(q.id)}" class="form-textarea" rows="3" data-draft-text-input>${escapeHtml(q.text)}</textarea>
+          <div class="create-actions">
+            <button type="button" class="app-btn app-btn--sm app-btn--primary" data-save-text="${escapeHtml(q.id)}">Guardar texto</button>
+            <button type="button" class="app-btn app-btn--sm app-btn--outline" data-cancel-draft-edit>Cancelar</button>
+          </div>
+        </div>
+      `;
+    } else if (isEditingOpts) {
+      const optsToEdit = editingDraft.tempOptions || q.options;
+      const tempCorrect = Number.isInteger(editingDraft.tempCorrectIndex) ? editingDraft.tempCorrectIndex : correctIdx;
+      editorHtml = `
+        <div class="draft-card__editor">
+          <p class="form-label">Alternativas y respuesta correcta</p>
+          <div class="draft-opts-editor">
+            ${optsToEdit.map((opt, optIdx) => `
+              <div class="draft-opt-row">
+                <label class="draft-opt-row__radio">
+                  <input type="radio" name="draft-correct-${escapeHtml(q.id)}" value="${optIdx}" ${optIdx === tempCorrect ? 'checked' : ''} data-draft-correct-radio="${optIdx}">
+                  Correcta
+                </label>
+                <input type="text" class="form-input" value="${escapeHtml(opt)}" data-draft-opt-input="${optIdx}" placeholder="Alternativa ${optIdx + 1}">
+                ${optsToEdit.length > 2 ? `<button type="button" class="app-btn app-btn--sm app-btn--muted" data-remove-draft-opt="${optIdx}" aria-label="Quitar alternativa ${optIdx + 1}">×</button>` : ''}
+              </div>
+            `).join('')}
+          </div>
+          <div class="create-actions">
+            ${optsToEdit.length < 5 ? `<button type="button" class="app-btn app-btn--sm app-btn--outline" data-add-draft-opt="${escapeHtml(q.id)}">+ Añadir alternativa</button>` : ''}
+            <button type="button" class="app-btn app-btn--sm app-btn--primary" data-save-opts="${escapeHtml(q.id)}">Guardar alternativas</button>
+            <button type="button" class="app-btn app-btn--sm app-btn--outline" data-cancel-draft-edit>Cancelar</button>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <article class="draft-card ${isEditing ? 'draft-card--editing' : ''}" data-qid="${escapeHtml(q.id)}">
+        <div class="draft-card__head">
+          <div class="draft-card__title-wrap">
+            <h3>Pregunta ${index + 1}</h3>
+            <span class="status-chip status-chip--purple">${q.options.length} alternativas</span>
+          </div>
+          <div class="draft-card__actions">
+            <button type="button" class="app-btn app-btn--sm app-btn--outline" data-edit-text="${escapeHtml(q.id)}">Editar texto</button>
+            <button type="button" class="app-btn app-btn--sm app-btn--outline" data-edit-opts="${escapeHtml(q.id)}">Editar alternativas</button>
+            <button type="button" class="app-btn app-btn--sm app-btn--muted" data-delete-q="${escapeHtml(q.id)}">Eliminar pregunta</button>
+          </div>
+        </div>
+        <p class="draft-card__text" id="text-${escapeHtml(q.id)}">${escapeHtml(q.text)}</p>
+        <ul class="draft-card__opts" id="opts-${escapeHtml(q.id)}">
+          ${q.options.map((o, optIdx) => `
+            <li class="draft-card__opt-item ${optIdx === correctIdx ? 'draft-card__opt-item--correct' : ''}">
+              <span>${String.fromCharCode(65 + optIdx)}. ${escapeHtml(o)}</span>
+              ${optIdx === correctIdx ? '<span class="draft-card__opt-badge">✓ Respuesta correcta</span>' : ''}
+            </li>
+          `).join('')}
+        </ul>
+        ${editorHtml}
+        <p class="inline-hint">${evalDraftState.visibleToStudents && !evalDraftState.hasUnpublishedChanges
+          ? `Aprobada y visible para estudiantes (${escapeHtml(evalDraftState.joinCode)}).`
+          : 'Borrador — no visible para estudiantes hasta aprobar.'}</p>
+      </article>
+    `;
+  }).join('');
+}
+
+function addNewDraftQuestion() {
+  const nextId = `q-${Date.now()}`;
+  const num = evalDraftState.questions.length + 1;
+  evalDraftState.questions.push({
+    id: nextId,
+    text: `Pregunta ${num} sobre ${evalDraftState.topic || 'el módulo'}:`,
+    options: ['Respuesta correcta esperada', 'Distractor frecuente', 'Alternativa incompleta'],
+    correctIndex: 0
+  });
+  editingDraft = { qid: nextId, mode: 'text' };
+  markDraftEdited();
+}
+
+function collectCurrentEditorOptions(cardEl) {
+  if (!cardEl || !editingDraft) return;
+  const optInputs = [...cardEl.querySelectorAll('[data-draft-opt-input]')];
+  if (optInputs.length > 0) {
+    editingDraft.tempOptions = optInputs.map((inp) => inp.value);
+  }
+  const checkedRadio = cardEl.querySelector('[data-draft-correct-radio]:checked');
+  if (checkedRadio) {
+    editingDraft.tempCorrectIndex = Number(checkedRadio.value) || 0;
+  }
 }
 
 document.getElementById('generateQuizBtn')?.addEventListener('click', () => {
-  renderDraftQuestions();
-  document.getElementById('publishSuccess').hidden = true;
+  prepareNewEvalDraftFromTopic();
 });
 
+document.getElementById('addDraftQuestionBtn')?.addEventListener('click', addNewDraftQuestion);
+
 document.getElementById('draftQuestionList')?.addEventListener('click', (event) => {
+  if (event.target.closest('[data-empty-add-q]')) {
+    addNewDraftQuestion();
+    return;
+  }
+
+  if (event.target.closest('#restoreDraftQuestionsBtn')) {
+    prepareNewEvalDraftFromTopic();
+    showToast('Preguntas sugeridas restauradas en borrador.');
+    return;
+  }
+
   const del = event.target.closest('[data-delete-q]');
   if (del) {
     const id = del.dataset.deleteQ;
-    const idx = draftQuestions.findIndex((q) => q.id === id);
-    if (idx >= 0) draftQuestions.splice(idx, 1);
-    renderDraftQuestions();
-    showToast('Pregunta eliminada del borrador.');
+    const idx = evalDraftState.questions.findIndex((q) => q.id === id);
+    if (idx >= 0) {
+      evalDraftState.questions.splice(idx, 1);
+      if (editingDraft?.qid === id) editingDraft = null;
+      if (evalDraftState.questions.length === 0) {
+        evalDraftState.visibleToStudents = false;
+        evalDraftState.approved = false;
+      }
+      markDraftEdited();
+      showToast('Pregunta eliminada del borrador.');
+    }
     return;
   }
 
   const editText = event.target.closest('[data-edit-text]');
   if (editText) {
-    const q = draftQuestions.find((item) => item.id === editText.dataset.editText);
-    const next = prompt('Editar texto de la pregunta:', q.text);
-    if (next && next.trim()) {
-      q.text = next.trim();
-      renderDraftQuestions();
-    }
+    const qid = editText.dataset.editText;
+    editingDraft = editingDraft?.qid === qid && editingDraft.mode === 'text'
+      ? null
+      : { qid, mode: 'text' };
+    renderDraftQuestions();
     return;
   }
 
   const editOpts = event.target.closest('[data-edit-opts]');
   if (editOpts) {
-    const q = draftQuestions.find((item) => item.id === editOpts.dataset.editOpts);
-    const next = prompt('Editar alternativas (separadas por |):', q.options.join(' | '));
-    if (next && next.trim()) {
-      q.options = next.split('|').map((s) => s.trim()).filter(Boolean);
+    const qid = editOpts.dataset.editOpts;
+    const q = evalDraftState.questions.find((item) => item.id === qid);
+    if (!q) return;
+    editingDraft = editingDraft?.qid === qid && editingDraft.mode === 'options'
+      ? null
+      : { qid, mode: 'options', tempOptions: [...q.options], tempCorrectIndex: Number(q.correctIndex) || 0 };
+    renderDraftQuestions();
+    return;
+  }
+
+  if (event.target.closest('[data-cancel-draft-edit]')) {
+    editingDraft = null;
+    renderDraftQuestions();
+    return;
+  }
+
+  const saveTextBtn = event.target.closest('[data-save-text]');
+  if (saveTextBtn) {
+    const qid = saveTextBtn.dataset.saveText;
+    const cardEl = saveTextBtn.closest('[data-qid]');
+    const q = evalDraftState.questions.find((item) => item.id === qid);
+    const nextText = cardEl?.querySelector('[data-draft-text-input]')?.value.trim() || '';
+    if (!nextText) {
+      showToast('El enunciado de la pregunta no puede quedar vacío.');
+      return;
+    }
+    if (q) q.text = nextText;
+    editingDraft = null;
+    markDraftEdited();
+    showToast('Texto de la pregunta guardado.');
+    return;
+  }
+
+  const addOptBtn = event.target.closest('[data-add-draft-opt]');
+  if (addOptBtn && editingDraft) {
+    const cardEl = addOptBtn.closest('[data-qid]');
+    collectCurrentEditorOptions(cardEl);
+    if ((editingDraft.tempOptions || []).length < 5) {
+      editingDraft.tempOptions.push(`Alternativa ${editingDraft.tempOptions.length + 1}`);
       renderDraftQuestions();
     }
+    return;
+  }
+
+  const removeOptBtn = event.target.closest('[data-remove-draft-opt]');
+  if (removeOptBtn && editingDraft) {
+    const cardEl = removeOptBtn.closest('[data-qid]');
+    collectCurrentEditorOptions(cardEl);
+    const removeIdx = Number(removeOptBtn.dataset.removeDraftOpt);
+    if (editingDraft.tempOptions.length > 2) {
+      editingDraft.tempOptions.splice(removeIdx, 1);
+      if (editingDraft.tempCorrectIndex === removeIdx) {
+        editingDraft.tempCorrectIndex = 0;
+      } else if (editingDraft.tempCorrectIndex > removeIdx) {
+        editingDraft.tempCorrectIndex -= 1;
+      }
+      renderDraftQuestions();
+    }
+    return;
+  }
+
+  const saveOptsBtn = event.target.closest('[data-save-opts]');
+  if (saveOptsBtn) {
+    const qid = saveOptsBtn.dataset.saveOpts;
+    const cardEl = saveOptsBtn.closest('[data-qid]');
+    const q = evalDraftState.questions.find((item) => item.id === qid);
+    collectCurrentEditorOptions(cardEl);
+    const rawOpts = editingDraft?.tempOptions || [];
+    const cleaned = [];
+    let mappedCorrect = 0;
+    const targetCorrect = Number(editingDraft?.tempCorrectIndex) || 0;
+    rawOpts.forEach((optText, idx) => {
+      const trimmed = String(optText).trim();
+      if (!trimmed) return;
+      if (idx === targetCorrect) mappedCorrect = cleaned.length;
+      cleaned.push(trimmed);
+    });
+    if (cleaned.length < 2) {
+      showToast('Incluye al menos 2 alternativas no vacías.');
+      return;
+    }
+    if (q) {
+      q.options = cleaned;
+      q.correctIndex = mappedCorrect;
+    }
+    editingDraft = null;
+    markDraftEdited();
+    showToast('Alternativas actualizadas.');
   }
 });
 
 document.getElementById('approvePublishBtn')?.addEventListener('click', () => {
-  const code = `NX-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-  document.getElementById('spaceJoinCode').textContent = code;
-  document.getElementById('publishSuccess').hidden = false;
-  showToast('Evaluación aprobada y publicada. Visible para estudiantes.');
+  if (evalDraftState.questions.length === 0) {
+    showToast('Agrega al menos una pregunta antes de aprobar y publicar.');
+    return;
+  }
+  editingDraft = null;
+  if (!evalDraftState.joinCode) {
+    evalDraftState.joinCode = generateUniqueSpaceCode();
+  }
+  evalDraftState.approved = true;
+  evalDraftState.visibleToStudents = true;
+  evalDraftState.hasUnpublishedChanges = false;
+  evalDraftState.publishedAt = new Date().toISOString();
+  evalDraftState.updatedAt = evalDraftState.publishedAt;
+  saveEvalState();
+  renderDraftQuestions();
+  showToast(`Evaluación aprobada y publicada. Código único: ${evalDraftState.joinCode}`);
+});
+
+document.getElementById('unpublishSpaceBtn')?.addEventListener('click', () => {
+  evalDraftState.visibleToStudents = false;
+  evalDraftState.approved = false;
+  evalDraftState.hasUnpublishedChanges = false;
+  evalDraftState.updatedAt = new Date().toISOString();
+  saveEvalState();
+  renderDraftQuestions();
+  showToast('Espacio ocultado. Volvió a estado borrador privado.');
 });
 
 document.getElementById('copySpaceCodeBtn')?.addEventListener('click', async () => {
@@ -1152,65 +2616,53 @@ document.getElementById('generateDebateBtn')?.addEventListener('click', () => {
   showToast('3 tarjetas de debate listas para proyectar.');
 });
 
-/* ——— Config HU-022 + HU15 ——— */
-document.querySelectorAll('.threshold-input[data-area]').forEach((input) => {
-  input.addEventListener('input', renderThresholdPreview);
-});
+/* ——— Configuración general del curso (Tutor IA, Umbrales y Horario) ——— */
+const CONFIG_STORAGE_KEYS = {
+  tutor: 'nexia_tutor_style',
+  general: 'nexia_teacher_config'
+};
 
-document.getElementById('thresholdPreviewStudent')?.addEventListener('change', renderThresholdPreview);
+const TUTOR_STYLES = {
+  socratico: { id: 'socratico', label: 'Método Socrático' },
+  directo: { id: 'directo', label: 'Explicación Directa' },
+  minerva: { id: 'minerva', label: 'Enfoque Minerva' }
+};
 
-document.getElementById('prioritizeCardsToggle')?.addEventListener('change', (event) => {
-  thresholdState.prioritizeBaseReadingOnly = Boolean(event.target.checked);
-  saveThresholdPersistence();
-  renderThresholdsAll(currentModuleKey);
-  showToast(
-    thresholdState.prioritizeBaseReadingOnly
-      ? 'Priorización automática de lectura base activada.'
-      : 'Resaltado de tarjetas críticas pausado.'
-  );
-});
+let selectedTutorStyle = 'socratico';
 
-document.getElementById('saveThresholdsBtn')?.addEventListener('click', () => {
-  const next = readThresholdsFromInputs();
-  thresholdState = next;
-  syncThresholdInputs();
-  saveThresholdPersistence();
-  renderThresholdsAll(currentModuleKey);
+function loadTutorStyle() {
+  const stored = readStoredJson(CONFIG_STORAGE_KEYS.tutor);
+  const styleId = stored?.style && TUTOR_STYLES[stored.style] ? stored.style : 'socratico';
+  selectedTutorStyle = styleId;
+  applyTutorStyleUI(styleId);
+}
 
-  const savedHint = document.getElementById('thresholdSaved');
-  if (savedHint) {
-    savedHint.hidden = false;
-    savedHint.textContent = `Umbrales guardados (Comprensión ${next.thresholds.comprension}%, Aplicación ${next.thresholds.aplicacion}%, Análisis ${next.thresholds.analisis}%, Recuerdo ${next.thresholds.recuerdo}%). Estudiantes sobre el corte no reciben material adicional.`;
+function applyTutorStyleUI(styleId) {
+  selectedTutorStyle = TUTOR_STYLES[styleId] ? styleId : 'socratico';
+  document.querySelectorAll('.tutor-style').forEach((btn) => {
+    const active = btn.dataset.tutor === selectedTutorStyle;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-checked', String(active));
+  });
+  const hint = document.getElementById('tutorStyleHint');
+  if (hint) {
+    hint.textContent = `Estilo seleccionado: ${TUTOR_STYLES[selectedTutorStyle].label}`;
   }
-  showToast('Umbrales guardados. Sin material extra si se supera el corte.');
-});
-
-document.getElementById('resetThresholdsBtn')?.addEventListener('click', () => {
-  thresholdState = {
-    thresholds: { ...DEFAULT_THRESHOLDS },
-    prioritizeBaseReadingOnly: true
-  };
-  syncThresholdInputs();
-  saveThresholdPersistence();
-  renderThresholdsAll(currentModuleKey);
-  const savedHint = document.getElementById('thresholdSaved');
-  if (savedHint) {
-    savedHint.hidden = false;
-    savedHint.textContent = 'Mínimos restablecidos (60% / 60% / 55% / 55%).';
-  }
-  showToast('Umbrales cognitivos restablecidos a valores recomendados.');
-});
+}
 
 document.querySelectorAll('.tutor-style').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.tutor-style').forEach((b) => {
-      b.classList.remove('is-active');
-      b.setAttribute('aria-checked', 'false');
-    });
-    btn.classList.add('is-active');
-    btn.setAttribute('aria-checked', 'true');
-    document.getElementById('tutorStyleHint').textContent =
-      `Estilo activo: ${btn.querySelector('strong').textContent}`;
+    applyTutorStyleUI(btn.dataset.tutor);
+    const alertBox = document.getElementById('configSaveAlert');
+    if (alertBox) alertBox.hidden = true;
+  });
+});
+
+document.querySelectorAll('.threshold-range[data-area]').forEach((input) => {
+  input.addEventListener('input', () => {
+    updateThresholdOutputs();
+    const alertBox = document.getElementById('configSaveAlert');
+    if (alertBox) alertBox.hidden = true;
   });
 });
 
@@ -1235,32 +2687,25 @@ const OFFICIAL_SCHEDULES = {
     startTime: '08:00',
     room: 'Aula B-204',
     label: 'POO · Sección A — Lunes 08:00 (Aula B-204)'
-  },
-  'poo-mie-10': {
-    id: 'poo-mie-10',
-    course: 'Programación Orientada a Objetos',
-    section: 'Sección A',
-    dayName: 'Miércoles',
-    startTime: '10:00',
-    room: 'Lab. 3',
-    label: 'POO · Sección A — Miércoles 10:00 (Lab. 3)'
-  },
-  'poo-vie-14': {
-    id: 'poo-vie-14',
-    course: 'Programación Orientada a Objetos',
-    section: 'Sección B',
-    dayName: 'Viernes',
-    startTime: '14:00',
-    room: 'Aula A-102',
-    label: 'POO · Sección B — Viernes 14:00 (Aula A-102)'
   }
 };
+
+const WEEKDAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
 function getLocalDateString(date = new Date()) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+function getDateForWeekday(dayName, baseDate = new Date()) {
+  const targetIdx = WEEKDAY_NAMES.indexOf(dayName);
+  if (targetIdx < 0) return getLocalDateString(baseDate);
+  const currentIdx = baseDate.getDay();
+  const offset = (targetIdx - currentIdx + 7) % 7;
+  const targetDate = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + offset);
+  return getLocalDateString(targetDate);
 }
 
 function parseLocalTimestamp(dateStr, timeStr) {
@@ -1316,7 +2761,8 @@ function createDefaultLockState(nowMs = Date.now()) {
     schedule: {
       course: preset.course,
       scheduleId: preset.id,
-      scheduleLabel: preset.label,
+      dayName: preset.dayName,
+      scheduleLabel: `${preset.dayName} · ${preset.startTime}`,
       classDate: getLocalDateString(new Date(nowMs)),
       classStartTime: preset.startTime,
       autoLockEnabled: true,
@@ -1404,6 +2850,7 @@ function savePreclasePersistence(snapshot) {
   const schedulePayload = {
     course: schedule.course,
     scheduleId: schedule.scheduleId,
+    dayName: schedule.dayName || 'Lunes',
     scheduleLabel: schedule.scheduleLabel,
     classDate: schedule.classDate,
     classStartTime: schedule.classStartTime,
@@ -1434,18 +2881,12 @@ function savePreclasePersistence(snapshot) {
 }
 
 function syncScheduleFormInputs() {
-  const selectEl = document.getElementById('officialScheduleSelect');
-  const dateEl = document.getElementById('officialDateInput');
+  const dayEl = document.getElementById('officialDaySelect');
   const timeEl = document.getElementById('officialTimeInput');
   const toggleEl = document.getElementById('autoLockToggle');
 
-  if (selectEl) {
-    selectEl.value = OFFICIAL_SCHEDULES[preclaseState.schedule.scheduleId]
-      ? preclaseState.schedule.scheduleId
-      : 'custom';
-  }
-  if (dateEl) dateEl.value = preclaseState.schedule.classDate;
-  if (timeEl) timeEl.value = preclaseState.schedule.classStartTime;
+  if (dayEl) dayEl.value = preclaseState.schedule.dayName || 'Lunes';
+  if (timeEl) timeEl.value = preclaseState.schedule.classStartTime || '08:00';
   if (toggleEl) toggleEl.checked = preclaseState.schedule.autoLockEnabled;
 }
 
@@ -1551,9 +2992,7 @@ function renderPreclaseLockUI(nowMs = Date.now(), { persistOnTransition = true }
 
   const hasExtra = lock.extraMinutes > 0 || Boolean(lock.extensionUntilTimestamp);
   const resetBtn = document.getElementById('resetLockBtn');
-  const configResetBtn = document.getElementById('configResetLockBtn');
   if (resetBtn) resetBtn.disabled = !hasExtra;
-  if (configResetBtn) configResetBtn.disabled = !hasExtra;
 
   const livePill = document.getElementById('liveUpdatePill');
   if (livePill) {
@@ -1567,7 +3006,7 @@ function renderPreclaseLockUI(nowMs = Date.now(), { persistOnTransition = true }
 
   const configHint = document.getElementById('configLockStatusHint');
   if (configHint) {
-    configHint.textContent = `${snapshot.lockReason} El estado se aplica automáticamente en la vista del estudiante.`;
+    configHint.textContent = `${snapshot.lockReason} El estado se sincroniza automáticamente con la vista del estudiante.`;
   }
 }
 
@@ -1577,37 +3016,6 @@ function commitLockUpdate(toastMessage) {
   lastKnownLockStatus = snapshot.status;
   renderPreclaseLockUI(snapshot.nowMs, { persistOnTransition: false });
   if (toastMessage) showToast(toastMessage);
-}
-
-function syncOfficialScheduleFromControls({ forcePresetTime = false } = {}) {
-  const selectEl = document.getElementById('officialScheduleSelect');
-  const dateEl = document.getElementById('officialDateInput');
-  const timeEl = document.getElementById('officialTimeInput');
-
-  const selectedId = selectEl ? selectEl.value : preclaseState.schedule.scheduleId;
-  const preset = OFFICIAL_SCHEDULES[selectedId];
-  const nextDate = (dateEl && dateEl.value) ? dateEl.value : getLocalDateString();
-  const nextTime = (forcePresetTime && preset)
-    ? preset.startTime
-    : ((timeEl && timeEl.value) ? timeEl.value : (preset ? preset.startTime : '08:00'));
-
-  preclaseState.schedule = {
-    ...preclaseState.schedule,
-    scheduleId: preset ? preset.id : 'custom',
-    scheduleLabel: preset ? preset.label : `Sesión programada (${nextDate} · ${nextTime})`,
-    classDate: nextDate,
-    classStartTime: nextTime,
-    autoLockEnabled: true,
-    syncedWithOfficialSchedule: true,
-    lastSyncedAt: new Date().toISOString()
-  };
-  preclaseState.lock = {
-    extraMinutes: 0,
-    extensionUntilTimestamp: null
-  };
-
-  syncScheduleFormInputs();
-  commitLockUpdate(`Horario oficial sincronizado: ${nextDate} · ${nextTime}.`);
 }
 
 function grantExtraTime(minutes) {
@@ -1646,54 +3054,81 @@ function resetToOfficialSchedule() {
   commitLockUpdate('Acceso restablecido al horario oficial de la sesión.');
 }
 
-document.getElementById('officialScheduleSelect')?.addEventListener('change', (event) => {
-  const val = event.target.value;
-  if (OFFICIAL_SCHEDULES[val]) {
-    syncOfficialScheduleFromControls({ forcePresetTime: true });
-    return;
-  }
-  preclaseState.schedule.scheduleId = 'custom';
-  preclaseState.schedule.syncedWithOfficialSchedule = false;
-  renderPreclaseLockUI(Date.now(), { persistOnTransition: false });
-});
+function saveAllConfiguration() {
+  // 1. Estilo del Tutor IA
+  const tutorInfo = TUTOR_STYLES[selectedTutorStyle] || TUTOR_STYLES.socratico;
 
-function handleCustomScheduleChange() {
-  const selectEl = document.getElementById('officialScheduleSelect');
-  const dateEl = document.getElementById('officialDateInput');
+  // 2. Umbrales cognitivos (solo lectura base, sin material nuevo si supera el corte)
+  const nextThresholds = readThresholdsFromInputs();
+  thresholdState = nextThresholds;
+  syncThresholdInputs();
+  saveThresholdPersistence();
+  renderThresholdsAll(currentModuleKey);
+
+  // 3. Horario oficial de clase
+  const dayEl = document.getElementById('officialDaySelect');
   const timeEl = document.getElementById('officialTimeInput');
-  const nextDate = (dateEl && dateEl.value) ? dateEl.value : getLocalDateString();
-  const nextTime = (timeEl && timeEl.value) ? timeEl.value : '08:00';
+  const toggleEl = document.getElementById('autoLockToggle');
+  const nextDay = dayEl?.value || preclaseState.schedule.dayName || 'Lunes';
+  const nextTime = timeEl?.value || preclaseState.schedule.classStartTime || '08:00';
+  const nextAutoLock = toggleEl ? Boolean(toggleEl.checked) : true;
+  const nextDate = getDateForWeekday(nextDay);
 
-  if (selectEl) selectEl.value = 'custom';
-  preclaseState.schedule.scheduleId = 'custom';
-  preclaseState.schedule.scheduleLabel = `Sesión programada (${nextDate} · ${nextTime})`;
-  preclaseState.schedule.classDate = nextDate;
-  preclaseState.schedule.classStartTime = nextTime;
-  preclaseState.schedule.syncedWithOfficialSchedule = true;
-  preclaseState.schedule.lastSyncedAt = new Date().toISOString();
-  preclaseState.lock = {
-    extraMinutes: 0,
-    extensionUntilTimestamp: null
+  preclaseState.schedule = {
+    ...preclaseState.schedule,
+    scheduleId: 'custom',
+    dayName: nextDay,
+    scheduleLabel: `${nextDay} · ${nextTime}`,
+    classDate: nextDate,
+    classStartTime: nextTime,
+    autoLockEnabled: nextAutoLock,
+    syncedWithOfficialSchedule: true,
+    lastSyncedAt: new Date().toISOString()
   };
-  commitLockUpdate(`Horario de sesión actualizado a ${nextDate} · ${nextTime}.`);
+  preclaseState.lock = { extraMinutes: 0, extensionUntilTimestamp: null };
+  commitLockUpdate();
+
+  // Persistir estilo de tutor y resumen general en localStorage
+  const savedAt = new Date().toISOString();
+  const minList = `${nextThresholds.thresholds.comprension}% / ${nextThresholds.thresholds.aplicacion}% / ${nextThresholds.thresholds.analisis}% / ${nextThresholds.thresholds.recuerdo}%`;
+  try {
+    localStorage.setItem(CONFIG_STORAGE_KEYS.tutor, JSON.stringify({
+      style: tutorInfo.id,
+      label: tutorInfo.label,
+      updatedAt: savedAt
+    }));
+    localStorage.setItem(CONFIG_STORAGE_KEYS.general, JSON.stringify({
+      tutorStyle: tutorInfo.id,
+      tutorLabel: tutorInfo.label,
+      thresholds: nextThresholds.thresholds,
+      schedule: {
+        dayName: nextDay,
+        classDate: nextDate,
+        classStartTime: nextTime,
+        autoLockEnabled: nextAutoLock
+      },
+      savedAt
+    }));
+  } catch {
+    // Ignorar errores de almacenamiento en entornos restringidos
+  }
+
+  const alertBox = document.getElementById('configSaveAlert');
+  const alertDetail = document.getElementById('configSaveAlertDetail');
+  if (alertDetail) {
+    alertDetail.textContent = `Tutor: ${tutorInfo.label} · Mínimos: ${minList} · Sesión: ${nextDay} ${nextTime}.`;
+  }
+  if (alertBox) alertBox.hidden = false;
+  showToast('Configuración guardada correctamente.');
 }
 
-document.getElementById('officialDateInput')?.addEventListener('change', handleCustomScheduleChange);
-document.getElementById('officialTimeInput')?.addEventListener('change', handleCustomScheduleChange);
+document.getElementById('saveAllConfigBtn')?.addEventListener('click', saveAllConfiguration);
 
-document.getElementById('syncOfficialScheduleBtn')?.addEventListener('click', () => {
-  const selectEl = document.getElementById('officialScheduleSelect');
-  const isPreset = Boolean(selectEl && OFFICIAL_SCHEDULES[selectEl.value]);
-  syncOfficialScheduleFromControls({ forcePresetTime: isPreset });
-});
-
-document.getElementById('autoLockToggle')?.addEventListener('change', (event) => {
-  preclaseState.schedule.autoLockEnabled = Boolean(event.target.checked);
-  commitLockUpdate(
-    preclaseState.schedule.autoLockEnabled
-      ? 'Bloqueo automático al iniciar clase activado.'
-      : 'Bloqueo automático pausado.'
-  );
+['officialDaySelect', 'officialTimeInput', 'autoLockToggle'].forEach((id) => {
+  document.getElementById(id)?.addEventListener('change', () => {
+    const alertBox = document.getElementById('configSaveAlert');
+    if (alertBox) alertBox.hidden = true;
+  });
 });
 
 document.querySelectorAll('[data-grant-extra]').forEach((btn) => {
@@ -1702,18 +3137,7 @@ document.querySelectorAll('[data-grant-extra]').forEach((btn) => {
   });
 });
 
-document.getElementById('configGrantExtraBtn')?.addEventListener('click', () => {
-  const input = document.getElementById('configExtraMinutes');
-  const minutes = Number(input?.value);
-  if (!Number.isFinite(minutes) || minutes < 1) {
-    showToast('Ingresa un número válido de minutos (mínimo 1).');
-    return;
-  }
-  grantExtraTime(minutes);
-});
-
 document.getElementById('resetLockBtn')?.addEventListener('click', resetToOfficialSchedule);
-document.getElementById('configResetLockBtn')?.addEventListener('click', resetToOfficialSchedule);
 
 /* ——— Controles UX: modal de sesión y sub-pestañas de Panel preclase ——— */
 document.getElementById('openSessionTimeModalBtn')?.addEventListener('click', () => {
@@ -1767,18 +3191,37 @@ window.addEventListener('storage', (event) => {
     syncThresholdInputs();
     renderThresholdsAll(currentModuleKey);
   }
+  if (event.key === ACTIVITY_PLAN_STORAGE_KEY) {
+    plannedActivityIds = loadPlannedActivityIds();
+    renderActivities();
+  }
+  if (event.key === MICROMODULES_STORAGE_KEYS.draft || event.key === MICROMODULES_STORAGE_KEYS.published) {
+    micromoduleState = loadMicromodulesState();
+    renderDocUploadState();
+  }
+  if (event.key === EVAL_STORAGE_KEYS.draft || event.key === EVAL_STORAGE_KEYS.published) {
+    evalDraftState = loadEvalState();
+    renderDraftQuestions();
+  }
+  if (event.key === CONFIG_STORAGE_KEYS.tutor) {
+    loadTutorStyle();
+  }
 });
 
 /* Init */
+micromoduleState = loadMicromodulesState();
+evalDraftState = loadEvalState();
+loadTutorStyle();
 syncThresholdInputs();
 saveThresholdPersistence();
 renderStudents();
 renderModule('todos');
 renderCriticalPrioritizationCard();
-renderThresholdPreview();
 renderActivities();
 renderTrendChart();
 renderWordCloud();
+renderDocUploadState();
+saveEvalState();
 renderDraftQuestions();
 syncScheduleFormInputs();
 savePreclasePersistence(computeLockSnapshot(Date.now()));
