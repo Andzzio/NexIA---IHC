@@ -1489,7 +1489,6 @@ if (approvePublishSpaceBtn) {
   });
 }
 
-/* ——— Student Interactive Features (Blocks 1–3, backed by NexiaStudentLogic) ——— */
 const studentLogic = window.NexiaStudentLogic;
 
 const studentToastEl = document.getElementById('studentToast');
@@ -1505,7 +1504,6 @@ function showStudentToast(message) {
   }, 2600);
 }
 
-/* 1. Lección: navegación de conceptos multi-curso, Favorito y Subrayar */
 const conceptPrevBtn = document.getElementById('conceptPrevBtn');
 const conceptNextBtn = document.getElementById('conceptNextBtn');
 const conceptNavLabel = document.getElementById('conceptNavLabel');
@@ -1642,7 +1640,6 @@ if (studentLogic) {
   renderLessonConcept(0);
 }
 
-/* 2. Calendario de repaso: navegación de meses y selección de días */
 const calendarMonthTitle = document.getElementById('calendarMonthTitle');
 const calendarPrevBtn = document.getElementById('calendarPrevBtn');
 const calendarNextBtn = document.getElementById('calendarNextBtn');
@@ -1734,7 +1731,6 @@ if (calendarGrid && studentLogic) {
   renderCalendarMonth(0);
 }
 
-/* 3. Análisis del espacio: Exportar reporte CSV dinámico */
 let activeSpaceCode = 'NX4821';
 const exportSpaceReportBtn = document.getElementById('exportSpaceReportBtn');
 if (exportSpaceReportBtn && studentLogic) {
@@ -1760,7 +1756,6 @@ if (exportSpaceReportBtn && studentLogic) {
   });
 }
 
-/* 4. Mi progreso: selector de periodo */
 const progressPeriodBtn = document.getElementById('progressPeriodBtn');
 const progressPeriodLabel = document.getElementById('progressPeriodLabel');
 const progressPeriodNote = document.getElementById('progressPeriodNote');
@@ -1782,7 +1777,6 @@ if (progressPeriodBtn && studentLogic) {
   });
 }
 
-/* 5. Mi perfil: Editar perfil, Seguridad y Preferencias */
 const editProfileBtn = document.getElementById('editProfileBtn');
 const profileModal = document.getElementById('profileModal');
 const profileModalClose = document.getElementById('profileModalClose');
@@ -1907,7 +1901,6 @@ document.querySelectorAll('input[name="studyPref"]').forEach((radio) => {
   });
 });
 
-/* 6. Drag & drop en dropzones + archivo en Espacios + validación de código */
 function bindDropzone(dropzoneEl, onFile) {
   if (!dropzoneEl) return;
   ['dragenter', 'dragover'].forEach((evt) => {
@@ -2009,7 +2002,6 @@ if (spaceJoinContinueBtn) {
   });
 }
 
-/* 7. Reproductor de Audio y Video (tiempo, barra, velocidad y salto ±10s) */
 const audioSpeedBtn = document.getElementById('audioSpeedBtn');
 const audioPrevBtn = document.getElementById('audioPrevBtn');
 const audioPlayBtn = document.getElementById('audioPlayBtn');
@@ -2129,7 +2121,6 @@ if (videoPlayBtn && studentLogic) {
   });
 }
 
-/* 8. Micrófono del Tutor IA (dictado simulado contextual) */
 const chatMicBtn = document.getElementById('chatMicBtn');
 if (chatMicBtn && chatInput && studentLogic) {
   chatMicBtn.addEventListener('click', () => {
@@ -2144,7 +2135,6 @@ if (chatMicBtn && chatInput && studentLogic) {
   });
 }
 
-/* 9. Pilar 1 — Espacios compartidos dinámicos (NX4821, NX7392 y nuevos creados) */
 const spacesListContainer = document.getElementById('spacesListContainer');
 const spacesListCount = document.getElementById('spacesListCount');
 const createdSpaceCodeText = document.getElementById('createdSpaceCodeText');
@@ -2358,7 +2348,6 @@ if (approvePublishSpaceBtn && studentLogic) {
   });
 }
 
-/* 10. Pilar 1 — Repaso diferenciado (Herencia, Polimorfismo, Matemática) */
 const practiceSubtitle = document.getElementById('practiceSubtitle');
 const practiceIntro = document.getElementById('practiceIntro');
 const practiceCodeLang = document.getElementById('practiceCodeLang');
@@ -2422,7 +2411,6 @@ document.addEventListener('click', (event) => {
   renderPracticeExercise(practiceTrigger.dataset.practiceTopic);
 });
 
-/* 11. Pilar 3 — Sesión sincronizada, cierre de modales, pausa en tabs y validación de simulación */
 if (studentLogic) {
   const initialStudentName = studentLogic.resolveStudentDisplayName(localStorage.getItem('nexia_user'));
   applyStudentName(initialStudentName);
