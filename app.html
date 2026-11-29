@@ -3,13 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>NexIA — Mi espacio</title>
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/styles.css?v=20261129">
+  <link rel="stylesheet" href="css/app.css?v=20261129">
 </head>
 <body class="app-body">
   <a href="#contenido-principal" class="skip-link">Saltar al contenido</a>
@@ -768,7 +771,7 @@
 
               <div class="lesson-panel" data-lesson-panel="audio">
                 <div class="lesson-card__head">
-                  <h2 class="lesson-card__title">Herencia y polimorfismo</h2>
+                  <h2 class="lesson-card__title" id="audioPanelTitle">Herencia y polimorfismo</h2>
                   <span class="status-chip status-chip--purple">MP3 · 3:48</span>
                 </div>
 
@@ -784,7 +787,7 @@
                       </svg>
                     </span>
                     <div>
-                      <p class="audio-player__title">Herencia, explicada para ti</p>
+                      <p class="audio-player__title" id="audioTrackTitle">Herencia, explicada para ti</p>
                       <p class="audio-player__sub">Reproduciendo · NexIA Audio</p>
                     </div>
                   </div>
@@ -810,7 +813,7 @@
                   </div>
                 </div>
 
-                <p class="lesson-card__text">«Una clase puede heredar lo que otra ya sabe hacer. Así evitas repetir código y mantienes tus programas organizados».</p>
+                <p class="lesson-card__text" id="audioQuoteText">«Una clase puede heredar lo que otra ya sabe hacer. Así evitas repetir código y mantienes tus programas organizados».</p>
 
                 <div class="lesson-card__actions">
                   <button type="button" class="app-btn app-btn--outline app-btn--sm app-btn--wide" data-lesson-tab="lectura">Lectura</button>
@@ -820,22 +823,22 @@
 
               <div class="lesson-panel" data-lesson-panel="video">
                 <div class="lesson-card__head">
-                  <h2 class="lesson-card__title">Herencia y polimorfismo</h2>
+                  <h2 class="lesson-card__title" id="videoPanelTitle">Herencia y polimorfismo</h2>
                   <span class="status-chip status-chip--purple">MP4 · 3:48</span>
                 </div>
 
                 <div class="video-frame">
-                  <p class="video-frame__crumb">NexIA / PROGRAMACIÓN ORIENTADA A OBJETOS</p>
-                  <h3 class="video-frame__title">Herencia en acción</h3>
+                  <p class="video-frame__crumb" id="videoCrumb">NexIA / PROGRAMACIÓN ORIENTADA A OBJETOS</p>
+                  <h3 class="video-frame__title" id="videoFrameTitle">Herencia en acción</h3>
                   <div class="class-diagram class-diagram--dark">
-                    <span class="class-diagram__parent">Vehículo</span>
+                    <span class="class-diagram__parent" id="videoDiagramParent">Vehículo</span>
                     <span class="class-diagram__lines" aria-hidden="true"></span>
-                    <div class="class-diagram__children">
+                    <div class="class-diagram__children" id="videoDiagramChildren">
                       <span class="class-diagram__child">Auto</span>
                       <span class="class-diagram__child">Moto</span>
                     </div>
                   </div>
-                  <p class="video-frame__caption">Un comportamiento. Muchas posibilidades.</p>
+                  <p class="video-frame__caption" id="videoFrameCaption">Un comportamiento. Muchas posibilidades.</p>
                 </div>
 
                 <div class="video-controls">
@@ -855,7 +858,7 @@
 
               <div class="lesson-panel" data-lesson-panel="mapa">
                 <div class="lesson-card__head">
-                  <h2 class="lesson-card__title">Mapa mental interactivo · POO</h2>
+                  <h2 class="lesson-card__title" id="mindmapTitle">Mapa mental interactivo · POO</h2>
                   <div class="mindmap-controls">
                     <button type="button" class="mindmap-ctrl-btn" id="mmZoomOut" aria-label="Alejar mapa">−</button>
                     <button type="button" class="mindmap-ctrl-btn" id="mmZoomReset" aria-label="Restablecer vista">100%</button>
@@ -959,8 +962,8 @@
             <span class="status-chip status-chip--purple">SÍNTESIS IA · CIERRE DE LECTURA</span>
             <button type="button" class="app-btn app-btn--outline app-btn--sm" id="saveSummaryBtn">Guardar en favoritos</button>
           </div>
-          <h2 class="extra-card__title">Resumen clave de Herencia y polimorfismo</h2>
-          <ul class="check-list">
+          <h2 class="extra-card__title" id="aiSummaryTitle">Resumen clave de Herencia y polimorfismo</h2>
+          <ul class="check-list" id="aiSummaryList">
             <li><span class="check-circle" aria-hidden="true">✓</span><span>La herencia permite crear clases hijas a partir de una clase base reutilizando atributos y métodos.</span></li>
             <li><span class="check-circle" aria-hidden="true">✓</span><span>Conectar clases evita duplicar código: mejorar la clase padre beneficia a las subclases.</span></li>
             <li><span class="check-circle" aria-hidden="true">✓</span><span>Cada clase hija puede añadir o especializar su propio comportamiento (polimorfismo).</span></li>
@@ -1057,13 +1060,13 @@
         <div class="quiz-layout">
           <article class="quiz-card">
             <div class="quiz-card__top-row">
-              <h2 class="quiz-card__question">¿Qué permite la herencia en programación orientada a objetos?</h2>
+              <h2 class="quiz-card__question" id="quizQuestion">¿Qué permite la herencia en programación orientada a objetos?</h2>
               <button type="button" class="app-btn app-btn--outline app-btn--sm" id="quizHintBtn">Ver pista IA</button>
             </div>
             <p class="quiz-card__hint">Elige una respuesta. Tómate tu tiempo para reflexionar.</p>
 
             <div class="quiz-hint-box" id="quizHintBox" hidden>
-              <strong>Pista de NexIA:</strong> Piensa en cómo una clase hija aprovecha el código de la clase base sin tener que escribirlo nuevamente.
+              <strong>Pista de NexIA:</strong> <span id="quizHintText">Piensa en cómo una clase hija aprovecha el código de la clase base sin tener que escribirlo nuevamente.</span>
             </div>
 
             <div class="quiz-options" id="quizOptions" role="radiogroup" aria-label="Alternativas">
@@ -1116,7 +1119,7 @@
       <section class="app-view" data-view="resultados" data-group="temas" data-title="Mis temas">
         <div class="view-header">
           <h1 class="view-title">Resultados de tu aprendizaje</h1>
-          <p class="view-subtitle">Herencia y polimorfismo · Este es tu punto de partida.</p>
+          <p class="view-subtitle" id="resultsSubtitle">Herencia y polimorfismo · Este es tu punto de partida.</p>
         </div>
 
         <article class="result-hero">
@@ -1152,7 +1155,7 @@
               <span class="icon-box icon-box--mint" aria-hidden="true">✓</span>
               <h2 class="result-card__title">Conceptos comprensibles</h2>
             </div>
-            <ul class="check-list">
+            <ul class="check-list" id="resultsStrengthsList">
               <li><span class="check-circle" aria-hidden="true">✓</span><span>Clases y objetos</span></li>
               <li><span class="check-circle" aria-hidden="true">✓</span><span>Atributos y métodos</span></li>
             </ul>
@@ -1163,13 +1166,15 @@
               <span class="icon-box icon-box--amber" aria-hidden="true">!</span>
               <h2 class="result-card__title">Necesitas reforzar</h2>
             </div>
-            <div class="reinforce-row">
-              <span>Herencia</span>
-              <span class="status-chip status-chip--amber">Por reforzar</span>
-            </div>
-            <div class="reinforce-row">
-              <span>Polimorfismo</span>
-              <span class="status-chip status-chip--amber">Practicar</span>
+            <div id="resultsReinforceList">
+              <div class="reinforce-row">
+                <span>Herencia</span>
+                <span class="status-chip status-chip--amber">Por reforzar</span>
+              </div>
+              <div class="reinforce-row">
+                <span>Polimorfismo</span>
+                <span class="status-chip status-chip--amber">Practicar</span>
+              </div>
             </div>
           </article>
         </div>
@@ -1183,7 +1188,7 @@
               </svg>
               <span>Recomendación de NexIA</span>
             </h2>
-            <p class="recommend-banner__text">Te recomendamos repasar los conceptos de herencia y polimorfismo con ejemplos prácticos antes de realizar otra evaluación.</p>
+            <p class="recommend-banner__text" id="resultsRecommendText">Te recomendamos repasar los conceptos de herencia y polimorfismo con ejemplos prácticos antes de realizar otra evaluación.</p>
             <div class="recommend-banner__actions">
               <button type="button" class="app-btn app-btn--outline app-btn--wide" data-nav-target="autoevaluacion">Revisar respuestas</button>
               <button type="button" class="app-btn app-btn--primary app-btn--wide" data-nav-target="repaso-home">Reforzar conocimientos</button>
@@ -2565,9 +2570,9 @@ class Perro extends Animal {
         <article class="space-done-card">
           <div class="space-done-card__check" aria-hidden="true">✓</div>
           <h1 class="space-done-card__title">¡Respuestas enviadas correctamente!</h1>
-          <p class="space-done-card__sub">Has completado las 10 preguntas del espacio</p>
-          <p class="space-done-card__topic">Herencia y polimorfismo</p>
-          <span class="status-chip status-chip--mint">10 de 10 preguntas completadas</span>
+          <p class="space-done-card__sub" id="spaceDoneSub">Has completado las 3 preguntas del espacio</p>
+          <p class="space-done-card__topic" id="spaceDoneTopic">Herencia y polimorfismo</p>
+          <span class="status-chip status-chip--mint" id="spaceDoneChip">3 de 3 preguntas completadas</span>
 
           <div class="space-done-stats">
             <div class="stat-card">
@@ -2578,7 +2583,7 @@ class Perro extends Animal {
                 </svg>
               </span>
               <div>
-                <p class="stat-card__value">10</p>
+                <p class="stat-card__value" id="spaceDoneTotalQ">3</p>
                 <p class="stat-card__label">Preguntas</p>
               </div>
             </div>
@@ -2586,7 +2591,7 @@ class Perro extends Animal {
             <div class="stat-card">
               <span class="icon-box icon-box--purple" aria-hidden="true">✓</span>
               <div>
-                <p class="stat-card__value">10</p>
+                <p class="stat-card__value" id="spaceDoneAnsweredQ">3</p>
                 <p class="stat-card__label">Respondidas</p>
               </div>
             </div>
@@ -2599,7 +2604,7 @@ class Perro extends Animal {
                 </svg>
               </span>
               <div>
-                <p class="stat-card__value">12 min</p>
+                <p class="stat-card__value" id="spaceDoneTime">12 min</p>
                 <p class="stat-card__label">Tiempo total</p>
               </div>
             </div>
@@ -2786,12 +2791,12 @@ class Perro extends Animal {
                   <circle cx="60" cy="60" r="46" fill="none" stroke="#14B8A6" stroke-width="14" stroke-dasharray="121.39 289.03" stroke-dashoffset="-167.64" transform="rotate(-90 60 60)"/>
                 </svg>
                 <div class="donut__center">
-                  <span class="donut__num">24</span>
+                  <span class="donut__num" id="analysisDistTotal">24</span>
                   <span class="donut__sub">estudiantes</span>
                 </div>
               </div>
 
-              <ul class="dist-legend">
+              <ul class="dist-legend" id="analysisDistLegend">
                 <li>
                   <span class="dist-dot dist-dot--purple"></span>
                   <div>
@@ -2816,7 +2821,7 @@ class Perro extends Animal {
               </ul>
             </div>
 
-            <p class="stat-card__foot">Total: 24 estudiantes · 100% del grupo</p>
+            <p class="stat-card__foot" id="analysisDistFoot">Total: 24 estudiantes · 100% del grupo</p>
           </article>
         </div>
 
@@ -2878,7 +2883,7 @@ class Perro extends Animal {
   <div class="mobility-audio-bar" id="mobilityAudioBar" hidden>
     <div class="mobility-audio-bar__info">
       <strong>Modo Movilidad activo · Audio en segundo plano</strong>
-      <span>Herencia y polimorfismo · 01:24 / 03:48</span>
+      <span id="mobilityTrackLabel">Herencia y polimorfismo · 01:24 / 03:48</span>
     </div>
     <div class="mobility-audio-bar__actions">
       <button type="button" class="app-btn app-btn--white" id="mobilityPlayBtn">Pausar audio</button>
@@ -2976,7 +2981,7 @@ class Perro extends Animal {
 
   <div class="student-toast" id="studentToast" role="status" aria-live="polite" hidden></div>
 
-  <script src="js/student-logic.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/student-logic.js?v=20261129"></script>
+  <script src="js/app.js?v=20261129"></script>
 </body>
 </html>

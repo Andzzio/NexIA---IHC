@@ -16,8 +16,8 @@ function assertIdWired(id) {
 
 describe('Contrato UI Estudiante — app.html y js/app.js', () => {
   it('carga js/student-logic.js antes de js/app.js', () => {
-    const logicPos = appHtml.indexOf('src="js/student-logic.js"');
-    const appPos = appHtml.indexOf('src="js/app.js"');
+    const logicPos = appHtml.indexOf('src="js/student-logic.js');
+    const appPos = appHtml.indexOf('src="js/app.js');
     assert.ok(logicPos > -1, 'app.html debe cargar js/student-logic.js');
     assert.ok(logicPos < appPos, 'js/student-logic.js debe cargarse antes de js/app.js');
   });

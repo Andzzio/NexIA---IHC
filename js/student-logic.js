@@ -986,9 +986,280 @@
     return null;
   }
 
+  const COURSE_BUNDLES = {
+    poo: {
+      courseId: 'poo',
+      courseTitle: 'Programación orientada a objetos',
+      audio: {
+        title: 'Herencia y polimorfismo',
+        trackTitle: 'Herencia, explicada para ti',
+        quote: '«Una clase puede heredar lo que otra ya sabe hacer. Así evitas repetir código y mantienes tus programas organizados».'
+      },
+      video: {
+        title: 'Herencia y polimorfismo',
+        crumb: 'NexIA / PROGRAMACIÓN ORIENTADA A OBJETOS',
+        frameTitle: 'Herencia en acción',
+        diagramParent: 'Vehículo',
+        diagramChildren: ['Auto', 'Moto'],
+        caption: 'Un comportamiento. Muchas posibilidades.'
+      },
+      mindmap: {
+        title: 'Mapa mental interactivo · POO',
+        nodes: [
+          { key: 'poo', label: 'POO', title: 'Programación Orientada a Objetos', desc: 'Paradigma que organiza el software en clases y objetos que encapsulan estado y comportamiento.' },
+          { key: 'herencia', label: 'Herencia', title: 'Herencia', desc: 'Permite crear una clase hija que reutiliza atributos y métodos de una clase base sin duplicar código.' },
+          { key: 'polimorfismo', label: 'Polimorfismo', title: 'Polimorfismo', desc: 'Capacidad de que un mismo método adopte comportamientos distintos según la subclase que lo ejecute.' },
+          { key: 'encapsulamiento', label: 'Encapsulamiento', title: 'Encapsulamiento', desc: 'Protege el estado interno de un objeto exponiendo únicamente interfaces controladas.' },
+          { key: 'abstraccion', label: 'Abstracción', title: 'Abstracción', desc: 'Modela solo las características esenciales de una entidad ocultando los detalles de implementación.' }
+        ]
+      },
+      chat: {
+        initialMessages: [
+          { role: 'ai', text: '¡Hola! Vamos a descubrir cómo una clase puede aprovechar lo que ya sabe hacer otra.' },
+          { role: 'user', text: '¿Heredar es lo mismo que copiar y pegar código?' },
+          { role: 'ai-mint', text: 'No exactamente. Heredar conecta las clases: si mejoras Vehículo, Auto también recibe esa mejora.' }
+        ],
+        reply: 'Buena pregunta. En POO, la clase hija hereda los métodos de la clase base y además puede sobrescribirlos para especializar su comportamiento.'
+      },
+      summary: {
+        title: 'Resumen clave de Herencia y polimorfismo',
+        preview: 'Reutilización de atributos/métodos desde una clase base y especialización de comportamiento en subclases.',
+        bullets: [
+          'La herencia permite crear clases hijas a partir de una clase base reutilizando atributos y métodos.',
+          'Conectar clases evita duplicar código: mejorar la clase padre beneficia a las subclases.',
+          'Cada clase hija puede añadir o especializar su propio comportamiento (polimorfismo).'
+        ]
+      },
+      seniors: [
+        { id: 'poo-s1', author: 'Mateo R. · 8.º ciclo', text: 'Piensa en la herencia como un molde de galletas: Vehículo define la forma base y Auto solo agrega sus detalles sin rehacer todo.', votes: 14, voted: false },
+        { id: 'poo-s2', author: 'Valeria C. · 7.º ciclo', text: 'Si dudas entre heredar o copiar código, pregúntate: ¿un Auto ES UN Vehículo? Si la respuesta es sí, usa herencia.', votes: 11, voted: false },
+        { id: 'poo-s3', author: 'Diego M. · 9.º ciclo', text: 'En el parcial siempre preguntan sobreescritura: recuerda que la clase hija puede redefinir moverse() sin tocar la clase padre.', votes: 9, voted: false }
+      ],
+      poll: [
+        { label: 'Herencia y clases base', votes: 8 },
+        { label: 'Polimorfismo en casos reales', votes: 14 },
+        { label: 'Diseño de clases abstractas', votes: 5 }
+      ],
+      doubts: [
+        { topic: 'Herencia múltiple', meta: 'Sílabo · Bloque actual', summary: 'Permite que una clase herede atributos de más de una clase base; requiere cuidar el orden de resolución de métodos (MRO).' },
+        { topic: 'Sobreescritura de métodos', meta: 'Sílabo · Bloque actual', summary: 'Una subclase redefine un método de la clase padre usando la misma firma para adaptar su comportamiento.' },
+        { topic: 'Polimorfismo en ejecución', meta: 'Sílabo · Siguiente bloque', summary: 'El programa decide en tiempo de ejecución qué implementación de método invocar según el objeto real.' }
+      ],
+      quiz: {
+        subtitle: 'Herencia y polimorfismo · Pon a prueba lo que sabes.',
+        question: '¿Qué permite la herencia en programación orientada a objetos?',
+        hint: 'Piensa en cómo una clase hija aprovecha el código de la clase base sin tener que escribirlo nuevamente.',
+        options: [
+          { letter: 'A', text: 'Reutilizar atributos y métodos de otra clase', correct: true },
+          { letter: 'B', text: 'Eliminar automáticamente todos los objetos', correct: false },
+          { letter: 'C', text: 'Ejecutar un programa sin clases', correct: false }
+        ],
+        correctExplain: 'Exacto. La herencia permite que una clase hija reutilice atributos y métodos de su clase base.',
+        wrongExplain: 'La herencia no elimina objetos. Permite reutilizar los atributos y métodos de otra clase.',
+        resultsSubtitle: 'Herencia y polimorfismo · Este es tu punto de partida.',
+        resultsStrengths: ['Clases y objetos', 'Atributos y métodos'],
+        resultsReinforce: [
+          { name: 'Herencia', badge: 'Por reforzar' },
+          { name: 'Polimorfismo', badge: 'Practicar' }
+        ],
+        resultsRecommend: 'Te recomendamos repasar los conceptos de herencia y polimorfismo con ejemplos prácticos antes de realizar otra evaluación.'
+      }
+    },
+    fisica: {
+      courseId: 'fisica',
+      courseTitle: 'Física II',
+      audio: {
+        title: 'Campo magnético y fuerza de Lorentz',
+        trackTitle: 'Campo magnético, explicado para ti',
+        quote: '«Una carga en movimiento dentro de un campo magnético siente una fuerza perpendicular a su velocidad y al campo».'
+      },
+      video: {
+        title: 'Campo magnético y fuerza de Lorentz',
+        crumb: 'NexIA / FÍSICA II · ELECTROMAGNETISMO',
+        frameTitle: 'Regla de la mano derecha en acción',
+        diagramParent: 'F = q · (v × B)',
+        diagramChildren: ['Velocidad (v)', 'Campo (B)'],
+        caption: 'La fuerza magnética cambia la dirección de la partícula sin alterar su rapidez.'
+      },
+      mindmap: {
+        title: 'Mapa mental interactivo · Física II',
+        nodes: [
+          { key: 'root', label: 'Magnetismo', title: 'Electromagnetismo', desc: 'Estudia los campos generados por cargas en movimiento y corrientes eléctricas.' },
+          { key: 'campo', label: 'Campo B', title: 'Campo magnético (B)', desc: 'Campo vectorial medido en Teslas que actúa sobre cargas móviles e imanes.' },
+          { key: 'lorentz', label: 'Lorentz', title: 'Fuerza de Lorentz', desc: 'F = q(E + v × B): combina la fuerza eléctrica y la fuerza magnética total.' },
+          { key: 'biotsavart', label: 'Biot-Savart', title: 'Ley de Biot-Savart', desc: 'Permite calcular el campo magnético producido por un elemento de corriente I·dl.' },
+          { key: 'flujo', label: 'Flujo Φ', title: 'Flujo magnético', desc: 'Mide cuántas líneas de campo atraviesan una superficie y origina la inducción electromagnética.' }
+        ]
+      },
+      chat: {
+        initialMessages: [
+          { role: 'ai', text: '¡Hola! Exploremos cómo actúa el campo magnético sobre cargas en movimiento y conductores con corriente.' },
+          { role: 'user', text: '¿Por qué una carga en reposo no siente fuerza magnética?' },
+          { role: 'ai-mint', text: 'Porque en F = q · (v × B) la velocidad v es cero. Sin movimiento relativo al campo, la fuerza magnética es nula.' }
+        ],
+        reply: 'Excelente duda de Física II. Recuerda que F = q · (v × B) es siempre perpendicular a v y a B, por lo que desvía la trayectoria sin hacer trabajo mecánico.'
+      },
+      summary: {
+        title: 'Resumen clave de Campo magnético',
+        preview: 'Interacción de cargas móviles con campos B (F = q·v×B), fuerza de Lorentz y ley de Biot-Savart.',
+        bullets: [
+          'La fuerza magnética es perpendicular a la velocidad y al campo: |F| = |q|·v·B·sin(θ).',
+          'La fuerza de Lorentz suma la acción eléctrica y magnética: F = q·(E + v × B).',
+          'Las corrientes eléctricas generan campos magnéticos descritos por la ley de Biot-Savart.'
+        ]
+      },
+      seniors: [
+        { id: 'fis-s1', author: 'Camila V. · 6.º ciclo', text: 'Si la carga es negativa (como un electrón), aplica la regla de la mano derecha y al final invierte el sentido de la fuerza.', votes: 17, voted: false },
+        { id: 'fis-s2', author: 'Jorge P. · 7.º ciclo', text: 'En problemas de trayectoria circular, iguala q·v·B = m·v²/r: te ahorra la mitad del examen parcial.', votes: 13, voted: false },
+        { id: 'fis-s3', author: 'Lucía T. · 8.º ciclo', text: 'Nunca mezcles centímetros con Teslas: convierte todo a metros y amperios antes de calcular Biot-Savart.', votes: 10, voted: false }
+      ],
+      poll: [
+        { label: 'Regla de la mano derecha y producto cruz', votes: 12 },
+        { label: 'Trayectorias circulares con Fuerza de Lorentz', votes: 15 },
+        { label: 'Cálculo de campos con Ley de Biot-Savart', votes: 9 }
+      ],
+      doubts: [
+        { topic: 'Producto cruz v × B', meta: 'Sílabo Física II · Bloque actual', summary: 'Determina la dirección de la fuerza magnética usando la regla de la mano derecha y el ángulo θ entre v y B.' },
+        { topic: 'Fuerza de Lorentz en selector de velocidades', meta: 'Sílabo Física II · Bloque actual', summary: 'Cuando qE = qvB, la partícula sigue en línea recta con velocidad v = E / B.' },
+        { topic: 'Campo de un conductor recto infinito', meta: 'Sílabo Física II · Siguiente bloque', summary: 'Aplicando Biot-Savart se obtiene B = μ₀·I / (2π·r) con líneas circulares alrededor del cable.' }
+      ],
+      quiz: {
+        subtitle: 'Campo magnético · Pon a prueba lo que sabes.',
+        question: '¿Qué ocurre con la fuerza magnética sobre una carga eléctrica si se mueve paralela al campo magnético B?',
+        hint: 'Observa el factor sin(θ) en la magnitud |F| = |q|·v·B·sin(θ) cuando θ = 0°.',
+        options: [
+          { letter: 'A', text: 'La fuerza magnética es cero porque sin(0°) = 0', correct: true },
+          { letter: 'B', text: 'La fuerza alcanza su valor máximo posible', correct: false },
+          { letter: 'C', text: 'La carga se detiene instantáneamente', correct: false }
+        ],
+        correctExplain: 'Exacto. Cuando v es paralela a B el ángulo es 0° y el producto cruz v × B se anula.',
+        wrongExplain: 'Recuerda que |F| = |q|·v·B·sin(θ). Si v y B son paralelos, θ = 0° y la fuerza magnética es nula.',
+        resultsSubtitle: 'Campo magnético · Este es tu punto de partida en Física II.',
+        resultsStrengths: ['Dirección con mano derecha', 'Unidades en Teslas (SI)'],
+        resultsReinforce: [
+          { name: 'Fuerza de Lorentz', badge: 'Por reforzar' },
+          { name: 'Ley de Biot-Savart', badge: 'Practicar' }
+        ],
+        resultsRecommend: 'Te recomendamos reforzar el cálculo del producto cruz v × B y ejercicios de Ley de Biot-Savart antes del laboratorio.'
+      }
+    },
+    mate: {
+      courseId: 'mate',
+      courseTitle: 'Matemática computacional',
+      audio: {
+        title: 'Ecuaciones en diferencia',
+        trackTitle: 'Recurrencias, explicadas para ti',
+        quote: '«Una ecuación en diferencia conecta cada paso de un algoritmo con sus pasos anteriores para predecir su crecimiento».'
+      },
+      video: {
+        title: 'Ecuaciones en diferencia',
+        crumb: 'NexIA / MATEMÁTICA COMPUTACIONAL',
+        frameTitle: 'De recurrencia a forma cerrada',
+        diagramParent: 'aₙ = 2·aₙ₋₁ + 1',
+        diagramChildren: ['Caso base a₀', 'Forma cerrada 2ⁿ−1'],
+        caption: 'Resolver la recurrencia permite hallar la complejidad exacta sin iterar.'
+      },
+      mindmap: {
+        title: 'Mapa mental interactivo · Matemática',
+        nodes: [
+          { key: 'root', label: 'Recurrencias', title: 'Ecuaciones en diferencia', desc: 'Relacionan términos de una sucesión discreta con valores previos.' },
+          { key: 'homog', label: 'Homogéneas', title: 'Lineales homogéneas', desc: 'Se resuelven mediante el polinomio característico y sus raíces.' },
+          { key: 'maestro', label: 'T. Maestro', title: 'Teorema Maestro', desc: 'Da cotas asintóticas rápidas para recurrencias de divide y vencerás.' },
+          { key: 'base', label: 'Caso base', title: 'Condiciones iniciales', desc: 'Fijan las constantes c₁, c₂ para obtener una solución única.' },
+          { key: 'complejidad', label: 'Complejidad', title: 'Análisis de algoritmos', desc: 'Permite comparar el crecimiento temporal O(n log n), O(n²), O(2ⁿ).' }
+        ]
+      },
+      chat: {
+        initialMessages: [
+          { role: 'ai', text: '¡Hola! Veamos cómo resolver ecuaciones en diferencia y conectarlas con el análisis de algoritmos.' },
+          { role: 'user', text: '¿Para qué sirve hallar la forma cerrada de una recurrencia?' },
+          { role: 'ai-mint', text: 'Te permite calcular aₙ directamente para cualquier n y conocer su orden de crecimiento asintótico.' }
+        ],
+        reply: 'Buena pregunta de Matemática computacional. Verifica siempre las raíces del polinomio característico y sustituye las condiciones iniciales a₀ y a₁.'
+      },
+      summary: {
+        title: 'Resumen clave de Ecuaciones en diferencia',
+        preview: 'Recurrencias lineales, ecuación característica y relación con el Teorema Maestro en algoritmos.',
+        bullets: [
+          'Toda recurrencia necesita al menos un caso base para quedar completamente definida.',
+          'En recurrencias lineales homogéneas, las raíces del polinomio característico dan la solución general.',
+          'El Teorema Maestro resuelve rápidamente recurrencias tipo T(n) = a·T(n/b) + f(n).'
+        ]
+      },
+      seniors: [
+        { id: 'mat-s1', author: 'Sofía G. · 7.º ciclo', text: 'Siempre comprueba tu fórmula cerrada reemplazando n = 0, 1 y 2; en 10 segundos detectas errores de signo.', votes: 12, voted: false },
+        { id: 'mat-s2', author: 'Andrés H. · 8.º ciclo', text: 'Si el polinomio característico tiene raíz doble r, recuerda multiplicar el segundo término por n: (c₁ + c₂·n)·rⁿ.', votes: 15, voted: false },
+        { id: 'mat-s3', author: 'Renata M. · 9.º ciclo', text: 'Para Merge Sort identifica a=2, b=2, f(n)=n y aplica el caso 2 del Teorema Maestro directo.', votes: 8, voted: false }
+      ],
+      poll: [
+        { label: 'Polinomio característico y raíces repetidas', votes: 11 },
+        { label: 'Recurrencias no homogéneas', votes: 13 },
+        { label: 'Aplicaciones del Teorema Maestro', votes: 7 }
+      ],
+      doubts: [
+        { topic: 'Raíces repetidas', meta: 'Sílabo Matemática · Bloque actual', summary: 'Cuando una raíz r tiene multiplicidad 2, la solución incluye rⁿ y n·rⁿ.' },
+        { topic: 'Condiciones iniciales', meta: 'Sílabo Matemática · Bloque actual', summary: 'Se forma un sistema lineal con a₀ y a₁ para despejar las constantes.' },
+        { topic: 'Casos del Teorema Maestro', meta: 'Sílabo Matemática · Siguiente bloque', summary: 'Compara f(n) con n^(log_b a) para elegir el caso 1, 2 o 3.' }
+      ],
+      quiz: {
+        subtitle: 'Ecuaciones en diferencia · Pon a prueba lo que sabes.',
+        question: '¿Cuál es el polinomio característico de la recurrencia aₙ − 5·aₙ₋₁ + 6·aₙ₋₂ = 0?',
+        hint: 'Sustituye aₙ = rⁿ y divide toda la ecuación por rⁿ⁻².',
+        options: [
+          { letter: 'A', text: 'r² − 5r + 6 = 0', correct: true },
+          { letter: 'B', text: 'r² + 5r − 6 = 0', correct: false },
+          { letter: 'C', text: '2r − 5 = 0', correct: false }
+        ],
+        correctExplain: 'Exacto. Al factorizar (r − 2)(r − 3) = 0 obtienes raíces r₁ = 2 y r₂ = 3.',
+        wrongExplain: 'Al sustituir aₙ = rⁿ, los signos se conservan: r² − 5r + 6 = 0.',
+        resultsSubtitle: 'Ecuaciones en diferencia · Punto de partida.',
+        resultsStrengths: ['Casos base y sucesiones', 'Polinomio característico'],
+        resultsReinforce: [
+          { name: 'Raíces repetidas', badge: 'Por reforzar' },
+          { name: 'Teorema Maestro', badge: 'Practicar' }
+        ],
+        resultsRecommend: 'Te recomendamos practicar 3 ejercicios de raíces repetidas y verificar con n = 0, 1, 2.'
+      }
+    }
+  };
+
+  function getCourseBundle(courseId) {
+    return COURSE_BUNDLES[courseId] || COURSE_BUNDLES.poo;
+  }
+
+  function getSpaceDistribution(space) {
+    const total = Math.max(1, Number(space?.participants) || 24);
+    if (total === 1) {
+      return {
+        total: 1,
+        mastered: 1,
+        masteredPct: 100,
+        partial: 0,
+        partialPct: 0,
+        needsHelp: 0,
+        needsHelpPct: 0
+      };
+    }
+    const mastered = Math.round(total * 0.33);
+    const partial = Math.round(total * 0.42);
+    const needsHelp = Math.max(0, total - mastered - partial);
+    return {
+      total,
+      mastered,
+      masteredPct: Math.round((mastered / total) * 100),
+      partial,
+      partialPct: Math.round((partial / total) * 100),
+      needsHelp,
+      needsHelpPct: Math.round((needsHelp / total) * 100)
+    };
+  }
+
   return {
     LESSON_CONCEPTS,
     COURSES_CATALOG,
+    COURSE_BUNDLES,
+    getCourseBundle,
+    getSpaceDistribution,
     getConceptStep,
     getCourseConceptStep,
     toggleConceptState,
