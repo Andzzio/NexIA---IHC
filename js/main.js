@@ -129,3 +129,24 @@ if (loginForm) {
     window.location.href = 'app.html';
   });
 }
+
+const loginSubtitleEl = document.getElementById('loginSubtitle');
+const loginEmailEl = document.getElementById('email');
+if (loginSubtitleEl && typeof URLSearchParams !== 'undefined') {
+  const params = new URLSearchParams(window.location.search);
+  const roleParam = (params.get('role') || '').trim().toLowerCase();
+  if (roleParam === 'docente') {
+    loginSubtitleEl.textContent = 'Acceso docente seleccionado · Ingresa tu contraseña para abrir el panel preclase.';
+    if (loginEmailEl && !loginEmailEl.value) loginEmailEl.value = 'docente@gmail.com';
+  } else if (roleParam === 'estudiante') {
+    loginSubtitleEl.textContent = 'Acceso estudiante seleccionado · Ingresa con tu correo para abrir tu espacio.';
+  }
+}
+
+const loginHelpBtn = document.getElementById('loginHelpBtn');
+const loginHelpBox = document.getElementById('loginHelpBox');
+if (loginHelpBtn && loginHelpBox) {
+  loginHelpBtn.addEventListener('click', () => {
+    loginHelpBox.hidden = !loginHelpBox.hidden;
+  });
+}

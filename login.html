@@ -52,7 +52,7 @@
           <section class="auth-card" aria-labelledby="loginHeading">
             <p class="auth-card__eyebrow">BIENVENIDO A NEXIA</p>
             <h1 class="auth-card__title" id="loginHeading">Inicia sesión</h1>
-            <p class="auth-card__subtitle">Accede como estudiante o docente con tu correo.</p>
+            <p class="auth-card__subtitle" id="loginSubtitle">Accede como estudiante o docente con tu correo.</p>
 
             <form class="auth-form" id="loginForm" novalidate>
               <div class="form-group">
@@ -85,8 +85,11 @@
 
               <div class="auth-actions">
                 <button type="submit" class="auth-btn auth-btn--primary">Iniciar sesión</button>
-                <button type="button" class="auth-btn auth-btn--secondary">¿Necesitas ayuda para ingresar?</button>
+                <button type="button" class="auth-btn auth-btn--secondary" id="loginHelpBtn">¿Necesitas ayuda para ingresar?</button>
               </div>
+              <p class="auth-card__footnote" id="loginHelpBox" hidden>
+                Para probar como <strong>docente</strong> usa <code>docente@gmail.com</code> / <code>Docente123</code>. Para <strong>estudiante</strong>, ingresa cualquier otro correo.
+              </p>
             </form>
 
             <div class="auth-demo-hints">
