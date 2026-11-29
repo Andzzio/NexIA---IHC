@@ -1060,3 +1060,113 @@ if (darkModeToggle) {
     document.body.classList.toggle('dark-mode', darkModeToggle.checked);
   });
 }
+
+/* HU-013: bloquear envío de evaluación según horario del docente */
+(function applyPreclassSessionLock() {
+  const banner = document.getElementById('quizLockBanner');
+  const bannerText = document.getElementById('quizLockText');
+  const checkBtn = document.getElementById('quizCheckBtn');
+  const submitBtn = document.getElementById('quizSubmitEvalBtn');
+  const nextBtn = document.getElementById('quizNextBtn');
+
+  function readLock() {
+    try {
+      const stored = JSON.parse(localStorage.getItem('nexia_session_lock') || '{}');
+      return stored.poo || Object.values(stored)[0] || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function isLocked(session) {
+    if (!session) return false;
+    if (session.forceLocked || session.locked) return true;
+    const [hh, mm] = String(session.classStart || '08:00').split(':').map(Number);
+    const now = new Date();
+    const start = new Date(now);
+    start.setHours(hh || 0, mm || 0, 0, 0);
+    const deadline = new Date(start.getTime() + (Number(session.extraMinutes) || 0) * 60000);
+    return now >= deadline;
+  }
+
+  function apply() {
+    const session = readLock();
+    const locked = isLocked(session);
+    if (banner) banner.hidden = !locked;
+    if (bannerText && session) {
+      bannerText.textContent = locked
+        ? `Clase ${session.classStart || ''} · el botón de enviar evaluación está deshabilitado${session.extraMinutes ? ` (extensión +${session.extraMinutes} min agotada)` : ''}.`
+        : 'Puedes completar y enviar tu evaluación preclase.';
+    }
+    if (locked) {
+      if (checkBtn) {
+        checkBtn.disabled = true;
+        checkBtn.textContent = 'Evaluación bloqueada';
+      }
+      if (submitBtn) {
+        submitBtn.hidden = false;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Enviar evaluación (bloqueado)';
+      }
+      if (nextBtn) nextBtn.disabled = true;
+      document.querySelectorAll('.quiz-option').forEach((opt) => {
+        opt.disabled = true;
+      });
+    }
+  }
+
+  apply();
+  window.setInterval(apply, 30000);
+})();
+
+/* HU08: resaltar secciones de la lectura base según umbrales del docente */
+(function applyCognitiveThresholdHighlights() {
+  const banner = document.getElementById('lessonPriorityBanner');
+  const bannerText = document.getElementById('lessonPriorityText');
+  if (!banner) return;
+
+  let thresholds = null;
+  try {
+    const stored = JSON.parse(localStorage.getItem('nexia_course_thresholds') || '{}');
+    thresholds = stored.poo || Object.values(stored)[0] || null;
+  } catch {
+    thresholds = null;
+  }
+
+  // Demo: puntajes del estudiante (solo para mostrar el efecto del corte)
+  const studentScores = { comprension: 57, aplicacion: 48, analisis: 71 };
+  const failed = [];
+
+  document.querySelectorAll('[data-cognitive-section]').forEach((el) => {
+    el.classList.remove('is-priority-review');
+  });
+
+  if (!thresholds) {
+    banner.hidden = true;
+    return;
+  }
+
+  Object.keys(studentScores).forEach((area) => {
+    const min = Number(thresholds[area]);
+    const score = studentScores[area];
+    if (Number.isFinite(min) && score < min) {
+      failed.push(area);
+      document.querySelectorAll(`[data-cognitive-section="${area}"]`).forEach((el) => {
+        el.classList.add('is-priority-review');
+      });
+    }
+  });
+
+  if (!failed.length) {
+    banner.hidden = true;
+    return;
+  }
+
+  const labels = { comprension: 'Comprensión', aplicacion: 'Aplicación', analisis: 'Análisis' };
+  banner.hidden = false;
+  if (bannerText) {
+    bannerText.textContent =
+      `Quedaste bajo el mínimo en ${failed.map((a) => labels[a]).join(', ')}. ` +
+      'Se resaltaron secciones de esta misma lectura. No se añadió material nuevo.';
+  }
+})();

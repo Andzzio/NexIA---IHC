@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   /* Paleta NexIA (guía de estilos HCI) */
   --color-primary: #5B5FEF;
   --color-primary-dark: #4338CA;
@@ -1268,7 +1268,7 @@ section[id] {
 
 .form-input:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(85, 88, 245, 0.14);
+  box-shadow: 0 0 0 3px rgba(91, 95, 239, 0.14);
 }
 
 .select-wrapper {

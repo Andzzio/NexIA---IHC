@@ -1316,6 +1316,38 @@
   color: var(--color-text-main);
 }
 
+.lesson-priority-banner {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #EEF0FF;
+  border: 1px solid #C7C8FB;
+}
+
+.lesson-priority-banner__eyebrow {
+  margin: 0 0 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #4338CA;
+}
+
+.lesson-priority-banner__text {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #1E1E2E;
+  line-height: 1.45;
+}
+
+.is-priority-review {
+  outline: 2px solid #5B5FEF;
+  outline-offset: 4px;
+  background: #F5F6FF;
+  border-radius: 8px;
+  padding: 8px;
+}
+
 .lesson-card__text {
   font-size: 0.88rem;
   line-height: 1.6;
@@ -1934,6 +1966,27 @@
 .quiz-feedback__title {
   font-weight: 700;
   margin-bottom: 4px;
+}
+
+.quiz-lock-banner {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #FEE2E2;
+  border: 1px solid #FECACA;
+  color: #1E1E2E;
+}
+
+.quiz-lock-banner strong {
+  display: block;
+  color: #DC2626;
+  margin-bottom: 4px;
+}
+
+.quiz-lock-banner p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: #6B7280;
 }
 
 .quiz-card__actions {

@@ -38,14 +38,18 @@
             <line x1="4" y1="17" x2="18" y2="17"></line>
           </svg>
         </button>
-        <nav class="app-breadcrumb" aria-label="Ruta de navegación">
-          <span class="app-breadcrumb__root">Panel docente</span>
+        <button type="button" class="app-breadcrumb" id="breadcrumbBackBtn" aria-label="Volver a la vista anterior" title="Volver">
+          <span class="app-breadcrumb__root" id="breadcrumbRoot">Panel docente</span>
           <span class="app-breadcrumb__sep" aria-hidden="true">›</span>
-          <span class="app-breadcrumb__current" id="breadcrumbCurrent">Preclase</span>
-        </nav>
+          <span class="app-breadcrumb__current" id="breadcrumbCurrent">Mis cursos</span>
+        </button>
       </div>
 
       <div class="app-topbar__right">
+        <button type="button" class="course-chip" id="activeCourseChip" hidden data-nav-target="mis-cursos" aria-label="Cambiar de curso">
+          <span class="course-chip__code" id="activeCourseChipCode"></span>
+          <span class="course-chip__name" id="activeCourseChipName"></span>
+        </button>
         <span class="live-pill" id="liveUpdatePill" aria-live="polite">
           <span class="live-pill__dot" aria-hidden="true"></span>
           Actualización en vivo
@@ -72,29 +76,33 @@
   <div class="app-shell">
     <aside class="app-sidebar" id="appSidebar" aria-label="Menú del panel docente">
       <div class="app-sidebar__top">
-        <p class="app-sidebar__eyebrow">DIAGNÓSTICO PRECLASE</p>
+        <p class="app-sidebar__eyebrow" id="sidebarEyebrow">PANEL DOCENTE</p>
         <nav class="sidebar-nav">
-          <button type="button" class="sidebar-nav__btn is-active" data-nav-group="preclase" data-nav-target="panel-preclase">
+          <button type="button" class="sidebar-nav__btn is-active" data-nav-group="cursos" data-nav-target="mis-cursos">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+            <span>Mis cursos</span>
+          </button>
+          <button type="button" class="sidebar-nav__btn" data-nav-group="preclase" data-nav-target="panel-preclase" data-requires-course="true">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
             <span>Panel preclase</span>
           </button>
-          <button type="button" class="sidebar-nav__btn" data-nav-group="actividades" data-nav-target="actividades">
+          <button type="button" class="sidebar-nav__btn" data-nav-group="actividades" data-nav-target="actividades" data-requires-course="true">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
             <span>Actividades</span>
           </button>
-          <button type="button" class="sidebar-nav__btn" data-nav-group="tendencia" data-nav-target="tendencia">
+          <button type="button" class="sidebar-nav__btn" data-nav-group="tendencia" data-nav-target="tendencia" data-requires-course="true">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
             <span>Tendencia</span>
           </button>
-          <button type="button" class="sidebar-nav__btn" data-nav-group="contenido" data-nav-target="crear-contenido">
+          <button type="button" class="sidebar-nav__btn" data-nav-group="contenido" data-nav-target="crear-contenido" data-requires-course="true">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path></svg>
             <span>Crear contenido</span>
           </button>
-          <button type="button" class="sidebar-nav__btn" data-nav-group="analitica" data-nav-target="analitica">
+          <button type="button" class="sidebar-nav__btn" data-nav-group="analitica" data-nav-target="analitica" data-requires-course="true">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
             <span>Analítica IA</span>
           </button>
-          <button type="button" class="sidebar-nav__btn" data-nav-group="config" data-nav-target="configuracion">
+          <button type="button" class="sidebar-nav__btn" data-nav-group="config" data-nav-target="configuracion" data-requires-course="true">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.2.7.8 1.2 1.5 1.3H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
             <span>Configuración</span>
           </button>
@@ -106,13 +114,6 @@
       </div>
 
       <div class="app-sidebar__bottom">
-        <div class="sidebar-promo">
-          <div class="sidebar-promo__icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="2"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"></path></svg>
-          </div>
-          <h2 class="sidebar-promo__title">Diagnóstico antes de clase</h2>
-          <p class="sidebar-promo__text">Enfoca la sesión en los conceptos críticos del grupo.</p>
-        </div>
         <div class="sidebar-user">
           <img src="assets/img/avatar-usuario.png" alt="" class="sidebar-user__avatar">
           <div>
@@ -125,29 +126,50 @@
 
     <main class="app-main" id="contenido-principal">
 
-      <!-- HU01 + HU03 + HU04 + HU05 + HU06 + HU14 -->
-      <section class="app-view is-active" data-view="panel-preclase" data-group="preclase" data-title="Preclase">
+      <!-- Hub multi-curso -->
+      <section class="app-view is-active" data-view="mis-cursos" data-group="cursos" data-title="Mis cursos">
         <div class="view-header view-header--row">
           <div>
-            <p class="view-eyebrow">CURSO · PROGRAMACIÓN ORIENTADA A OBJETOS</p>
-            <h1 class="view-title">Reporte preclase</h1>
-            <p class="view-subtitle">Errores frecuentes, participación y comprensión por tema · Semana 8</p>
+            <p class="view-eyebrow">PANEL DOCENTE</p>
+            <h1 class="view-title" id="myCoursesTitle">Mis cursos</h1>
+            <p class="view-subtitle" id="myCoursesSubtitle">Cada curso tiene su propio código, participantes y diagnóstico.</p>
           </div>
-          <div class="view-header__actions">
-            <label class="module-filter">
-              <span class="sr-only">Filtrar por micromódulo</span>
-              <select id="moduleFilter" class="form-input module-filter__select" aria-label="Micromódulos de la semana">
-                <option value="todos">Ver Todos</option>
-                <option value="m1">M1 · Herencia</option>
-                <option value="m2">M2 · Polimorfismo</option>
-                <option value="m3">M3 · Sobreescritura</option>
-                <option value="m4">M4 · Clases abstractas</option>
-              </select>
+          <button type="button" class="app-btn app-btn--outline" id="courseExamplesBtn">Ejemplos</button>
+        </div>
+
+        <div class="doc-course-list" id="courseList" role="list"></div>
+      </section>
+
+      <!-- HU01 + HU03 + HU04 + HU05 + HU06 + HU14 -->
+      <section class="app-view" data-view="panel-preclase" data-group="preclase" data-title="Preclase">
+        <div class="view-header view-header--row">
+          <div>
+            <p class="view-eyebrow" id="preclaseEyebrow">CURSO</p>
+            <h1 class="view-title">Reporte preclase</h1>
+            <p class="view-subtitle" id="preclaseSubtitle">Errores frecuentes, participación y comprensión por tema</p>
+          </div>
+          <div class="view-header__actions preclase-toolbar">
+            <label class="toolbar-field">
+              <span class="form-label">Curso</span>
+              <select class="form-input toolbar-field__control" data-course-switcher aria-label="Elegir curso para preclase"></select>
             </label>
-            <button type="button" class="app-btn app-btn--outline" id="exportReportBtn">Exportar Reporte</button>
+            <label class="toolbar-field">
+              <span class="form-label">Tema / micromódulo</span>
+              <select id="moduleFilter" class="form-input toolbar-field__control" aria-label="Micromódulos de la semana"></select>
+            </label>
+            <div class="toolbar-field toolbar-field--action">
+              <span class="form-label" aria-hidden="true">&nbsp;</span>
+              <button type="button" class="app-btn app-btn--outline toolbar-field__control" id="exportReportBtn">Exportar Reporte</button>
+            </div>
           </div>
         </div>
 
+        <div class="course-empty" data-course-empty hidden>
+          <h2 class="course-empty__title">Selecciona un curso</h2>
+          <p class="course-empty__text">Elige el curso en el selector superior para ver su reporte preclase.</p>
+        </div>
+
+        <div class="course-bound" data-course-bound>
         <div class="doc-kpi-grid" id="preclaseKpis">
           <article class="stat-card stat-card--tall">
             <div class="stat-card__top">
@@ -198,32 +220,16 @@
             <div class="chart-card__head">
               <div>
                 <h2 class="chart-card__title">Errores más frecuentes</h2>
-                <p class="chart-card__sub">Síntesis del cuestionario preclase</p>
+                <p class="chart-card__sub">Haz clic en un concepto crítico para ver el desglose de errores</p>
               </div>
               <span class="status-chip status-chip--purple" id="chartModuleLabel">Todos los módulos</span>
             </div>
-            <div class="topic-bars" id="errorBars">
-              <button type="button" class="topic-bar-item topic-bar-item--clickable" data-concept="polimorfismo">
-                <div class="topic-bar-item__head"><span>Polimorfismo</span><span class="space-code-text">68% error</span></div>
-                <div class="progress-track"><span class="progress-fill progress-fill--danger" style="width:68%"></span></div>
-              </button>
-              <button type="button" class="topic-bar-item topic-bar-item--clickable" data-concept="sobreescritura">
-                <div class="topic-bar-item__head"><span>Sobreescritura</span><span class="space-code-text">52% error</span></div>
-                <div class="progress-track"><span class="progress-fill progress-fill--warn" style="width:52%"></span></div>
-              </button>
-              <button type="button" class="topic-bar-item topic-bar-item--clickable" data-concept="abstractas">
-                <div class="topic-bar-item__head"><span>Clases abstractas</span><span class="space-code-text">41% error</span></div>
-                <div class="progress-track"><span class="progress-fill progress-fill--warn" style="width:41%"></span></div>
-              </button>
-              <button type="button" class="topic-bar-item topic-bar-item--clickable" data-concept="herencia">
-                <div class="topic-bar-item__head"><span>Herencia</span><span class="space-code-text">22% error</span></div>
-                <div class="progress-track"><span class="progress-fill" style="width:22%"></span></div>
-              </button>
-            </div>
-            <div class="concept-breakdown" id="conceptBreakdown" hidden>
-              <h3 class="concept-breakdown__title" id="conceptBreakdownTitle">Desglose</h3>
+            <div class="topic-bars" id="errorBars"></div>
+            <aside class="concept-breakdown concept-breakdown--panel" id="conceptBreakdown" hidden>
+              <p class="concept-breakdown__eyebrow">HU14 · DESGLOSE DEL CONCEPTO CRÍTICO</p>
+              <h3 class="concept-breakdown__title" id="conceptBreakdownTitle">Desglose de errores frecuentes</h3>
               <ul class="concept-breakdown__list" id="conceptBreakdownList"></ul>
-            </div>
+            </aside>
           </article>
 
           <article class="chart-card">
@@ -282,21 +288,36 @@
             </table>
           </div>
         </article>
+        </div>
       </section>
 
       <!-- HU02 -->
       <section class="app-view" data-view="actividades" data-group="actividades" data-title="Actividades">
-        <div class="view-header">
-          <p class="view-eyebrow">NIVELACIÓN EN CLASE · 20–30 MIN</p>
-          <h1 class="view-title">Catálogo de actividades</h1>
-          <p class="view-subtitle">Dinámicas breves recomendadas según los puntos débiles del reporte preclase.</p>
+        <div class="view-header view-header--row">
+          <div>
+            <p class="view-eyebrow" id="actividadesEyebrow">NIVELACIÓN EN CLASE · 20–30 MIN</p>
+            <h1 class="view-title">Catálogo de actividades</h1>
+            <p class="view-subtitle">Dinámicas breves recomendadas según los puntos débiles del reporte preclase de este curso.</p>
+          </div>
+          <div class="view-header__actions">
+            <label class="course-switcher">
+              <span class="form-label">Curso</span>
+              <select class="form-input course-switcher__select" data-course-switcher aria-label="Elegir curso para actividades"></select>
+            </label>
+          </div>
         </div>
 
+        <div class="course-empty" data-course-empty hidden>
+          <h2 class="course-empty__title">Selecciona un curso</h2>
+          <p class="course-empty__text">Las actividades se filtran por el curso activo. Elige uno para continuar.</p>
+        </div>
+
+        <div class="course-bound" data-course-bound>
         <div class="recommend-banner">
           <div>
-            <p class="recommend-banner__eyebrow">RECOMENDADO PARA TU GRUPO</p>
-            <h2 class="recommend-banner__title">Prioriza polimorfismo y sobreescritura</h2>
-            <p class="recommend-banner__text">NexIA seleccionó 3 dinámicas alineadas a los errores detectados esta semana.</p>
+            <p class="recommend-banner__eyebrow">RECOMENDADO PARA ESTE CURSO</p>
+            <h2 class="recommend-banner__title" id="recommendTitle">Prioriza los conceptos críticos</h2>
+            <p class="recommend-banner__text" id="recommendText">NexIA seleccionó dinámicas alineadas a los errores detectados.</p>
           </div>
           <button type="button" class="app-btn app-btn--white" data-nav-target="panel-preclase">Ver reporte</button>
         </div>
@@ -312,56 +333,164 @@
           </label>
           <label>
             <span class="form-label">Concepto a reforzar</span>
-            <select id="activityConcept" class="form-input">
-              <option value="todos">Todos</option>
-              <option value="polimorfismo">Polimorfismo</option>
-              <option value="sobreescritura">Sobreescritura</option>
-              <option value="herencia">Herencia</option>
-              <option value="abstractas">Clases abstractas</option>
-            </select>
+            <select id="activityConcept" class="form-input"></select>
           </label>
         </div>
 
         <div class="activity-grid" id="activityGrid"></div>
+        </div>
       </section>
 
       <!-- HU07 -->
       <section class="app-view" data-view="tendencia" data-group="tendencia" data-title="Tendencia">
-        <div class="view-header">
-          <p class="view-eyebrow">COMPROMISO DEL SALÓN</p>
-          <h1 class="view-title">Tendencia histórica</h1>
-          <p class="view-subtitle">Participación del grupo a lo largo de las semanas del ciclo.</p>
+        <div class="view-header view-header--row">
+          <div>
+            <p class="view-eyebrow" id="tendenciaEyebrow">COMPROMISO DEL SALÓN</p>
+            <h1 class="view-title">Tendencia histórica</h1>
+            <p class="view-subtitle">Participación y comprensión del curso a lo largo del ciclo.</p>
+          </div>
+          <div class="view-header__actions">
+            <label class="course-switcher">
+              <span class="form-label">Curso</span>
+              <select class="form-input course-switcher__select" data-course-switcher aria-label="Elegir curso para tendencia"></select>
+            </label>
+            <div class="segmented" role="group" aria-label="Unidad de tiempo">
+              <button type="button" class="segmented__btn is-active" data-trend-range="all">Ciclo</button>
+              <button type="button" class="segmented__btn" data-trend-range="4">Últimas 4</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="course-empty" data-course-empty hidden>
+          <h2 class="course-empty__title">Selecciona un curso</h2>
+          <p class="course-empty__text">Elige un curso para ver su tendencia histórica.</p>
+        </div>
+
+        <div class="course-bound" data-course-bound>
+        <div class="doc-kpi-grid trend-kpi-grid">
+          <article class="stat-card">
+            <p class="stat-card__label">Participación actual</p>
+            <p class="stat-card__value" id="trendKpiPart">—</p>
+            <p class="stat-card__foot" id="trendKpiPartDelta">vs semana anterior</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-card__label">Comprensión actual</p>
+            <p class="stat-card__value" id="trendKpiComp">—</p>
+            <p class="stat-card__foot" id="trendKpiCompDelta">vs semana anterior</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-card__label">Promedio del ciclo</p>
+            <p class="stat-card__value" id="trendKpiAvg">—</p>
+            <p class="stat-card__foot">Participación media</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-card__label">Mejor semana</p>
+            <p class="stat-card__value" id="trendKpiBest">—</p>
+            <p class="stat-card__foot" id="trendKpiBestTopic">—</p>
+          </article>
         </div>
 
         <article class="chart-card chart-card--trend">
-          <h2 class="chart-card__title">Participación semanal</h2>
-          <p class="chart-card__sub">Eje X: semanas · Eje Y: % de participación</p>
+          <div class="chart-card__head">
+            <div>
+              <h2 class="chart-card__title">Evolución semanal</h2>
+              <p class="chart-card__sub">Participación y comprensión por semana · pasa el cursor sobre cada punto</p>
+            </div>
+            <div class="trend-metric-toggles" role="group" aria-label="Métricas visibles">
+              <label class="trend-toggle"><input type="checkbox" id="trendShowPart" checked> Participación</label>
+              <label class="trend-toggle"><input type="checkbox" id="trendShowComp" checked> Comprensión</label>
+            </div>
+          </div>
           <div class="trend-chart-wrap">
-            <svg id="trendChart" class="trend-chart" viewBox="0 0 640 280" role="img" aria-labelledby="trendTitle">
-              <title id="trendTitle">Tendencia de participación por semana</title>
+            <svg id="trendChart" class="trend-chart" viewBox="0 0 720 320" role="img" aria-labelledby="trendTitle">
+              <title id="trendTitle">Tendencia de participación y comprensión por semana</title>
             </svg>
             <div class="trend-tooltip" id="trendTooltip" hidden></div>
           </div>
-          <ul class="trend-legend">
-            <li><span class="trend-legend__swatch"></span> Participación del grupo</li>
+          <ul class="trend-legend" id="trendLegend">
+            <li><span class="trend-legend__swatch"></span> Participación</li>
+            <li><span class="trend-legend__swatch trend-legend__swatch--mint"></span> Comprensión</li>
           </ul>
+          <p class="trend-insight" id="trendInsight"></p>
         </article>
+
+        <div class="doc-split-grid">
+          <article class="chart-card">
+            <h2 class="chart-card__title">Evaluación semanal</h2>
+            <p class="chart-card__sub">Comparativo participación vs comprensión por semana</p>
+            <div class="week-eval-list" id="weekEvalList"></div>
+          </article>
+          <article class="chart-card">
+            <h2 class="chart-card__title">Lectura pedagógica</h2>
+            <p class="chart-card__sub">Qué hacer con esta tendencia</p>
+            <ul class="insight-list" id="trendActions"></ul>
+          </article>
+        </div>
+        </div>
       </section>
 
       <!-- HU09 + HU10 + HU12 + HU13 -->
       <section class="app-view" data-view="crear-contenido" data-group="contenido" data-title="Crear contenido">
-        <div class="view-header">
-          <p class="view-eyebrow">ESPACIO COMPARTIDO · ASISTIDO POR IA</p>
-          <h1 class="view-title">Crear módulo preclase</h1>
-          <p class="view-subtitle">Define profundidad, recursos externos y genera evaluación o flashcards.</p>
+        <div class="view-header view-header--row">
+          <div>
+            <p class="view-eyebrow" id="contenidoEyebrow">ESPACIO DEL CURSO · ASISTIDO POR IA</p>
+            <h1 class="view-title">Crear contenido</h1>
+            <p class="view-subtitle">Crea un curso nuevo o un micromódulo dentro de un curso existente.</p>
+          </div>
+          <div class="view-header__actions">
+            <label class="course-switcher" id="createCourseSwitcherWrap">
+              <span class="form-label">Curso</span>
+              <select class="form-input course-switcher__select" data-course-switcher aria-label="Elegir curso para crear contenido"></select>
+            </label>
+          </div>
         </div>
 
+        <div class="create-mode-tabs" role="tablist" aria-label="Modo de creación">
+          <button type="button" class="create-mode-tab is-active" role="tab" aria-selected="true" data-create-mode="existing">Micromódulo en curso existente</button>
+          <button type="button" class="create-mode-tab" role="tab" aria-selected="false" data-create-mode="new-course">Crear curso nuevo</button>
+        </div>
+
+        <div class="create-panel" id="createNewCoursePanel" hidden>
+          <article class="chart-card">
+            <h2 class="chart-card__title">Nuevo curso</h2>
+            <p class="chart-card__sub">Define el espacio y luego crea su primer micromódulo preclase.</p>
+            <div class="create-grid">
+              <div class="form-group">
+                <label class="form-label" for="newCourseName">Nombre del curso</label>
+                <input type="text" id="newCourseName" class="form-input" placeholder="Ej. Estructuras de datos">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="newCourseCategory">Categoría</label>
+                <input type="text" id="newCourseCategory" class="form-input" placeholder="Ej. PROGRAMACIÓN">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="newCourseDesc">Descripción breve</label>
+                <textarea id="newCourseDesc" class="form-textarea" rows="3" placeholder="Qué aprenderán los estudiantes en este espacio"></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="newCourseFirstModule">Primer micromódulo</label>
+                <input type="text" id="newCourseFirstModule" class="form-input" placeholder="Ej. Listas enlazadas">
+              </div>
+            </div>
+            <div class="create-actions">
+              <button type="button" class="app-btn app-btn--primary" id="createCourseBtn">Crear curso y abrir micromódulo</button>
+            </div>
+            <p class="inline-hint" id="createCourseHint" hidden></p>
+          </article>
+        </div>
+
+        <div class="course-empty" data-course-empty hidden id="createExistingEmpty">
+          <h2 class="course-empty__title">Selecciona un curso</h2>
+          <p class="course-empty__text">Elige un curso existente para añadir un micromódulo, o cambia a «Crear curso nuevo».</p>
+        </div>
+
+        <div class="course-bound" data-course-bound id="createExistingPanel">
         <div class="create-grid">
           <article class="chart-card">
-            <h2 class="chart-card__title">Material base</h2>
+            <h2 class="chart-card__title">Micromódulo preclase</h2>
             <div class="form-group">
-              <label class="form-label" for="moduleTitleInput">Título del módulo</label>
-              <input type="text" id="moduleTitleInput" class="form-input" value="Herencia y polimorfismo">
+              <label class="form-label" for="moduleTitleInput">Título del micromódulo</label>
+              <input type="text" id="moduleTitleInput" class="form-input" value="">
             </div>
             <div class="form-group">
               <label class="form-label" for="complexityLevel">Nivel de Complejidad</label>
@@ -373,8 +502,26 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="moduleNotes">Apuntes o texto fuente</label>
-              <textarea id="moduleNotes" class="form-textarea" rows="6">El polimorfismo permite que un mismo mensaje produzca comportamientos distintos según la clase receptora. No confundir con la sobrecarga de métodos.</textarea>
+              <textarea id="moduleNotes" class="form-textarea" rows="6"></textarea>
             </div>
+            <div class="form-group">
+              <label class="form-label" for="moduleDocUpload">Documento base (PDF o DOCX)</label>
+              <div class="doc-upload" id="docUploadZone">
+                <input type="file" id="moduleDocUpload" class="doc-upload__input" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-describedby="docUploadHint">
+                <div class="doc-upload__ui" aria-hidden="true">
+                  <strong>Arrastra o selecciona un archivo</strong>
+                  <span>PDF · DOCX · máx. demo local</span>
+                </div>
+              </div>
+              <p class="inline-hint" id="docUploadHint">PDF o DOCX para generar el micromódulo.</p>
+            </div>
+            <div class="doc-process" id="docProcessPanel" hidden>
+              <div class="doc-process__bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="35" aria-label="Procesando documento">
+                <span class="doc-process__fill" id="docProcessFill"></span>
+              </div>
+              <p class="doc-process__msg" id="docProcessMsg">La IA está resumiendo tu material</p>
+            </div>
+            <div class="doc-preview-cards" id="docPreviewCards" hidden></div>
             <div class="create-actions">
               <button type="button" class="app-btn app-btn--primary" id="rewriteLevelBtn">Adaptar nivel con IA</button>
               <button type="button" class="app-btn app-btn--outline" id="undoRewriteBtn" disabled>Deshacer cambio</button>
@@ -408,13 +555,15 @@
         <article class="chart-card" id="flashcardsDraft" hidden>
           <div class="chart-card__head">
             <div>
-              <h2 class="chart-card__title">Borrador de flashcards</h2>
-              <p class="chart-card__sub">Edita anverso y reverso antes de publicar</p>
+              <h2 class="chart-card__title">Tarjetas didácticas giratorias</h2>
+              <p class="chart-card__sub">Frente: pregunta · clic para voltear y ver la respuesta · edita abajo</p>
             </div>
             <button type="button" class="app-btn app-btn--primary" id="publishFlashcardsBtn">Publicar flashcards</button>
           </div>
+          <div class="flip-card-grid" id="flashFlipGrid"></div>
           <div class="flash-draft-grid" id="flashDraftGrid"></div>
         </article>
+        </div>
       </section>
 
       <!-- HU09 borrador -->
@@ -425,7 +574,13 @@
             <h1 class="view-title">Borrador de evaluación</h1>
             <p class="view-subtitle">Revisa, edita o elimina las preguntas propuestas por la IA.</p>
           </div>
-          <button type="button" class="app-btn app-btn--primary" id="approvePublishBtn">Aprobar y Publicar</button>
+          <div class="view-header__actions">
+            <label class="course-switcher">
+              <span class="form-label">Curso</span>
+              <select class="form-input course-switcher__select" data-course-switcher aria-label="Elegir curso del borrador"></select>
+            </label>
+            <button type="button" class="app-btn app-btn--primary" id="approvePublishBtn">Aprobar y Publicar</button>
+          </div>
         </div>
 
         <div class="draft-list" id="draftQuestionList"></div>
@@ -442,57 +597,242 @@
       <section class="app-view" data-view="analitica" data-group="analitica" data-title="Analítica IA">
         <div class="view-header view-header--row">
           <div>
-            <p class="view-eyebrow">OPINIÓN DEL GRUPO · RESPUESTAS ABIERTAS</p>
+            <p class="view-eyebrow" id="analiticaEyebrow">OPINIÓN DEL GRUPO · RESPUESTAS ABIERTAS</p>
             <h1 class="view-title">Analítica con IA</h1>
-            <p class="view-subtitle">Clústeres, nube de palabras y preguntas de debate para el aula.</p>
+            <p class="view-subtitle">Resumen, discurso, participación y debates accionables del curso activo.</p>
           </div>
-          <button type="button" class="app-btn app-btn--primary" id="generateDebateBtn">Generar preguntas de debate</button>
+          <div class="view-header__actions">
+            <label class="course-switcher">
+              <span class="form-label">Curso</span>
+              <select class="form-input course-switcher__select" data-course-switcher aria-label="Elegir curso para analítica"></select>
+            </label>
+            <button type="button" class="app-btn app-btn--primary" id="generateDebateBtn">Generar debates</button>
+          </div>
+        </div>
+
+        <div class="course-empty" data-course-empty hidden>
+          <h2 class="course-empty__title">Selecciona un curso</h2>
+          <p class="course-empty__text">La analítica se calcula por curso. Elige uno para explorar respuestas abiertas.</p>
+        </div>
+
+        <div class="course-bound" data-course-bound>
+        <div class="doc-kpi-grid analytics-kpi-grid" id="analyticsKpis">
+          <article class="stat-card">
+            <p class="stat-card__label">Respuestas abiertas</p>
+            <p class="stat-card__value" id="anaKpiResponses">—</p>
+            <p class="stat-card__foot">Notas de voz + texto</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-card__label">Tono predominante</p>
+            <p class="stat-card__value" id="anaKpiTone">—</p>
+            <p class="stat-card__foot" id="anaToneBreakdown">—</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-card__label">Conceptos clave</p>
+            <p class="stat-card__value" id="anaKpiConcepts">—</p>
+            <p class="stat-card__foot">En la nube de palabras</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-card__label">Participación discursiva</p>
+            <p class="stat-card__value" id="anaKpiActive">—</p>
+            <p class="stat-card__foot">Estudiantes con aportes</p>
+          </article>
+        </div>
+
+        <div class="analytics-layout analytics-layout--balanced">
+          <article class="chart-card chart-card--cloud">
+            <div class="chart-card__head">
+              <div>
+                <h2 class="chart-card__title">Nube de conceptos</h2>
+                <p class="chart-card__sub">Palabras segmentadas por frecuencia · clic para ejemplos anónimos</p>
+              </div>
+              <div class="segmented" role="group" aria-label="Tamaño de la nube">
+                <button type="button" class="segmented__btn" data-cloud-size="5">Top 5</button>
+                <button type="button" class="segmented__btn is-active" data-cloud-size="10">Top 10</button>
+                <button type="button" class="segmented__btn" data-cloud-size="all">Todas</button>
+              </div>
+            </div>
+            <div class="word-cloud-legend">
+              <span class="word-cloud-legend__item"><i class="word-tier word-tier--xl"></i> Muy frecuente</span>
+              <span class="word-cloud-legend__item"><i class="word-tier word-tier--md"></i> Media</span>
+              <span class="word-cloud-legend__item"><i class="word-tier word-tier--sm"></i> Baja</span>
+            </div>
+            <div class="word-cloud word-cloud--segmented" id="wordCloud" role="list"></div>
+            <div class="cluster-examples" id="clusterExamples" hidden>
+              <h3 class="cluster-examples__title" id="clusterExamplesTitle">Ejemplos anónimos</h3>
+              <ul id="clusterExamplesList"></ul>
+            </div>
+          </article>
+
+          <aside class="analytics-side">
+            <article class="chart-card">
+              <h2 class="chart-card__title">Clústeres de discurso</h2>
+              <p class="chart-card__sub">Temas detectados por IA</p>
+              <div class="cluster-list" id="clusterList"></div>
+            </article>
+            <article class="chart-card">
+              <h2 class="chart-card__title">Alertas de aula</h2>
+              <ul class="insight-list" id="analyticsAlerts"></ul>
+            </article>
+          </aside>
         </div>
 
         <article class="chart-card">
-          <h2 class="chart-card__title">Análisis de respuestas abiertas</h2>
-          <p class="chart-card__sub">Conceptos más mencionados en notas de voz y texto libre</p>
-          <div class="word-cloud" id="wordCloud" role="list"></div>
-          <div class="cluster-examples" id="clusterExamples" hidden>
-            <h3 class="cluster-examples__title" id="clusterExamplesTitle">Ejemplos anónimos</h3>
-            <ul id="clusterExamplesList"></ul>
+          <div class="chart-card__head">
+            <div>
+              <h2 class="chart-card__title">Participación en el discurso</h2>
+              <p class="chart-card__sub">Quién aporta y con qué intensidad</p>
+            </div>
+          </div>
+          <div class="student-table-wrap">
+            <table class="student-table" id="discourseTable">
+              <thead>
+                <tr>
+                  <th>Estudiante</th>
+                  <th>Aportes</th>
+                  <th>Último tema</th>
+                  <th>Intensidad</th>
+                </tr>
+              </thead>
+              <tbody id="discourseTableBody"></tbody>
+            </table>
           </div>
         </article>
 
-        <div class="debate-grid" id="debateGrid" hidden></div>
+        <div class="section-block">
+          <div class="section-block__head">
+            <div>
+              <h2 class="section-block__title">Preguntas de debate</h2>
+              <p class="section-block__sub">Diseñadas para proyectar y activar al grupo</p>
+            </div>
+          </div>
+          <div class="debate-grid" id="debateGrid"></div>
+        </div>
+        </div>
       </section>
 
       <!-- HU08 + HU15 -->
       <section class="app-view" data-view="configuracion" data-group="config" data-title="Configuración">
-        <div class="view-header">
-          <p class="view-eyebrow">ESPACIO Y TUTOR</p>
-          <h1 class="view-title">Configuración del curso</h1>
-          <p class="view-subtitle">Umbrales cognitivos y estilo del tutor virtual.</p>
+        <div class="view-header view-header--row">
+          <div>
+            <p class="view-eyebrow" id="configEyebrow">ESPACIO Y TUTOR</p>
+            <h1 class="view-title">Configuración del curso</h1>
+            <p class="view-subtitle">Identidad del espacio, umbrales cognitivos, tutor y notificaciones.</p>
+          </div>
+          <div class="view-header__actions">
+            <label class="course-switcher">
+              <span class="form-label">Curso</span>
+              <select class="form-input course-switcher__select" data-course-switcher aria-label="Elegir curso a configurar"></select>
+            </label>
+          </div>
         </div>
 
-        <div class="create-grid">
+        <div class="course-empty" data-course-empty hidden>
+          <h2 class="course-empty__title">Selecciona un curso</h2>
+          <p class="course-empty__text">La configuración es independiente por curso.</p>
+        </div>
+
+        <div class="course-bound" data-course-bound>
+        <div class="config-layout">
           <article class="chart-card">
-            <h2 class="chart-card__title">Puntaje mínimo por área cognitiva</h2>
-            <p class="chart-card__sub">Si el estudiante no alcanza el mínimo, se resaltan secciones de la lectura base (sin material nuevo).</p>
-            <div class="threshold-list">
-              <label class="threshold-row">
-                <span>Comprensión</span>
-                <input type="number" class="form-input threshold-input" data-area="comprension" min="0" max="100" value="60">
-                <span>%</span>
-              </label>
-              <label class="threshold-row">
-                <span>Aplicación</span>
-                <input type="number" class="form-input threshold-input" data-area="aplicacion" min="0" max="100" value="60">
-                <span>%</span>
-              </label>
-              <label class="threshold-row">
-                <span>Análisis</span>
-                <input type="number" class="form-input threshold-input" data-area="analisis" min="0" max="100" value="55">
-                <span>%</span>
-              </label>
+            <h2 class="chart-card__title">Identidad del curso</h2>
+            <p class="chart-card__sub">Datos visibles para estudiantes al unirse</p>
+            <div class="form-group">
+              <label class="form-label" for="configCourseName">Nombre</label>
+              <input type="text" id="configCourseName" class="form-input">
             </div>
-            <button type="button" class="app-btn app-btn--primary" id="saveThresholdsBtn">Guardar umbrales</button>
-            <p class="inline-hint" id="thresholdSaved" hidden>Umbrales guardados. Estudiantes sobre el corte no reciben material adicional.</p>
+            <div class="form-group">
+              <label class="form-label" for="configCourseCode">Código de acceso</label>
+              <input type="text" id="configCourseCode" class="form-input" readonly>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="configCourseDesc">Descripción breve</label>
+              <textarea id="configCourseDesc" class="form-textarea" rows="3"></textarea>
+            </div>
+            <button type="button" class="app-btn app-btn--outline" id="saveCourseIdentityBtn">Guardar identidad</button>
+          </article>
+
+          <article class="chart-card chart-card--thresholds">
+            <div class="chart-card__head">
+              <div>
+                <h2 class="chart-card__title">Puntaje mínimo por área cognitiva</h2>
+              </div>
+            </div>
+            <div class="threshold-cards" id="thresholdList">
+              <div class="threshold-card" data-threshold-card="comprension">
+                <div class="threshold-card__top">
+                  <div>
+                    <h3 class="threshold-card__title">Comprensión</h3>
+                  </div>
+                  <div class="threshold-card__value">
+                    <input type="number" class="form-input threshold-input" data-area="comprension" min="0" max="100" value="60" aria-label="Mínimo comprensión">
+                    <span>%</span>
+                  </div>
+                </div>
+                <input type="range" class="threshold-range" data-area="comprension" min="0" max="100" value="60" aria-label="Deslizador comprensión">
+              </div>
+              <div class="threshold-card" data-threshold-card="aplicacion">
+                <div class="threshold-card__top">
+                  <div>
+                    <h3 class="threshold-card__title">Aplicación</h3>
+                  </div>
+                  <div class="threshold-card__value">
+                    <input type="number" class="form-input threshold-input" data-area="aplicacion" min="0" max="100" value="60" aria-label="Mínimo aplicación">
+                    <span>%</span>
+                  </div>
+                </div>
+                <input type="range" class="threshold-range" data-area="aplicacion" min="0" max="100" value="60" aria-label="Deslizador aplicación">
+              </div>
+              <div class="threshold-card" data-threshold-card="analisis">
+                <div class="threshold-card__top">
+                  <div>
+                    <h3 class="threshold-card__title">Análisis</h3>
+                  </div>
+                  <div class="threshold-card__value">
+                    <input type="number" class="form-input threshold-input" data-area="analisis" min="0" max="100" value="55" aria-label="Mínimo análisis">
+                    <span>%</span>
+                  </div>
+                </div>
+                <input type="range" class="threshold-range" data-area="analisis" min="0" max="100" value="55" aria-label="Deslizador análisis">
+              </div>
+            </div>
+            <div class="create-actions">
+              <button type="button" class="app-btn app-btn--primary" id="saveThresholdsBtn">Guardar umbrales</button>
+              <button type="button" class="app-btn app-btn--outline" id="resetThresholdsBtn">Restablecer 60 / 60 / 55</button>
+            </div>
+            <p class="inline-hint" id="thresholdSaved" hidden>Umbrales guardados.</p>
+          </article>
+
+          <article class="chart-card" id="sessionLockCard">
+            <h2 class="chart-card__title">Cierre y bloqueo preclase</h2>
+            <p class="chart-card__sub">Bloquea el envío al iniciar la clase. Puedes dar tiempo adicional.</p>
+            <div class="create-grid">
+              <div class="form-group">
+                <label class="form-label" for="classStartTime">Horario oficial de clase</label>
+                <input type="time" id="classStartTime" class="form-input" value="08:00">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="extraMinutesSelect">Tiempo adicional</label>
+                <select id="extraMinutesSelect" class="form-input" aria-label="Otorgar tiempo adicional">
+                  <option value="0">Sin extensión</option>
+                  <option value="5">+5 minutos</option>
+                  <option value="10" selected>+10 minutos</option>
+                  <option value="15">+15 minutos</option>
+                  <option value="20">+20 minutos</option>
+                </select>
+              </div>
+            </div>
+            <div class="session-lock-status" id="sessionLockStatus" role="status">
+              <span class="status-chip status-chip--mint" id="sessionLockChip">Abierto</span>
+              <p class="inline-hint" id="sessionLockHint">El cuestionario permanece abierto hasta la hora de clase (+ extensión).</p>
+            </div>
+            <div class="create-actions">
+              <button type="button" class="app-btn app-btn--primary" id="saveSessionLockBtn">Guardar horario</button>
+              <button type="button" class="app-btn app-btn--outline" id="grantExtraTimeBtn">Otorgar tiempo adicional</button>
+              <button type="button" class="app-btn app-btn--outline" id="forceLockBtn">Bloquear ahora</button>
+              <button type="button" class="app-btn app-btn--outline" id="forceUnlockBtn">Reabrir evaluación</button>
+            </div>
+            <p class="inline-hint" id="sessionLockSaved" hidden>Horario y bloqueo sincronizados con el espacio del estudiante.</p>
           </article>
 
           <article class="chart-card">
@@ -514,35 +854,120 @@
             </div>
             <p class="inline-hint" id="tutorStyleHint">Estilo activo: Método Socrático</p>
           </article>
+
+          <article class="chart-card">
+            <h2 class="chart-card__title">Notificaciones del curso</h2>
+            <p class="chart-card__sub">Controla qué avisos recibes de este espacio</p>
+            <label class="toggle-row">
+              <span>Recordatorios de rezagados</span>
+              <input type="checkbox" id="notifyLagging" checked>
+            </label>
+            <label class="toggle-row">
+              <span>Alertas de temas críticos</span>
+              <input type="checkbox" id="notifyCritical" checked>
+            </label>
+            <label class="toggle-row">
+              <span>Resumen semanal por correo</span>
+              <input type="checkbox" id="notifyWeekly">
+            </label>
+            <button type="button" class="app-btn app-btn--outline" id="saveNotifyBtn">Guardar notificaciones</button>
+          </article>
+        </div>
         </div>
       </section>
 
       <section class="app-view" data-view="perfil-docente" data-group="perfil" data-title="Perfil">
-        <div class="view-header">
-          <h1 class="view-title">Perfil docente</h1>
-          <p class="view-subtitle">Cuenta vinculada al panel de diagnóstico preclase.</p>
-        </div>
-        <article class="profile-hero-card">
-          <img src="assets/img/avatar-usuario.png" alt="" class="profile-hero-card__avatar">
+        <div class="view-header view-header--row">
           <div>
-            <h2 class="profile-hero-card__name">Docente NexIA</h2>
-            <p class="profile-hero-card__role">Cuenta de docente · docente@gmail.com</p>
+            <p class="view-eyebrow">CUENTA DOCENTE</p>
+            <h1 class="view-title">Perfil docente</h1>
+            <p class="view-subtitle">Identidad, preferencias y resumen de tu actividad en NexIA.</p>
+          </div>
+          <a href="login.html" class="app-btn app-btn--outline" id="logoutDocente">Cerrar sesión</a>
+        </div>
+
+        <article class="profile-hero-card profile-hero-card--rich">
+          <img src="assets/img/avatar-usuario.png" alt="" class="profile-hero-card__avatar">
+          <div class="profile-hero-card__body">
+            <h2 class="profile-hero-card__name" id="profileName">Docente NexIA</h2>
+            <p class="profile-hero-card__role" id="profileRole">Cuenta de docente · docente@gmail.com</p>
+            <div class="profile-tags">
+              <span class="status-chip status-chip--purple">Docente verificado</span>
+              <span class="status-chip status-chip--mint">2 cursos activos</span>
+            </div>
           </div>
         </article>
-        <div class="profile-actions">
-          <a href="login.html" class="app-btn app-btn--outline" id="logoutDocente">Cerrar sesión</a>
+
+        <div class="doc-kpi-grid profile-kpi-grid">
+          <article class="stat-card">
+            <p class="stat-card__label">Cursos</p>
+            <p class="stat-card__value" id="profileCoursesCount">2</p>
+            <p class="stat-card__foot">Espacios creados</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-card__label">Estudiantes</p>
+            <p class="stat-card__value" id="profileStudentsCount">42</p>
+            <p class="stat-card__foot">En todos tus cursos</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-card__label">Reportes exportados</p>
+            <p class="stat-card__value">12</p>
+            <p class="stat-card__foot">Este ciclo</p>
+          </article>
+          <article class="stat-card">
+            <p class="stat-card__label">Último acceso</p>
+            <p class="stat-card__value" style="font-size:1.1rem">Hoy</p>
+            <p class="stat-card__foot">Panel docente</p>
+          </article>
+        </div>
+
+        <div class="config-layout">
+          <article class="chart-card">
+            <h2 class="chart-card__title">Datos personales</h2>
+            <div class="form-group">
+              <label class="form-label" for="profileDisplayName">Nombre visible</label>
+              <input type="text" id="profileDisplayName" class="form-input" value="Docente NexIA">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profileEmail">Correo</label>
+              <input type="email" id="profileEmail" class="form-input" value="docente@gmail.com" readonly>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profileInstitution">Institución</label>
+              <input type="text" id="profileInstitution" class="form-input" value="Universidad Demo NexIA">
+            </div>
+            <button type="button" class="app-btn app-btn--primary" id="saveProfileBtn">Guardar perfil</button>
+          </article>
+
+          <article class="chart-card">
+            <h2 class="chart-card__title">Preferencias</h2>
+            <label class="toggle-row">
+              <span>Actualización en vivo en preclase</span>
+              <input type="checkbox" id="prefLive" checked>
+            </label>
+            <label class="toggle-row">
+              <span>Recordar último curso al entrar</span>
+              <input type="checkbox" id="prefRememberCourse" checked>
+            </label>
+            <label class="toggle-row">
+              <span>Mostrar tip del día en el menú</span>
+              <input type="checkbox" id="prefTips" checked>
+            </label>
+            <button type="button" class="app-btn app-btn--outline" id="savePrefsBtn">Guardar preferencias</button>
+          </article>
+
+          <article class="chart-card">
+            <h2 class="chart-card__title">Seguridad</h2>
+            <p class="chart-card__sub">Sesión y acceso a la cuenta</p>
+            <p class="inline-hint">La autenticación demo usa docente@gmail.com. En producción aquí irían cambio de contraseña y 2FA.</p>
+            <div class="profile-actions">
+              <button type="button" class="app-btn app-btn--outline" id="fakePasswordBtn">Cambiar contraseña (demo)</button>
+            </div>
+          </article>
         </div>
       </section>
     </main>
   </div>
-
-  <nav class="bottom-nav" aria-label="Navegación inferior docente">
-    <button type="button" class="bottom-nav__btn is-active" data-nav-group="preclase" data-nav-target="panel-preclase"><span>Preclase</span></button>
-    <button type="button" class="bottom-nav__btn" data-nav-group="actividades" data-nav-target="actividades"><span>Actividades</span></button>
-    <button type="button" class="bottom-nav__btn" data-nav-group="contenido" data-nav-target="crear-contenido"><span>Crear</span></button>
-    <button type="button" class="bottom-nav__btn" data-nav-group="analitica" data-nav-target="analitica"><span>Analítica</span></button>
-    <button type="button" class="bottom-nav__btn" data-nav-group="perfil" data-nav-target="perfil-docente"><span>Perfil</span></button>
-  </nav>
 
   <!-- Modal detalle estudiante HU03 -->
   <div class="doc-modal" id="studentModal" hidden>
