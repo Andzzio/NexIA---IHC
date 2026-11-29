@@ -183,6 +183,47 @@
           </article>
         </div>
 
+        <!-- HU-013: Cierre automático y bloqueo del material preclase -->
+        <article class="lock-card lock-card--open" id="preclaseLockCard" aria-labelledby="lockCardTitle">
+          <div class="lock-card__head">
+            <div>
+              <p class="lock-card__eyebrow">HU-013 · CIERRE AUTOMÁTICO PRECLASE</p>
+              <h2 class="lock-card__title" id="lockCardTitle">Control de acceso al cuestionario</h2>
+            </div>
+            <span class="lock-status-pill lock-status-pill--open" id="lockStatusBadge" role="status" aria-live="polite">Abierto</span>
+          </div>
+
+          <div class="lock-meta-grid">
+            <div class="lock-meta-item">
+              <p class="lock-meta-item__label">Horario oficial sincronizado</p>
+              <p class="lock-meta-item__value" id="lockScheduleDisplay">POO · Sección A — 08:00</p>
+              <p class="lock-meta-item__sub" id="lockSyncDisplay">Sincronizado con horario oficial</p>
+            </div>
+            <div class="lock-meta-item">
+              <p class="lock-meta-item__label">Reloj y cierre programado</p>
+              <p class="lock-meta-item__value" id="lockTimerDisplay">--:--:--</p>
+              <p class="lock-meta-item__sub" id="lockDeadlineDisplay">Cierre automático al iniciar la clase</p>
+            </div>
+            <div class="lock-meta-item">
+              <p class="lock-meta-item__label">Botón «Enviar evaluación» (alumnos)</p>
+              <p class="lock-meta-item__value" id="lockStudentBtnDisplay">Habilitado</p>
+              <p class="lock-meta-item__sub" id="lockExtraSummary">Sin tiempo adicional otorgado</p>
+            </div>
+          </div>
+
+          <div class="lock-actions">
+            <div class="lock-extra-group" role="group" aria-label="Otorgar tiempo adicional">
+              <button type="button" class="app-btn app-btn--sm app-btn--primary" id="grantExtra10Btn" data-grant-extra="10">Tiempo adicional (+10 min)</button>
+              <button type="button" class="app-btn app-btn--sm app-btn--outline" data-grant-extra="5">+5 min</button>
+              <button type="button" class="app-btn app-btn--sm app-btn--outline" data-grant-extra="15">+15 min</button>
+            </div>
+            <div class="lock-secondary-group">
+              <button type="button" class="app-btn app-btn--sm app-btn--muted" id="resetLockBtn">Restablecer horario</button>
+              <button type="button" class="app-btn app-btn--sm app-btn--outline" data-nav-target="configuracion">Configurar horario</button>
+            </div>
+          </div>
+        </article>
+
         <article class="exec-card" id="executiveCard">
           <p class="exec-card__eyebrow">TARJETA EJECUTIVA · PRIORIDAD EN CLASE</p>
           <h2 class="exec-card__title">3 puntos teóricos a aclarar hoy</h2>
@@ -515,6 +556,72 @@
             <p class="inline-hint" id="tutorStyleHint">Estilo activo: Método Socrático</p>
           </article>
         </div>
+
+        <article class="chart-card schedule-config-card" id="scheduleConfigCard">
+          <div class="chart-card__head">
+            <div>
+              <p class="view-eyebrow">HU-013 · SINCRONIZACIÓN Y BLOQUEO</p>
+              <h2 class="chart-card__title">Horario oficial y cierre automático</h2>
+              <p class="chart-card__sub">Al alcanzar la hora de inicio de la clase presencial, el botón «Enviar evaluación» se deshabilita automáticamente para los alumnos.</p>
+            </div>
+            <span class="lock-status-pill lock-status-pill--open" id="configLockBadge">Abierto</span>
+          </div>
+
+          <div class="schedule-form-grid">
+            <div class="form-group">
+              <label class="form-label" for="officialScheduleSelect">Horario oficial registrado del curso</label>
+              <select id="officialScheduleSelect" class="form-input">
+                <option value="poo-lun-08">POO · Sección A — Lunes 08:00 (Aula B-204)</option>
+                <option value="poo-mie-10">POO · Sección A — Miércoles 10:00 (Lab. 3)</option>
+                <option value="poo-vie-14">POO · Sección B — Viernes 14:00 (Aula A-102)</option>
+                <option value="custom">Horario personalizado / reprogramado</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="officialDateInput">Fecha de la sesión</label>
+              <input type="date" id="officialDateInput" class="form-input">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="officialTimeInput">Hora de inicio oficial</label>
+              <input type="time" id="officialTimeInput" class="form-input" value="08:00">
+            </div>
+          </div>
+
+          <div class="setting-toggle-row schedule-toggle-row">
+            <div>
+              <p class="schedule-toggle-title">Bloqueo automático al iniciar la clase</p>
+              <p class="chart-card__sub">Deshabilita el envío de la evaluación preclase cuando el reloj alcanza la hora de inicio.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="autoLockToggle" checked aria-label="Activar bloqueo automático al iniciar la clase">
+              <span class="switch__slider"></span>
+            </label>
+          </div>
+
+          <div class="create-actions">
+            <button type="button" class="app-btn app-btn--primary" id="syncOfficialScheduleBtn">Sincronizar horario oficial</button>
+            <button type="button" class="app-btn app-btn--muted" id="configResetLockBtn">Restablecer al horario oficial</button>
+          </div>
+
+          <hr class="card-divider">
+
+          <div class="schedule-extra-wrap">
+            <div>
+              <h3 class="concept-breakdown__title">Tiempo adicional por fallas técnicas o retrasos</h3>
+              <p class="chart-card__sub">Otorga minutos adicionales al cierre sin modificar el horario oficial registrado.</p>
+            </div>
+            <div class="schedule-extra-row">
+              <label class="sr-only" for="configExtraMinutes">Minutos adicionales</label>
+              <input type="number" id="configExtraMinutes" class="form-input threshold-input" min="1" max="120" value="10">
+              <span class="schedule-unit">min</span>
+              <button type="button" class="app-btn app-btn--outline" id="configGrantExtraBtn">Otorgar tiempo adicional</button>
+            </div>
+          </div>
+
+          <p class="inline-hint" id="configLockStatusHint" role="status" aria-live="polite"></p>
+        </article>
       </section>
 
       <section class="app-view" data-view="perfil-docente" data-group="perfil" data-title="Perfil">

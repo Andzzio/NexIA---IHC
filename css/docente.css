@@ -15,6 +15,7 @@
 .docente-body .view-title,
 .docente-body .chart-card__title,
 .docente-body .exec-card__title,
+.docente-body .lock-card__title,
 .docente-body .activity-card__title,
 .docente-body .debate-card h3 {
   font-family: 'Sora', 'Inter', sans-serif;
@@ -798,8 +799,217 @@
 
 .doc-toast[hidden] { display: none !important; }
 
+/* HU-013: Cierre automático y bloqueo preclase */
+.live-pill--locked {
+  background: #FEF2F2;
+  color: #991B1B;
+}
+
+.live-pill--locked .live-pill__dot {
+  background: var(--doc-error);
+}
+
+.lock-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--doc-mint);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lock-card--open {
+  border-left-color: var(--doc-mint);
+}
+
+.lock-card--extended {
+  border-left-color: var(--doc-warn);
+  background: linear-gradient(135deg, #FFFFFF 70%, #FFFBEB 100%);
+}
+
+.lock-card--locked {
+  border-left-color: var(--doc-error);
+  background: linear-gradient(135deg, #FFFFFF 70%, #FEF2F2 100%);
+}
+
+.lock-card--paused {
+  border-left-color: #9CA3AF;
+}
+
+.lock-card__head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.lock-card__eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-primary-text);
+  margin-bottom: 4px;
+}
+
+.lock-card__title {
+  font-size: 1.1rem;
+}
+
+.lock-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lock-status-pill--open {
+  background: #ECFDF5;
+  color: #065F46;
+  border: 1px solid #A7F3D0;
+}
+
+.lock-status-pill--extended {
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #FDE68A;
+}
+
+.lock-status-pill--locked {
+  background: #FEE2E2;
+  color: #991B1B;
+  border: 1px solid #FECACA;
+}
+
+.lock-status-pill--paused {
+  background: #E5E7EB;
+  color: #374151;
+  border: 1px solid #D1D5DB;
+}
+
+.lock-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.lock-meta-item {
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lock-meta-item__label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.lock-meta-item__value {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--doc-text);
+}
+
+.lock-meta-item__sub {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.lock-actions,
+.lock-extra-group,
+.lock-secondary-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lock-actions {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.schedule-config-card {
+  margin-top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.schedule-form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.schedule-toggle-row {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+}
+
+.schedule-toggle-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--doc-text);
+}
+
+.schedule-extra-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.schedule-extra-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.schedule-extra-row .threshold-input {
+  width: 84px;
+}
+
+.schedule-unit {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
 @media (min-width: 768px) {
   .live-pill { display: inline-flex; }
+
+  .lock-card__head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .lock-meta-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .schedule-form-grid {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+
+  .schedule-extra-wrap {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
 
   .view-header--row {
     flex-direction: row;

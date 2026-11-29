@@ -419,6 +419,7 @@ document.querySelectorAll('[data-export]').forEach((btn) => {
 /* ——— Tiempo real HU01 CA03 ——— */
 let liveExtra = 2;
 setInterval(() => {
+  if (currentLockSnapshot && currentLockSnapshot.isLocked) return;
   liveExtra += 1;
   const kpi = document.getElementById('kpiLive');
   const pill = document.getElementById('liveUpdatePill');
@@ -761,6 +762,510 @@ document.getElementById('logoutDocente')?.addEventListener('click', () => {
   localStorage.removeItem('nexia_user');
 });
 
+/* ——— Cierre automático y bloqueo preclase (HU-013) ——— */
+const LOCK_STORAGE_KEYS = {
+  schedule: 'nexia_preclase_schedule',
+  lock: 'nexia_preclase_lock',
+  evalDisabled: 'nexia_eval_submit_disabled'
+};
+
+const OFFICIAL_SCHEDULES = {
+  'poo-lun-08': {
+    id: 'poo-lun-08',
+    course: 'Programación Orientada a Objetos',
+    section: 'Sección A',
+    dayName: 'Lunes',
+    startTime: '08:00',
+    room: 'Aula B-204',
+    label: 'POO · Sección A — Lunes 08:00 (Aula B-204)'
+  },
+  'poo-mie-10': {
+    id: 'poo-mie-10',
+    course: 'Programación Orientada a Objetos',
+    section: 'Sección A',
+    dayName: 'Miércoles',
+    startTime: '10:00',
+    room: 'Lab. 3',
+    label: 'POO · Sección A — Miércoles 10:00 (Lab. 3)'
+  },
+  'poo-vie-14': {
+    id: 'poo-vie-14',
+    course: 'Programación Orientada a Objetos',
+    section: 'Sección B',
+    dayName: 'Viernes',
+    startTime: '14:00',
+    room: 'Aula A-102',
+    label: 'POO · Sección B — Viernes 14:00 (Aula A-102)'
+  }
+};
+
+function getLocalDateString(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function parseLocalTimestamp(dateStr, timeStr) {
+  const dateParts = String(dateStr || '').split('-').map(Number);
+  const timeParts = String(timeStr || '').split(':').map(Number);
+  if (dateParts.length !== 3 || timeParts.length < 2 || dateParts.some(Number.isNaN) || timeParts.some(Number.isNaN)) {
+    const fallback = new Date();
+    fallback.setHours(8, 0, 0, 0);
+    return fallback.getTime();
+  }
+  const [y, m, d] = dateParts;
+  const [hh, mm] = timeParts;
+  return new Date(y, m - 1, d, hh, mm, 0, 0).getTime();
+}
+
+function formatClockTime(ms) {
+  const d = new Date(ms);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
+
+function formatShortTime(ms) {
+  const d = new Date(ms);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+function formatCountdown(diffMs) {
+  const totalSec = Math.max(0, Math.ceil(diffMs / 1000));
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  const mm = String(mins).padStart(2, '0');
+  const ss = String(secs).padStart(2, '0');
+  return hrs > 0 ? `${hrs}h ${mm}m ${ss}s` : `${mm}m ${ss}s`;
+}
+
+function readStoredJson(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function createDefaultLockState(nowMs = Date.now()) {
+  const preset = OFFICIAL_SCHEDULES['poo-lun-08'];
+  return {
+    schedule: {
+      course: preset.course,
+      scheduleId: preset.id,
+      scheduleLabel: preset.label,
+      classDate: getLocalDateString(new Date(nowMs)),
+      classStartTime: preset.startTime,
+      autoLockEnabled: true,
+      syncedWithOfficialSchedule: true,
+      lastSyncedAt: new Date(nowMs).toISOString()
+    },
+    lock: {
+      extraMinutes: 0,
+      extensionUntilTimestamp: null
+    }
+  };
+}
+
+function loadPreclaseState() {
+  const defaults = createDefaultLockState();
+  const storedSchedule = readStoredJson(LOCK_STORAGE_KEYS.schedule);
+  const storedLock = readStoredJson(LOCK_STORAGE_KEYS.lock);
+
+  const schedule = {
+    ...defaults.schedule,
+    ...(storedSchedule && typeof storedSchedule === 'object' ? storedSchedule : {})
+  };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(schedule.classDate || ''))) {
+    schedule.classDate = defaults.schedule.classDate;
+  }
+  if (!/^\d{2}:\d{2}$/.test(String(schedule.classStartTime || ''))) {
+    schedule.classStartTime = defaults.schedule.classStartTime;
+  }
+  schedule.autoLockEnabled = schedule.autoLockEnabled !== false;
+  schedule.syncedWithOfficialSchedule = schedule.syncedWithOfficialSchedule !== false;
+
+  const lock = {
+    extraMinutes: Number(storedLock?.extraMinutes) > 0 ? Number(storedLock.extraMinutes) : 0,
+    extensionUntilTimestamp: Number(storedLock?.extensionUntilTimestamp) > 0 ? Number(storedLock.extensionUntilTimestamp) : null
+  };
+
+  return { schedule, lock };
+}
+
+let preclaseState = loadPreclaseState();
+let currentLockSnapshot = null;
+let lastKnownLockStatus = null;
+
+function computeLockSnapshot(nowMs = Date.now()) {
+  const { schedule, lock } = preclaseState;
+  const officialStartTimestamp = parseLocalTimestamp(schedule.classDate, schedule.classStartTime);
+  const extensionUntil = lock.extensionUntilTimestamp;
+  const effectiveCloseTimestamp = extensionUntil
+    ? Math.max(officialStartTimestamp, extensionUntil)
+    : officialStartTimestamp;
+
+  let status = 'open';
+  let isLocked = false;
+  let submitEvaluationDisabled = false;
+  let lockReason = `Evaluación disponible hasta las ${schedule.classStartTime}.`;
+
+  if (!schedule.autoLockEnabled) {
+    status = 'paused';
+    lockReason = 'Cierre automático desactivado por el docente.';
+  } else if (nowMs >= effectiveCloseTimestamp) {
+    status = 'locked';
+    isLocked = true;
+    submitEvaluationDisabled = true;
+    lockReason = lock.extraMinutes > 0
+      ? `Finalizó el tiempo adicional (+${lock.extraMinutes} min) a las ${formatShortTime(effectiveCloseTimestamp)}.`
+      : `Se alcanzó la hora de inicio oficial (${schedule.classStartTime}).`;
+  } else if (extensionUntil && extensionUntil > officialStartTimestamp) {
+    status = 'extended';
+    lockReason = `Tiempo adicional activo (+${lock.extraMinutes} min) hasta las ${formatShortTime(effectiveCloseTimestamp)}.`;
+  }
+
+  return {
+    nowMs,
+    officialStartTimestamp,
+    effectiveCloseTimestamp,
+    status,
+    isLocked,
+    submitEvaluationDisabled,
+    lockReason
+  };
+}
+
+function savePreclasePersistence(snapshot) {
+  const { schedule, lock } = preclaseState;
+  const schedulePayload = {
+    course: schedule.course,
+    scheduleId: schedule.scheduleId,
+    scheduleLabel: schedule.scheduleLabel,
+    classDate: schedule.classDate,
+    classStartTime: schedule.classStartTime,
+    officialStartTimestamp: snapshot.officialStartTimestamp,
+    autoLockEnabled: schedule.autoLockEnabled,
+    syncedWithOfficialSchedule: schedule.syncedWithOfficialSchedule,
+    lastSyncedAt: schedule.lastSyncedAt
+  };
+
+  const lockPayload = {
+    status: snapshot.status,
+    isLocked: snapshot.isLocked,
+    submitEvaluationDisabled: snapshot.submitEvaluationDisabled,
+    extraMinutes: lock.extraMinutes,
+    extensionUntilTimestamp: lock.extensionUntilTimestamp,
+    effectiveCloseTimestamp: snapshot.effectiveCloseTimestamp,
+    lockReason: snapshot.lockReason,
+    updatedAt: new Date(snapshot.nowMs).toISOString()
+  };
+
+  try {
+    localStorage.setItem(LOCK_STORAGE_KEYS.schedule, JSON.stringify(schedulePayload));
+    localStorage.setItem(LOCK_STORAGE_KEYS.lock, JSON.stringify(lockPayload));
+    localStorage.setItem(LOCK_STORAGE_KEYS.evalDisabled, String(snapshot.submitEvaluationDisabled));
+  } catch {
+    // Ignorar errores de almacenamiento en entornos restringidos
+  }
+}
+
+function syncScheduleFormInputs() {
+  const selectEl = document.getElementById('officialScheduleSelect');
+  const dateEl = document.getElementById('officialDateInput');
+  const timeEl = document.getElementById('officialTimeInput');
+  const toggleEl = document.getElementById('autoLockToggle');
+
+  if (selectEl) {
+    selectEl.value = OFFICIAL_SCHEDULES[preclaseState.schedule.scheduleId]
+      ? preclaseState.schedule.scheduleId
+      : 'custom';
+  }
+  if (dateEl) dateEl.value = preclaseState.schedule.classDate;
+  if (timeEl) timeEl.value = preclaseState.schedule.classStartTime;
+  if (toggleEl) toggleEl.checked = preclaseState.schedule.autoLockEnabled;
+}
+
+function applyStatusBadge(el, status, extraMinutes) {
+  if (!el) return;
+  el.classList.remove(
+    'lock-status-pill--open',
+    'lock-status-pill--extended',
+    'lock-status-pill--locked',
+    'lock-status-pill--paused'
+  );
+  if (status === 'locked') {
+    el.classList.add('lock-status-pill--locked');
+    el.textContent = 'Bloqueado · Clase iniciada';
+  } else if (status === 'extended') {
+    el.classList.add('lock-status-pill--extended');
+    el.textContent = `Tiempo adicional (+${extraMinutes} min)`;
+  } else if (status === 'paused') {
+    el.classList.add('lock-status-pill--paused');
+    el.textContent = 'Bloqueo pausado';
+  } else {
+    el.classList.add('lock-status-pill--open');
+    el.textContent = 'Abierto · Preclase activa';
+  }
+}
+
+function renderPreclaseLockUI(nowMs = Date.now(), { persistOnTransition = true } = {}) {
+  const snapshot = computeLockSnapshot(nowMs);
+  currentLockSnapshot = snapshot;
+
+  const transitioned = lastKnownLockStatus !== null && lastKnownLockStatus !== snapshot.status;
+  if (transitioned && persistOnTransition) {
+    savePreclasePersistence(snapshot);
+    if (snapshot.status === 'locked') {
+      showToast(
+        preclaseState.lock.extraMinutes > 0
+          ? 'Tiempo adicional finalizado: evaluación bloqueada para alumnos.'
+          : 'Hora de inicio alcanzada: «Enviar evaluación» deshabilitado.'
+      );
+    }
+  }
+  lastKnownLockStatus = snapshot.status;
+
+  const { schedule, lock } = preclaseState;
+  const card = document.getElementById('preclaseLockCard');
+  if (card) {
+    card.classList.remove('lock-card--open', 'lock-card--extended', 'lock-card--locked', 'lock-card--paused');
+    card.classList.add(`lock-card--${snapshot.status}`);
+  }
+
+  applyStatusBadge(document.getElementById('lockStatusBadge'), snapshot.status, lock.extraMinutes);
+  applyStatusBadge(document.getElementById('configLockBadge'), snapshot.status, lock.extraMinutes);
+
+  const scheduleDisplay = document.getElementById('lockScheduleDisplay');
+  if (scheduleDisplay) {
+    scheduleDisplay.textContent = `${schedule.scheduleLabel}`;
+  }
+
+  const syncDisplay = document.getElementById('lockSyncDisplay');
+  if (syncDisplay) {
+    const syncTime = Date.parse(schedule.lastSyncedAt);
+    const syncLabel = Number.isFinite(syncTime) ? formatShortTime(syncTime) : schedule.classStartTime;
+    syncDisplay.textContent = schedule.syncedWithOfficialSchedule
+      ? `Sincronizado (${schedule.classDate}) · ${syncLabel}`
+      : `Ajuste manual (${schedule.classDate})`;
+  }
+
+  const timerDisplay = document.getElementById('lockTimerDisplay');
+  if (timerDisplay) {
+    if (snapshot.status === 'open' || snapshot.status === 'extended') {
+      timerDisplay.textContent = `Cierra en ${formatCountdown(snapshot.effectiveCloseTimestamp - nowMs)}`;
+    } else {
+      timerDisplay.textContent = `Reloj: ${formatClockTime(nowMs)}`;
+    }
+  }
+
+  const deadlineDisplay = document.getElementById('lockDeadlineDisplay');
+  if (deadlineDisplay) {
+    if (snapshot.status === 'locked') {
+      deadlineDisplay.textContent = `Cerrado desde las ${formatShortTime(snapshot.effectiveCloseTimestamp)}`;
+    } else if (snapshot.status === 'extended') {
+      deadlineDisplay.textContent = `Cierre extendido a las ${formatShortTime(snapshot.effectiveCloseTimestamp)}`;
+    } else if (snapshot.status === 'paused') {
+      deadlineDisplay.textContent = 'Sin cierre automático activo';
+    } else {
+      deadlineDisplay.textContent = `Cierre oficial: ${schedule.classStartTime} (reloj ${formatClockTime(nowMs)})`;
+    }
+  }
+
+  const studentBtnDisplay = document.getElementById('lockStudentBtnDisplay');
+  if (studentBtnDisplay) {
+    studentBtnDisplay.textContent = snapshot.submitEvaluationDisabled
+      ? 'Deshabilitado automáticamente'
+      : 'Habilitado';
+  }
+
+  const extraSummary = document.getElementById('lockExtraSummary');
+  if (extraSummary) {
+    extraSummary.textContent = lock.extraMinutes > 0
+      ? `Tiempo adicional otorgado: +${lock.extraMinutes} min`
+      : 'Sin tiempo adicional otorgado';
+  }
+
+  const hasExtra = lock.extraMinutes > 0 || Boolean(lock.extensionUntilTimestamp);
+  const resetBtn = document.getElementById('resetLockBtn');
+  const configResetBtn = document.getElementById('configResetLockBtn');
+  if (resetBtn) resetBtn.disabled = !hasExtra;
+  if (configResetBtn) configResetBtn.disabled = !hasExtra;
+
+  const livePill = document.getElementById('liveUpdatePill');
+  if (livePill) {
+    livePill.classList.toggle('live-pill--locked', snapshot.isLocked);
+    const label = snapshot.isLocked ? 'Evaluación bloqueada' : 'Actualización en vivo';
+    if (livePill.dataset.statusLabel !== label) {
+      livePill.dataset.statusLabel = label;
+      livePill.innerHTML = `<span class="live-pill__dot" aria-hidden="true"></span>${label}`;
+    }
+  }
+
+  const configHint = document.getElementById('configLockStatusHint');
+  if (configHint) {
+    configHint.textContent = `${snapshot.lockReason} Estado guardado en localStorage (${LOCK_STORAGE_KEYS.evalDisabled} = ${snapshot.submitEvaluationDisabled}).`;
+  }
+}
+
+function commitLockUpdate(toastMessage) {
+  const snapshot = computeLockSnapshot(Date.now());
+  savePreclasePersistence(snapshot);
+  lastKnownLockStatus = snapshot.status;
+  renderPreclaseLockUI(snapshot.nowMs, { persistOnTransition: false });
+  if (toastMessage) showToast(toastMessage);
+}
+
+function syncOfficialScheduleFromControls({ forcePresetTime = false } = {}) {
+  const selectEl = document.getElementById('officialScheduleSelect');
+  const dateEl = document.getElementById('officialDateInput');
+  const timeEl = document.getElementById('officialTimeInput');
+
+  const selectedId = selectEl ? selectEl.value : preclaseState.schedule.scheduleId;
+  const preset = OFFICIAL_SCHEDULES[selectedId];
+  const nextDate = (dateEl && dateEl.value) ? dateEl.value : getLocalDateString();
+  const nextTime = (forcePresetTime && preset)
+    ? preset.startTime
+    : ((timeEl && timeEl.value) ? timeEl.value : (preset ? preset.startTime : '08:00'));
+
+  preclaseState.schedule = {
+    ...preclaseState.schedule,
+    scheduleId: preset ? preset.id : 'custom',
+    scheduleLabel: preset ? preset.label : `Sesión programada (${nextDate} · ${nextTime})`,
+    classDate: nextDate,
+    classStartTime: nextTime,
+    autoLockEnabled: true,
+    syncedWithOfficialSchedule: true,
+    lastSyncedAt: new Date().toISOString()
+  };
+  preclaseState.lock = {
+    extraMinutes: 0,
+    extensionUntilTimestamp: null
+  };
+
+  syncScheduleFormInputs();
+  commitLockUpdate(`Horario oficial sincronizado: ${nextDate} · ${nextTime}.`);
+}
+
+function grantExtraTime(minutes) {
+  const extra = Math.min(120, Math.max(1, Math.round(Number(minutes) || 0)));
+  if (!extra) return;
+
+  if (!preclaseState.schedule.autoLockEnabled) {
+    showToast('El cierre automático está pausado; el cuestionario ya está habilitado.');
+    return;
+  }
+
+  const nowMs = Date.now();
+  const officialStart = parseLocalTimestamp(
+    preclaseState.schedule.classDate,
+    preclaseState.schedule.classStartTime
+  );
+  const currentDeadline = Math.max(
+    officialStart,
+    Number(preclaseState.lock.extensionUntilTimestamp) || 0
+  );
+  const anchor = nowMs < currentDeadline ? currentDeadline : nowMs;
+
+  preclaseState.lock.extensionUntilTimestamp = anchor + extra * 60 * 1000;
+  preclaseState.lock.extraMinutes += extra;
+
+  commitLockUpdate(
+    `Tiempo adicional otorgado (+${extra} min). «Enviar evaluación» habilitado hasta las ${formatShortTime(preclaseState.lock.extensionUntilTimestamp)}.`
+  );
+}
+
+function resetToOfficialSchedule() {
+  preclaseState.lock = {
+    extraMinutes: 0,
+    extensionUntilTimestamp: null
+  };
+  commitLockUpdate('Acceso restablecido al horario oficial de la sesión.');
+}
+
+document.getElementById('officialScheduleSelect')?.addEventListener('change', (event) => {
+  const val = event.target.value;
+  if (OFFICIAL_SCHEDULES[val]) {
+    syncOfficialScheduleFromControls({ forcePresetTime: true });
+    return;
+  }
+  preclaseState.schedule.scheduleId = 'custom';
+  preclaseState.schedule.syncedWithOfficialSchedule = false;
+  renderPreclaseLockUI(Date.now(), { persistOnTransition: false });
+});
+
+function handleCustomScheduleChange() {
+  const selectEl = document.getElementById('officialScheduleSelect');
+  const dateEl = document.getElementById('officialDateInput');
+  const timeEl = document.getElementById('officialTimeInput');
+  const nextDate = (dateEl && dateEl.value) ? dateEl.value : getLocalDateString();
+  const nextTime = (timeEl && timeEl.value) ? timeEl.value : '08:00';
+
+  if (selectEl) selectEl.value = 'custom';
+  preclaseState.schedule.scheduleId = 'custom';
+  preclaseState.schedule.scheduleLabel = `Sesión programada (${nextDate} · ${nextTime})`;
+  preclaseState.schedule.classDate = nextDate;
+  preclaseState.schedule.classStartTime = nextTime;
+  preclaseState.schedule.syncedWithOfficialSchedule = true;
+  preclaseState.schedule.lastSyncedAt = new Date().toISOString();
+  preclaseState.lock = {
+    extraMinutes: 0,
+    extensionUntilTimestamp: null
+  };
+  commitLockUpdate(`Horario de sesión actualizado a ${nextDate} · ${nextTime}.`);
+}
+
+document.getElementById('officialDateInput')?.addEventListener('change', handleCustomScheduleChange);
+document.getElementById('officialTimeInput')?.addEventListener('change', handleCustomScheduleChange);
+
+document.getElementById('syncOfficialScheduleBtn')?.addEventListener('click', () => {
+  const selectEl = document.getElementById('officialScheduleSelect');
+  const isPreset = Boolean(selectEl && OFFICIAL_SCHEDULES[selectEl.value]);
+  syncOfficialScheduleFromControls({ forcePresetTime: isPreset });
+});
+
+document.getElementById('autoLockToggle')?.addEventListener('change', (event) => {
+  preclaseState.schedule.autoLockEnabled = Boolean(event.target.checked);
+  commitLockUpdate(
+    preclaseState.schedule.autoLockEnabled
+      ? 'Bloqueo automático al iniciar clase activado.'
+      : 'Bloqueo automático pausado.'
+  );
+});
+
+document.querySelectorAll('[data-grant-extra]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    grantExtraTime(Number(btn.dataset.grantExtra));
+  });
+});
+
+document.getElementById('configGrantExtraBtn')?.addEventListener('click', () => {
+  const input = document.getElementById('configExtraMinutes');
+  const minutes = Number(input?.value);
+  if (!Number.isFinite(minutes) || minutes < 1) {
+    showToast('Ingresa un número válido de minutos (mínimo 1).');
+    return;
+  }
+  grantExtraTime(minutes);
+});
+
+document.getElementById('resetLockBtn')?.addEventListener('click', resetToOfficialSchedule);
+document.getElementById('configResetLockBtn')?.addEventListener('click', resetToOfficialSchedule);
+
+window.addEventListener('storage', (event) => {
+  if (event.key === LOCK_STORAGE_KEYS.schedule || event.key === LOCK_STORAGE_KEYS.lock) {
+    preclaseState = loadPreclaseState();
+    syncScheduleFormInputs();
+    renderPreclaseLockUI(Date.now(), { persistOnTransition: false });
+  }
+});
+
 /* Init */
 renderStudents();
 renderModule('todos');
@@ -768,3 +1273,7 @@ renderActivities();
 renderTrendChart();
 renderWordCloud();
 renderDraftQuestions();
+syncScheduleFormInputs();
+savePreclasePersistence(computeLockSnapshot(Date.now()));
+renderPreclaseLockUI(Date.now(), { persistOnTransition: false });
+setInterval(() => renderPreclaseLockUI(Date.now()), 1000);
