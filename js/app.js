@@ -2,11 +2,38 @@ const views = document.querySelectorAll('.app-view');
 const sidebarButtons = document.querySelectorAll('.sidebar-nav__btn');
 const bottomNavButtons = document.querySelectorAll('.bottom-nav__btn');
 const breadcrumbCurrent = document.getElementById('breadcrumbCurrent');
+const appBackBtn = document.getElementById('appBackBtn');
+const uploadCancelBtn = document.getElementById('uploadCancelBtn');
 const appSidebar = document.getElementById('appSidebar');
 const appSidebarToggle = document.getElementById('appSidebarToggle');
 const desktopSidebarToggle = document.getElementById('desktopSidebarToggle');
 
-function navigateToView(targetViewId) {
+const ROOT_VIEWS = new Set([
+  'inicio-dashboard',
+  'mis-temas',
+  'repaso-home',
+  'mis-guardados',
+  'mi-progreso',
+  'espacios-crear',
+  'perfil'
+]);
+
+const viewHistory = window.NexiaStudentLogic
+  ? window.NexiaStudentLogic.createViewHistory('inicio-dashboard')
+  : null;
+let lastActiveGroup = 'inicio';
+
+if (window.history && window.history.replaceState) {
+  window.history.replaceState({ viewId: 'inicio-dashboard' }, '', '#inicio-dashboard');
+}
+
+function updateBackButtonVisibility(currentViewId) {
+  if (!appBackBtn) return;
+  const isSubView = !ROOT_VIEWS.has(currentViewId);
+  appBackBtn.hidden = !(isSubView && viewHistory && viewHistory.canGoBack());
+}
+
+function navigateToView(targetViewId, options = {}) {
   let activeView = null;
 
   views.forEach((view) => {
@@ -20,13 +47,22 @@ function navigateToView(targetViewId) {
 
   if (!activeView) return;
 
+  if (!options.fromHistory && viewHistory) {
+    viewHistory.push(targetViewId);
+    if (window.history && window.history.pushState) {
+      window.history.pushState({ viewId: targetViewId }, '', `#${targetViewId}`);
+    }
+  }
+
   if (targetViewId === 'autoevaluacion' && typeof quizStartTime !== 'undefined') {
     quizStartTime = Date.now();
     quizClickTimestamps = [];
   }
 
-  const activeGroup = activeView.dataset.group || 'inicio';
-  const activeTitle = activeView.dataset.title || 'Inicio';
+  const preserveGroup = targetViewId === 'explorar-tema' && lastActiveGroup === 'temas';
+  const activeGroup = preserveGroup ? 'temas' : (activeView.dataset.group || 'inicio');
+  const activeTitle = preserveGroup ? 'Mis temas' : (activeView.dataset.title || 'Inicio');
+  lastActiveGroup = activeGroup;
 
   if (breadcrumbCurrent) {
     breadcrumbCurrent.textContent = activeTitle;
@@ -56,8 +92,33 @@ function navigateToView(targetViewId) {
     appSidebar.classList.remove('is-open');
   }
 
+  updateBackButtonVisibility(targetViewId);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+function goBackView() {
+  if (viewHistory && viewHistory.canGoBack()) {
+    const prev = viewHistory.back();
+    if (prev) {
+      navigateToView(prev, { fromHistory: true });
+      return;
+    }
+  }
+  navigateToView('inicio-dashboard');
+}
+
+if (appBackBtn) {
+  appBackBtn.addEventListener('click', goBackView);
+}
+if (uploadCancelBtn) {
+  uploadCancelBtn.addEventListener('click', goBackView);
+}
+
+window.addEventListener('popstate', (event) => {
+  const target = event.state?.viewId || (window.location.hash ? window.location.hash.slice(1) : 'inicio-dashboard');
+  if (viewHistory) viewHistory.back();
+  navigateToView(target || 'inicio-dashboard', { fromHistory: true });
+});
 
 document.addEventListener('click', (event) => {
   const trigger = event.target.closest('[data-nav-target]');
@@ -2101,36 +2162,77 @@ const analysisRecText = document.getElementById('analysisRecText');
 const analysisRecNext = document.getElementById('analysisRecNext');
 const analysisHardTableBody = document.getElementById('analysisHardTableBody');
 
+const spaceExerciseCounter = document.getElementById('spaceExerciseCounter');
+const spaceExercisePercent = document.getElementById('spaceExercisePercent');
+const spaceExerciseProgressFill = document.getElementById('spaceExerciseProgressFill');
+const spaceExercisePrevBtn = document.getElementById('spaceExercisePrevBtn');
+const spaceExerciseNextBtn = document.getElementById('spaceExerciseNextBtn');
+let currentSpaceQuestionIndex = 0;
+
+function renderSpaceExerciseQuestion(space, delta) {
+  if (!studentLogic || !space) return;
+  const step = studentLogic.getSpaceExerciseStep(space, currentSpaceQuestionIndex, delta);
+  if (step.finished) {
+    currentSpaceQuestionIndex = 0;
+    navigateToView('espacios-completado');
+    return;
+  }
+  currentSpaceQuestionIndex = step.index;
+  const q = step.question;
+  if (!q) return;
+
+  if (spaceExerciseCounter) spaceExerciseCounter.textContent = `Pregunta ${step.index + 1} de ${step.total}`;
+  if (spaceExercisePercent) spaceExercisePercent.textContent = `${step.percent} % completado`;
+  if (spaceExerciseProgressFill) spaceExerciseProgressFill.style.width = `${step.percent}%`;
+  if (spaceExercisePrevBtn) spaceExercisePrevBtn.disabled = !step.canPrev;
+  if (spaceExerciseNextBtn) spaceExerciseNextBtn.textContent = step.isLast ? 'Finalizar →' : 'Siguiente →';
+
+  if (spaceExerciseQuestion) spaceExerciseQuestion.textContent = q.question;
+  if (spaceExerciseCodeLang) spaceExerciseCodeLang.textContent = q.codeLang;
+  if (spaceExerciseCodePre) {
+    const codeHtml = q.codeLines
+      .map((line, i) => `<span class="ln">${String(i + 1).padStart(2, '0')}</span>${line.replace(/</g, '&lt;').replace(/>/g, '&gt;')}`)
+      .join('\n');
+    spaceExerciseCodePre.innerHTML = `<code>${codeHtml}</code>`;
+  }
+  if (spaceExerciseTipTitle) spaceExerciseTipTitle.textContent = q.tipTitle;
+  if (spaceExerciseTipText) spaceExerciseTipText.textContent = q.tipText;
+  if (spaceExerciseOptionsWrap) {
+    spaceExerciseOptionsWrap.innerHTML = q.options
+      .map((opt, idx) => `
+        <button type="button" class="quiz-option ${idx === 0 ? 'is-selected' : ''}" role="radio" aria-checked="${idx === 0 ? 'true' : 'false'}">
+          <span class="quiz-option__mark" aria-hidden="true"></span>
+          <span class="quiz-option__text">${opt}</span>
+        </button>
+      `)
+      .join('');
+  }
+}
+
+if (spaceExercisePrevBtn && studentLogic) {
+  spaceExercisePrevBtn.addEventListener('click', () => {
+    const space = studentLogic.lookupSpaceByCode(activeSpaceCode) || studentLogic.lookupSpaceByCode('NX4821');
+    renderSpaceExerciseQuestion(space, -1);
+  });
+}
+
+if (spaceExerciseNextBtn && studentLogic) {
+  spaceExerciseNextBtn.addEventListener('click', () => {
+    const space = studentLogic.lookupSpaceByCode(activeSpaceCode) || studentLogic.lookupSpaceByCode('NX4821');
+    renderSpaceExerciseQuestion(space, 1);
+  });
+}
+
 function renderActiveSpaceViews(code) {
   if (!studentLogic) return;
   const space = studentLogic.lookupSpaceByCode(code) || studentLogic.lookupSpaceByCode('NX4821');
   if (!space) return;
   activeSpaceCode = space.code;
+  currentSpaceQuestionIndex = 0;
 
   if (spaceExerciseTitle) spaceExerciseTitle.textContent = space.title;
   if (spaceExerciseCodeChip) spaceExerciseCodeChip.textContent = space.code;
-  if (space.exercise) {
-    if (spaceExerciseQuestion) spaceExerciseQuestion.textContent = space.exercise.question;
-    if (spaceExerciseCodeLang) spaceExerciseCodeLang.textContent = space.exercise.codeLang;
-    if (spaceExerciseCodePre) {
-      const codeHtml = space.exercise.codeLines
-        .map((line, i) => `<span class="ln">${String(i + 1).padStart(2, '0')}</span>${line.replace(/</g, '&lt;').replace(/>/g, '&gt;')}`)
-        .join('\n');
-      spaceExerciseCodePre.innerHTML = `<code>${codeHtml}</code>`;
-    }
-    if (spaceExerciseTipTitle) spaceExerciseTipTitle.textContent = space.exercise.tipTitle;
-    if (spaceExerciseTipText) spaceExerciseTipText.textContent = space.exercise.tipText;
-    if (spaceExerciseOptionsWrap) {
-      spaceExerciseOptionsWrap.innerHTML = space.exercise.options
-        .map((opt, idx) => `
-          <button type="button" class="quiz-option ${idx === 0 ? 'is-selected' : ''}" role="radio" aria-checked="${idx === 0 ? 'true' : 'false'}">
-            <span class="quiz-option__mark" aria-hidden="true"></span>
-            <span class="quiz-option__text">${opt}</span>
-          </button>
-        `)
-        .join('');
-    }
-  }
+  renderSpaceExerciseQuestion(space, 0);
 
   if (analysisTitle) analysisTitle.textContent = space.title;
   if (analysisMeta) analysisMeta.textContent = `Código: ${space.code} · ${space.questions} preguntas`;

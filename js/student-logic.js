@@ -769,6 +769,166 @@
     return course.concepts[idx].voicePrompt;
   }
 
+  function createViewHistory(initialView) {
+    const stack = [initialView || 'inicio-dashboard'];
+    return {
+      push(viewId) {
+        if (!viewId || stack[stack.length - 1] === viewId) return;
+        stack.push(viewId);
+      },
+      back() {
+        if (stack.length <= 1) return null;
+        stack.pop();
+        return stack[stack.length - 1];
+      },
+      canGoBack() {
+        return stack.length > 1;
+      },
+      current() {
+        return stack[stack.length - 1];
+      }
+    };
+  }
+
+  function getSpaceExerciseQuestions(space) {
+    if (!space) return [];
+    if (space.code === 'NX4821') {
+      return [
+        space.exercise,
+        {
+          question: '¿Qué anotación o práctica ayuda a evitar errores de firma al sobreescribir un método?',
+          options: [
+            'A) Verificar que el nombre y los parámetros coincidan exactamente con la clase padre',
+            'B) Cambiar el nombre del método en la subclase',
+            'C) Eliminar la clase base antes de compilar',
+            'D) Convertir todos los métodos en estáticos'
+          ],
+          codeLang: '</> JavaScript',
+          codeLines: [
+            'class Animal { hablar() { return "..."; } }',
+            'class Perro extends Animal {',
+            '  hablar() { return "Guau"; } // misma firma',
+            '}'
+          ],
+          tipTitle: 'Cuida la firma del método',
+          tipText: 'Para sobreescribir correctamente, la subclase debe respetar el nombre y los parámetros esperados.'
+        },
+        {
+          question: '¿Cuándo conviene declarar una clase abstracta en un diseño orientado a objetos?',
+          options: [
+            'A) Cuando varias subclases comparten comportamiento parcial pero deben implementar métodos propios',
+            'B) Cuando necesitas instanciar objetos directamente sin subclases',
+            'C) Solo cuando el programa no tiene métodos',
+            'D) Para evitar el uso de polimorfismo'
+          ],
+          codeLang: 'DISEÑO POO',
+          codeLines: [
+            'abstract class Figura {',
+            '  abstract area();',
+            '  describir() { return "Soy figura"; }',
+            '}'
+          ],
+          tipTitle: 'Contrato + base compartida',
+          tipText: 'Las clases abstractas combinan lógica común con métodos obligatorios para las subclases.'
+        }
+      ];
+    }
+    if (space.code === 'NX7392') {
+      return [
+        space.exercise,
+        {
+          question: 'Si dos resistencias de 6 Ω y 3 Ω se conectan en paralelo, ¿cuál es su resistencia equivalente?',
+          options: [
+            'A) 2 Ω',
+            'B) 9 Ω',
+            'C) 4.5 Ω',
+            'D) 18 Ω'
+          ],
+          codeLang: 'PARALELO',
+          codeLines: [
+            '1 / R_eq = 1/6 + 1/3 = 3/6 = 1/2',
+            'R_eq = 2 Ω'
+          ],
+          tipTitle: 'En paralelo R_eq siempre disminuye',
+          tipText: 'La resistencia equivalente en paralelo siempre es menor que la menor de las resistencias.'
+        },
+        {
+          question: 'Según la Ley de Ohm (V = I × R), si duplicas el voltaje manteniendo R constante, ¿qué ocurre con la corriente I?',
+          options: [
+            'A) La corriente se duplica',
+            'B) La corriente se reduce a la mitad',
+            'C) La corriente permanece igual',
+            'D) La resistencia cae a cero'
+          ],
+          codeLang: 'LEY DE OHM',
+          codeLines: [
+            'I = V / R',
+            'Si V → 2V y R constante ⇒ I → 2I'
+          ],
+          tipTitle: 'Relación proporcional',
+          tipText: 'Con resistencia constante, corriente y voltaje son directamente proporcionales.'
+        }
+      ];
+    }
+    const base = space.exercise;
+    return [
+      base,
+      {
+        question: `¿Cómo aplicarías «${space.title}» en un escenario práctico de evaluación?`,
+        options: [
+          `A) Analizando un caso real con los principios de ${space.title}`,
+          'B) Copiando una respuesta sin verificar condiciones',
+          'C) Omitiendo los fundamentos del módulo',
+          'D) Evitando comparar alternativas'
+        ],
+        codeLang: base.codeLang,
+        codeLines: base.codeLines,
+        tipTitle: 'Aplicación práctica',
+        tipText: `Piensa en un ejemplo concreto donde ${space.title} resuelva un problema real.`
+      },
+      {
+        question: `¿Qué error frecuente conviene evitar al estudiar «${space.title}»?`,
+        options: [
+          'A) Confundir los conceptos clave por falta de ejemplos comparativos',
+          'B) Revisar la retroalimentación antes de la clase',
+          'C) Usar flashcards para reforzar memoria',
+          'D) Consultar dudas al Tutor IA'
+        ],
+        codeLang: base.codeLang,
+        codeLines: base.codeLines,
+        tipTitle: 'Cierre del espacio',
+        tipText: 'Al finalizar podrás ver el análisis consolidado del grupo.'
+      }
+    ];
+  }
+
+  function getSpaceExerciseStep(space, currentIndex, delta) {
+    const questions = getSpaceExerciseQuestions(space);
+    const total = questions.length;
+    const raw = Number(currentIndex) + Number(delta || 0);
+    if (raw >= total) {
+      return {
+        index: total - 1,
+        total,
+        percent: 100,
+        canPrev: total > 1,
+        isLast: true,
+        finished: true,
+        question: questions[total - 1]
+      };
+    }
+    const index = Math.max(0, raw);
+    return {
+      index,
+      total,
+      percent: Math.round(((index + 1) / total) * 100),
+      canPrev: index > 0,
+      isLast: index === total - 1,
+      finished: false,
+      question: questions[index]
+    };
+  }
+
   return {
     LESSON_CONCEPTS,
     COURSES_CATALOG,
@@ -789,6 +949,8 @@
     getAllSpaces,
     PRACTICE_EXERCISES,
     getPracticeExercise,
+    createViewHistory,
+    getSpaceExerciseStep,
     validateUploadedFile,
     cyclePlaybackSpeed,
     seekMediaTime,

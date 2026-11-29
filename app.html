@@ -95,8 +95,10 @@
           </svg>
         </button>
 
+        <button type="button" class="app-back-btn" id="appBackBtn" hidden aria-label="Volver a la vista anterior">← Volver</button>
+
         <nav class="app-breadcrumb" aria-label="Ruta de navegación">
-          <span class="app-breadcrumb__root">Mi espacio</span>
+          <button type="button" class="app-breadcrumb__root app-breadcrumb__root-btn" id="breadcrumbRootBtn" data-nav-target="inicio-dashboard">Mi espacio</button>
           <span class="app-breadcrumb__sep" aria-hidden="true">›</span>
           <span class="app-breadcrumb__current" id="breadcrumbCurrent">Inicio</span>
         </nav>
@@ -458,7 +460,7 @@
         <div class="view-action-footer">
           <p class="view-action-footer__hint" id="selectedFileHint">Selecciona un documento para empezar.</p>
           <div class="view-action-footer__buttons">
-            <button type="button" class="app-btn app-btn--outline app-btn--wide" data-nav-target="inicio-dashboard">Cancelar</button>
+            <button type="button" class="app-btn app-btn--outline app-btn--wide" id="uploadCancelBtn">Cancelar</button>
             <button type="button" class="app-btn app-btn--primary" id="analyzeDocBtn">Analizar documento</button>
           </div>
         </div>
@@ -1040,15 +1042,15 @@
 
         <div class="quiz-progress">
           <div class="quiz-progress__top">
-            <span class="quiz-progress__pill">Pregunta 2 de 5</span>
+            <span class="quiz-progress__pill">Pregunta diagnóstica</span>
             <span class="status-chip status-chip--purple">Autoevaluación</span>
           </div>
           <div class="quiz-progress__bars" aria-hidden="true">
             <span class="is-filled"></span>
             <span class="is-filled"></span>
-            <span></span>
-            <span></span>
-            <span></span>
+            <span class="is-filled"></span>
+            <span class="is-filled"></span>
+            <span class="is-filled"></span>
           </div>
         </div>
 
@@ -1092,7 +1094,7 @@
             <div class="quiz-card__actions">
               <button type="button" class="app-btn app-btn--muted app-btn--wide" id="quizResetBtn" hidden>Reiniciar ejemplo</button>
               <button type="button" class="app-btn app-btn--primary app-btn--wide" id="quizCheckBtn" disabled>Comprobar respuesta</button>
-              <button type="button" class="app-btn app-btn--primary app-btn--wide" id="quizNextBtn" data-nav-target="resultados" hidden>Siguiente pregunta</button>
+              <button type="button" class="app-btn app-btn--primary app-btn--wide" id="quizNextBtn" data-nav-target="resultados" hidden>Ver resultados →</button>
             </div>
           </article>
 
@@ -1462,7 +1464,7 @@
 
         <div class="quiz-progress">
           <div class="quiz-progress__top">
-            <span class="quiz-progress__pill">Actividad 1 de 3</span>
+            <span class="quiz-progress__pill">Paso 1 de 3 · Ejercicio</span>
             <span class="status-chip status-chip--purple">Repaso con NexIA</span>
           </div>
           <div class="quiz-progress__bars quiz-progress__bars--3" aria-hidden="true">
@@ -1507,7 +1509,7 @@
             </div>
 
             <div class="quiz-card__actions">
-              <button type="button" class="app-btn app-btn--primary app-btn--wide" data-nav-target="repaso-flashcards">Siguiente pregunta</button>
+              <button type="button" class="app-btn app-btn--primary app-btn--wide" id="practiceNextBtn" data-nav-target="repaso-flashcards">Continuar a flashcards →</button>
             </div>
           </article>
 
@@ -2340,7 +2342,7 @@
             <h2 class="spaces-card__title">Mis espacios</h2>
             <p class="spaces-card__sub" id="spacesListCount">2 espacios para seguir aprendiendo en equipo</p>
           </div>
-          <button type="button" class="app-btn app-btn--outline app-btn--sm" data-nav-target="espacios-crear">Ejemplos</button>
+          <button type="button" class="app-btn app-btn--outline app-btn--sm" id="spacesCreateShortcutBtn" data-nav-target="espacios-crear">+ Crear espacio</button>
         </div>
 
         <div class="spaces-list" id="spacesListContainer">
@@ -2489,11 +2491,11 @@ class Perro extends Animal {
 
         <div class="space-progress-row">
           <div class="space-progress-row__meta">
-            <strong>Pregunta 8 de 10</strong>
-            <span class="space-code-text">80 % completado</span>
+            <strong id="spaceExerciseCounter">Pregunta 1 de 3</strong>
+            <span class="space-code-text" id="spaceExercisePercent">33 % completado</span>
           </div>
           <div class="progress-track">
-            <span class="progress-fill" style="width: 80%"></span>
+            <span class="progress-fill" id="spaceExerciseProgressFill" style="width: 33%"></span>
           </div>
         </div>
 
@@ -2549,9 +2551,9 @@ class Perro extends Animal {
         </div>
 
         <div class="flashcard-nav space-exercise-footer">
-          <button type="button" class="app-btn app-btn--outline app-btn--wide" data-nav-target="espacios-unirse">← Anterior</button>
+          <button type="button" class="app-btn app-btn--outline app-btn--wide" id="spaceExercisePrevBtn" disabled>← Anterior</button>
           <span class="quiz-card__note">Avanza a tu ritmo. Cada pregunta cuenta.</span>
-          <button type="button" class="app-btn app-btn--primary app-btn--wide" data-nav-target="espacios-completado">Siguiente →</button>
+          <button type="button" class="app-btn app-btn--primary app-btn--wide" id="spaceExerciseNextBtn">Siguiente →</button>
         </div>
       </section>
 
