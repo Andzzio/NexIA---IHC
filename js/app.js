@@ -319,7 +319,12 @@ if (chatForm && chatInput && chatLog) {
 
     const replyBubble = document.createElement('p');
     replyBubble.className = 'chat-bubble chat-bubble--ai chat-bubble--mint';
-    replyBubble.textContent = 'Buena pregunta. En POO, la clase hija hereda los métodos de la clase base y además puede sobrescribirlos para especializar su comportamiento.';
+    const activeBundle = window.NexiaStudentLogic
+      ? window.NexiaStudentLogic.getCourseBundle(typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo')
+      : null;
+    replyBubble.textContent = activeBundle
+      ? activeBundle.chat.reply
+      : 'Buena pregunta. En POO, la clase hija hereda los métodos de la clase base y además puede sobrescribirlos para especializar su comportamiento.';
     chatLog.appendChild(replyBubble);
 
     chatLog.scrollTop = chatLog.scrollHeight;
@@ -434,22 +439,36 @@ if (quizCheckBtn) {
       const wrongMark = selectedOption.querySelector('.quiz-option__mark');
       if (wrongMark) wrongMark.textContent = '·';
 
+      const activeQuizBundle = window.NexiaStudentLogic
+        ? window.NexiaStudentLogic.getCourseBundle(typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo')
+        : null;
+      const wrongExplain = activeQuizBundle
+        ? activeQuizBundle.quiz.wrongExplain
+        : 'La herencia no elimina objetos. Permite reutilizar los atributos y métodos de otra clase.';
+      const activeCourseLabel = activeQuizBundle ? activeQuizBundle.courseTitle : 'Herencia y polimorfismo';
+
       if (quizFeedback && quizFeedbackTitle && quizFeedbackText) {
         quizFeedback.hidden = false;
         quizFeedback.classList.add('quiz-feedback--error');
         quizFeedbackTitle.textContent = 'ⓘ Respuesta incorrecta';
         quizFeedbackText.textContent = rapidGuessing
-          ? 'Respondiste muy rápido. Te recomendamos leer con más calma: la herencia permite reutilizar atributos y métodos de otra clase.'
-          : 'La herencia no elimina objetos. Permite reutilizar los atributos y métodos de otra clase.';
+          ? `Respondiste muy rápido. Te recomendamos leer con más calma: ${wrongExplain}`
+          : wrongExplain;
       }
-      if (quizSubtitle) quizSubtitle.textContent = 'Herencia y polimorfismo · Cada intento es una oportunidad para aprender.';
-      if (quizNote) quizNote.textContent = 'Concepto a reforzar: Herencia';
+      if (quizSubtitle) quizSubtitle.textContent = `${activeCourseLabel} · Cada intento es una oportunidad para aprender.`;
+      if (quizNote) quizNote.textContent = `Concepto a reforzar: ${activeCourseLabel}`;
       if (quizSideTitle) quizSideTitle.textContent = 'Equivocarse también es aprender';
       if (quizSideDesc) quizSideDesc.textContent = 'Revisa la explicación, conecta la idea con un ejemplo y vuelve a intentarlo.';
       if (quizSideList) {
         quizSideList.innerHTML = '<li><span class="check-circle" aria-hidden="true">✓</span><span>Comprende el porqué de tu respuesta</span></li><li><span class="check-circle" aria-hidden="true">✓</span><span>Identifica el concepto por reforzar</span></li><li><span class="check-circle" aria-hidden="true">✓</span><span>Continúa con tu siguiente pregunta</span></li>';
       }
     } else if (quizFeedback && quizFeedbackTitle && quizFeedbackText) {
+      const activeQuizBundle = window.NexiaStudentLogic
+        ? window.NexiaStudentLogic.getCourseBundle(typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo')
+        : null;
+      const correctExplain = activeQuizBundle
+        ? activeQuizBundle.quiz.correctExplain
+        : 'Exacto. La herencia permite que una clase hija reutilice atributos y métodos de su clase base.';
       quizFeedback.hidden = false;
       quizFeedback.classList.add('quiz-feedback--success');
       if (rapidGuessing) {
@@ -466,7 +485,7 @@ if (quizCheckBtn) {
         if (reflectionDetail) reflectionDetail.textContent = 'Bonificación otorgada por usar pista de IA y acertar en el primer intento.';
       } else if (quizAttemptCount === 0) {
         quizFeedbackTitle.textContent = '✓ Respuesta reflexiva (+20 pts)';
-        quizFeedbackText.textContent = 'Exacto. La herencia permite que una clase hija reutilice atributos y métodos de su clase base.';
+        quizFeedbackText.textContent = correctExplain;
         if (reflectionTitle) reflectionTitle.textContent = 'Lectura reflexiva';
         if (reflectionBadge) reflectionBadge.textContent = 'Primer intento · +20 pts';
         if (reflectionDetail) reflectionDetail.textContent = 'Respondiste con calma y precisión en tu primer intento.';
@@ -1219,10 +1238,16 @@ const savedGrid = document.getElementById('savedGrid');
 
 if (saveSummaryBtn && savedGrid) {
   saveSummaryBtn.addEventListener('click', () => {
+    const activeCourse = typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo';
+    const bundle = window.NexiaStudentLogic ? window.NexiaStudentLogic.getCourseBundle(activeCourse) : null;
+    const summaryTitle = bundle ? bundle.summary.title : 'Síntesis IA: Herencia y polimorfismo';
+    const courseTitle = bundle ? bundle.courseTitle : 'Programación Orientada a Objetos';
+    const summaryPreview = bundle ? bundle.summary.preview : 'Reutilización de atributos/métodos desde una clase base y especialización de comportamiento en subclases.';
+
     const newCard = document.createElement('article');
     newCard.className = 'saved-card';
     newCard.dataset.savedType = 'ia';
-    newCard.dataset.savedSearch = 'síntesis ia herencia y polimorfismo programación orientada a objetos resumen';
+    newCard.dataset.savedSearch = `${summaryTitle} ${courseTitle} ${summaryPreview}`.toLowerCase();
     newCard.innerHTML = `
       <div class="saved-card__head">
         <span class="status-chip status-chip--purple">Explicaciones IA</span>
@@ -1230,14 +1255,14 @@ if (saveSummaryBtn && savedGrid) {
           <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
         </svg>
       </div>
-      <h3 class="saved-card__title">Síntesis IA: Herencia y polimorfismo</h3>
-      <p class="saved-card__course">Programación Orientada a Objetos</p>
+      <h3 class="saved-card__title">${summaryTitle}</h3>
+      <p class="saved-card__course">${courseTitle}</p>
       <div class="saved-preview">
-        <p class="saved-preview__text">Reutilización de atributos/métodos desde una clase base y especialización de comportamiento en subclases.</p>
+        <p class="saved-preview__text">${summaryPreview}</p>
       </div>
       <div class="saved-card__footer">
         <span class="saved-card__meta">Guardado hoy · Síntesis IA</span>
-        <button type="button" class="text-action-btn" data-nav-target="leccion">Abrir lección →</button>
+        <button type="button" class="text-action-btn" data-nav-target="leccion" data-course="${activeCourse}" data-concept-index="0">Abrir lección →</button>
       </div>
     `;
     savedGrid.prepend(newCard);
@@ -2272,6 +2297,52 @@ function renderActiveSpaceViews(code) {
       `)
       .join('');
   }
+
+  const dist = studentLogic.getSpaceDistribution(space);
+  const analysisDistTotal = document.getElementById('analysisDistTotal');
+  const analysisDistLegend = document.getElementById('analysisDistLegend');
+  const analysisDistFoot = document.getElementById('analysisDistFoot');
+  if (analysisDistTotal) analysisDistTotal.textContent = String(dist.total);
+  if (analysisDistFoot) analysisDistFoot.textContent = `Total: ${dist.total} ${dist.total === 1 ? 'estudiante' : 'estudiantes'} · 100% del grupo`;
+  if (analysisDistLegend) {
+    analysisDistLegend.innerHTML = `
+      <li>
+        <span class="dist-dot dist-dot--purple"></span>
+        <div>
+          <p class="dist-legend__title">Dominan el tema</p>
+          <p class="dist-legend__sub">${dist.mastered} estudiantes · ${dist.masteredPct}%</p>
+        </div>
+      </li>
+      <li>
+        <span class="dist-dot dist-dot--mint"></span>
+        <div>
+          <p class="dist-legend__title">Comprensión parcial</p>
+          <p class="dist-legend__sub">${dist.partial} estudiantes · ${dist.partialPct}%</p>
+        </div>
+      </li>
+      <li>
+        <span class="dist-dot dist-dot--gray"></span>
+        <div>
+          <p class="dist-legend__title">Requieren refuerzo</p>
+          <p class="dist-legend__sub">${dist.needsHelp} estudiantes · ${dist.needsHelpPct}%</p>
+        </div>
+      </li>
+    `;
+  }
+
+  const spaceDoneSub = document.getElementById('spaceDoneSub');
+  const spaceDoneTopic = document.getElementById('spaceDoneTopic');
+  const spaceDoneChip = document.getElementById('spaceDoneChip');
+  const spaceDoneTotalQ = document.getElementById('spaceDoneTotalQ');
+  const spaceDoneAnsweredQ = document.getElementById('spaceDoneAnsweredQ');
+  const spaceDoneTime = document.getElementById('spaceDoneTime');
+  const stepInfo = studentLogic.getSpaceExerciseStep(space, 0, 0);
+  if (spaceDoneSub) spaceDoneSub.textContent = `Has completado las ${stepInfo.total} preguntas del espacio`;
+  if (spaceDoneTopic) spaceDoneTopic.textContent = space.title;
+  if (spaceDoneChip) spaceDoneChip.textContent = `${stepInfo.total} de ${stepInfo.total} preguntas completadas`;
+  if (spaceDoneTotalQ) spaceDoneTotalQ.textContent = String(stepInfo.total);
+  if (spaceDoneAnsweredQ) spaceDoneAnsweredQ.textContent = String(stepInfo.total);
+  if (spaceDoneTime) spaceDoneTime.textContent = space.avgTime || '5 min';
 }
 
 if (spaceExerciseOptionsWrap) {
@@ -2478,6 +2549,196 @@ if (simSubmitBtn && studentLogic) {
     navigateToView('repaso-resumen');
   });
 }
+
+function renderCourseEnvironment(courseId) {
+  if (!studentLogic) return;
+  const bundle = studentLogic.getCourseBundle(courseId);
+  if (!bundle) return;
+
+  const audioPanelTitle = document.getElementById('audioPanelTitle');
+  const audioTrackTitle = document.getElementById('audioTrackTitle');
+  const audioQuoteText = document.getElementById('audioQuoteText');
+  if (audioPanelTitle) audioPanelTitle.textContent = bundle.audio.title;
+  if (audioTrackTitle) audioTrackTitle.textContent = bundle.audio.trackTitle;
+  if (audioQuoteText) audioQuoteText.textContent = bundle.audio.quote;
+
+  const videoPanelTitle = document.getElementById('videoPanelTitle');
+  const videoCrumb = document.getElementById('videoCrumb');
+  const videoFrameTitle = document.getElementById('videoFrameTitle');
+  const videoDiagramParent = document.getElementById('videoDiagramParent');
+  const videoDiagramChildren = document.getElementById('videoDiagramChildren');
+  const videoFrameCaption = document.getElementById('videoFrameCaption');
+  if (videoPanelTitle) videoPanelTitle.textContent = bundle.video.title;
+  if (videoCrumb) videoCrumb.textContent = bundle.video.crumb;
+  if (videoFrameTitle) videoFrameTitle.textContent = bundle.video.frameTitle;
+  if (videoDiagramParent) videoDiagramParent.textContent = bundle.video.diagramParent;
+  if (videoDiagramChildren) {
+    videoDiagramChildren.innerHTML = bundle.video.diagramChildren
+      .map((c) => `<span class="class-diagram__child">${c}</span>`)
+      .join('');
+  }
+  if (videoFrameCaption) videoFrameCaption.textContent = bundle.video.caption;
+
+  const mindmapTitle = document.getElementById('mindmapTitle');
+  if (mindmapTitle) mindmapTitle.textContent = bundle.mindmap.title;
+  clearMindmapSelection();
+  const mmNodeEls = document.querySelectorAll('.mm-node');
+  const mmKeys = ['poo', 'herencia', 'polimorfismo', 'encapsulamiento', 'abstraccion'];
+  bundle.mindmap.nodes.forEach((nodeData, idx) => {
+    const slotKey = mmKeys[idx];
+    if (slotKey) {
+      mindmapDefs[slotKey] = { title: nodeData.title, desc: nodeData.desc };
+    }
+    const el = mmNodeEls[idx];
+    if (el) {
+      const txt = el.querySelector('text');
+      if (txt) txt.textContent = nodeData.label;
+    }
+  });
+
+  if (chatLog) {
+    chatLog.innerHTML = bundle.chat.initialMessages
+      .map((m) => {
+        const cls = m.role === 'user'
+          ? 'chat-bubble chat-bubble--user'
+          : m.role === 'ai-mint'
+            ? 'chat-bubble chat-bubble--ai chat-bubble--mint'
+            : 'chat-bubble chat-bubble--ai';
+        return `<p class="${cls}">${m.text}</p>`;
+      })
+      .join('');
+  }
+
+  const aiSummaryTitle = document.getElementById('aiSummaryTitle');
+  const aiSummaryList = document.getElementById('aiSummaryList');
+  if (aiSummaryTitle) aiSummaryTitle.textContent = bundle.summary.title;
+  if (aiSummaryList) {
+    aiSummaryList.innerHTML = bundle.summary.bullets
+      .map((b) => `<li><span class="check-circle" aria-hidden="true">✓</span><span>${b}</span></li>`)
+      .join('');
+  }
+  if (saveSummaryBtn) {
+    saveSummaryBtn.textContent = 'Guardar en favoritos';
+    saveSummaryBtn.disabled = false;
+  }
+
+  seniorTipsData.splice(0, seniorTipsData.length, ...bundle.seniors.map((s) => ({ ...s })));
+  renderSeniorTips();
+
+  pollData.splice(0, pollData.length, ...bundle.poll.map((p) => ({ ...p })));
+  selectedPollIndex = null;
+  if (pollResults) pollResults.hidden = true;
+  if (pollOptionsWrap) {
+    pollOptionsWrap.hidden = false;
+    pollOptionsWrap.querySelectorAll('.poll-option').forEach((opt, idx) => {
+      opt.classList.remove('is-selected');
+      opt.setAttribute('aria-checked', 'false');
+      const spans = opt.querySelectorAll('span');
+      if (spans[1] && pollData[idx]) spans[1].textContent = pollData[idx].label;
+    });
+  }
+  if (pollFooter) pollFooter.hidden = false;
+  if (pollVoteBtn) pollVoteBtn.disabled = true;
+
+  const mobilityTrackLabel = document.getElementById('mobilityTrackLabel');
+  if (mobilityTrackLabel) {
+    mobilityTrackLabel.textContent = `${bundle.audio.title} · 01:24 / 03:48`;
+  }
+
+  const doubtTopicsEl = document.getElementById('doubtTopics');
+  if (doubtTopicsEl) {
+    doubtTopicsEl.innerHTML = bundle.doubts
+      .map((d) => `
+        <button type="button" class="doubt-topic-btn" data-doubt-topic="${d.topic}" data-doubt-summary="${d.summary}">
+          <strong>${d.topic}</strong>
+          <span>${d.meta}</span>
+        </button>
+      `)
+      .join('');
+    selectedDoubtBtn = null;
+    if (confirmDoubtBtn) confirmDoubtBtn.disabled = true;
+    doubtTopicsEl.querySelectorAll('.doubt-topic-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        doubtTopicsEl.querySelectorAll('.doubt-topic-btn').forEach((b) => b.classList.remove('is-selected'));
+        btn.classList.add('is-selected');
+        selectedDoubtBtn = btn;
+        if (confirmDoubtBtn) confirmDoubtBtn.disabled = false;
+      });
+    });
+  }
+
+  const quizQuestion = document.getElementById('quizQuestion');
+  const quizHintText = document.getElementById('quizHintText');
+  if (quizSubtitle) quizSubtitle.textContent = bundle.quiz.subtitle;
+  if (quizQuestion) quizQuestion.textContent = bundle.quiz.question;
+  if (quizHintText) quizHintText.textContent = bundle.quiz.hint;
+  if (quizHintBox) quizHintBox.hidden = true;
+  if (quizHintBtn) {
+    quizHintBtn.disabled = false;
+    quizHintBtn.textContent = 'Ver pista IA';
+  }
+  quizUsedHint = false;
+  quizAttemptCount = 0;
+
+  const quizOptionBtns = document.querySelectorAll('#quizOptions .quiz-option');
+  quizOptionBtns.forEach((optBtn, idx) => {
+    const item = bundle.quiz.options[idx];
+    if (!item) return;
+    optBtn.classList.remove('is-selected', 'is-correct', 'is-wrong');
+    optBtn.setAttribute('aria-checked', 'false');
+    if (item.correct) {
+      optBtn.dataset.correct = 'true';
+    } else {
+      delete optBtn.dataset.correct;
+    }
+    const letterEl = optBtn.querySelector('.quiz-option__letter');
+    const textEl = optBtn.querySelector('.quiz-option__text');
+    const markEl = optBtn.querySelector('.quiz-option__mark');
+    if (letterEl) letterEl.textContent = item.letter;
+    if (textEl) textEl.textContent = item.text;
+    if (markEl) markEl.textContent = '';
+  });
+  selectedOption = null;
+  quizEvaluated = false;
+  if (quizFeedback) {
+    quizFeedback.hidden = true;
+    quizFeedback.classList.remove('quiz-feedback--error', 'quiz-feedback--success');
+  }
+  if (quizCheckBtn) {
+    quizCheckBtn.hidden = false;
+    quizCheckBtn.disabled = true;
+  }
+  if (quizResetBtn) quizResetBtn.hidden = true;
+  if (quizNextBtn) quizNextBtn.hidden = true;
+
+  const resultsSubtitle = document.getElementById('resultsSubtitle');
+  const resultsStrengthsList = document.getElementById('resultsStrengthsList');
+  const resultsReinforceList = document.getElementById('resultsReinforceList');
+  const resultsRecommendText = document.getElementById('resultsRecommendText');
+  if (resultsSubtitle) resultsSubtitle.textContent = bundle.quiz.resultsSubtitle;
+  if (resultsStrengthsList) {
+    resultsStrengthsList.innerHTML = bundle.quiz.resultsStrengths
+      .map((s) => `<li><span class="check-circle" aria-hidden="true">✓</span><span>${s}</span></li>`)
+      .join('');
+  }
+  if (resultsReinforceList) {
+    resultsReinforceList.innerHTML = bundle.quiz.resultsReinforce
+      .map((r) => `<div class="reinforce-row"><span>${r.name}</span><span class="status-chip status-chip--amber">${r.badge}</span></div>`)
+      .join('');
+  }
+  if (resultsRecommendText) resultsRecommendText.textContent = bundle.quiz.resultsRecommend;
+}
+
+document.addEventListener('click', (event) => {
+  const courseTrigger = event.target.closest('[data-course]');
+  if (!courseTrigger) return;
+  renderCourseEnvironment(courseTrigger.dataset.course || 'poo');
+});
+
+if (studentLogic) {
+  renderCourseEnvironment(currentCourseId);
+}
+
 
 
 
