@@ -85,6 +85,29 @@ const selectFileBtn = document.getElementById('selectFileBtn');
 const fileUploadInput = document.getElementById('fileUploadInput');
 const selectedFileHint = document.getElementById('selectedFileHint');
 const docBannerTitle = document.getElementById('docBannerTitle');
+const uploadErrorMessage = document.getElementById('uploadErrorMessage');
+const uploadProcessing = document.getElementById('uploadProcessing');
+const analyzeDocBtn = document.getElementById('analyzeDocBtn');
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+let uploadValid = true;
+
+function triggerDocumentAnalysis(fileName) {
+  if (uploadErrorMessage) uploadErrorMessage.hidden = true;
+  if (docBannerTitle && fileName) {
+    docBannerTitle.textContent = fileName;
+  }
+  if (uploadProcessing) {
+    uploadProcessing.hidden = false;
+  }
+  if (analyzeDocBtn) {
+    analyzeDocBtn.disabled = true;
+  }
+  window.setTimeout(() => {
+    if (uploadProcessing) uploadProcessing.hidden = true;
+    if (analyzeDocBtn) analyzeDocBtn.disabled = false;
+    navigateToView('documento-listo');
+  }, 850);
+}
 
 if (selectFileBtn && fileUploadInput) {
   selectFileBtn.addEventListener('click', () => {
@@ -93,15 +116,41 @@ if (selectFileBtn && fileUploadInput) {
 
   fileUploadInput.addEventListener('change', () => {
     if (fileUploadInput.files && fileUploadInput.files.length > 0) {
-      const fileName = fileUploadInput.files[0].name;
+      const file = fileUploadInput.files[0];
+      if (file.size > MAX_UPLOAD_BYTES) {
+        uploadValid = false;
+        if (uploadProcessing) uploadProcessing.hidden = true;
+        if (uploadErrorMessage) {
+          uploadErrorMessage.textContent = 'El archivo supera el límite permitido de 20 MB.';
+          uploadErrorMessage.hidden = false;
+        }
+        if (selectedFileHint) {
+          selectedFileHint.textContent = `Archivo rechazado: ${file.name} supera 20 MB.`;
+        }
+        return;
+      }
+      uploadValid = true;
       if (selectedFileHint) {
-        selectedFileHint.textContent = `Documento seleccionado: ${fileName}`;
+        selectedFileHint.textContent = `Documento seleccionado: ${file.name}`;
       }
-      if (docBannerTitle) {
-        docBannerTitle.textContent = fileName;
-      }
-      navigateToView('documento-listo');
+      triggerDocumentAnalysis(file.name);
     }
+  });
+}
+
+if (analyzeDocBtn) {
+  analyzeDocBtn.addEventListener('click', () => {
+    if (!uploadValid) {
+      if (uploadErrorMessage) {
+        uploadErrorMessage.textContent = 'El archivo supera el límite permitido de 20 MB.';
+        uploadErrorMessage.hidden = false;
+      }
+      return;
+    }
+    const chosenName = fileUploadInput && fileUploadInput.files && fileUploadInput.files[0]
+      ? fileUploadInput.files[0].name
+      : 'Guia_POO_Herencia.pdf';
+    triggerDocumentAnalysis(chosenName);
   });
 }
 
@@ -171,14 +220,14 @@ if (audioWaveform) {
   });
 }
 
-document.querySelectorAll('[data-play-toggle]').forEach((btn) => {
+document.querySelectorAll('[data-play-toggle]:not(#audioPlayBtn):not(#videoPlayBtn)').forEach((btn) => {
   btn.addEventListener('click', () => {
     const paused = btn.classList.toggle('is-paused');
     btn.setAttribute('aria-label', paused ? 'Reproducir' : 'Pausar');
   });
 });
 
-document.querySelectorAll('.toggle-btn').forEach((btn) => {
+document.querySelectorAll('.toggle-btn:not(#lessonFavoriteBtn):not(#lessonHighlightBtn)').forEach((btn) => {
   btn.addEventListener('click', () => {
     const next = btn.getAttribute('aria-pressed') !== 'true';
     btn.setAttribute('aria-pressed', String(next));
@@ -466,15 +515,15 @@ if (flashcardNextBtn) {
 
 const savedSearch = document.getElementById('savedSearch');
 const savedFilterChips = document.querySelectorAll('.saved-filter-chip');
-const savedCards = document.querySelectorAll('.saved-card');
 const savedCount = document.getElementById('savedCount');
 let currentSavedFilter = 'todos';
 
 function applySavedFilters() {
   const query = savedSearch ? savedSearch.value.trim().toLowerCase() : '';
+  const liveSavedCards = document.querySelectorAll('.saved-card');
   let count = 0;
 
-  savedCards.forEach((card) => {
+  liveSavedCards.forEach((card) => {
     const type = card.dataset.savedType || '';
     const text = card.dataset.savedSearch || '';
     const matchType = currentSavedFilter === 'todos' || type === currentSavedFilter;
@@ -1060,3 +1109,952 @@ if (darkModeToggle) {
     document.body.classList.toggle('dark-mode', darkModeToggle.checked);
   });
 }
+
+const notifBtn = document.getElementById('notifBtn');
+const notifDot = document.getElementById('notifDot');
+const notifPopover = document.getElementById('notifPopover');
+const notifMarkReadBtn = document.getElementById('notifMarkReadBtn');
+
+if (notifBtn && notifPopover) {
+  notifBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const opening = notifPopover.hidden;
+    notifPopover.hidden = !opening;
+    notifBtn.setAttribute('aria-expanded', String(opening));
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!notifPopover.hidden && !event.target.closest('.notif-wrap')) {
+      notifPopover.hidden = true;
+      notifBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  notifPopover.querySelectorAll('.notif-item').forEach((item) => {
+    item.addEventListener('click', () => {
+      notifPopover.hidden = true;
+      notifBtn.setAttribute('aria-expanded', 'false');
+    });
+  });
+}
+
+if (notifMarkReadBtn) {
+  notifMarkReadBtn.addEventListener('click', () => {
+    if (notifDot) notifDot.hidden = true;
+    notifMarkReadBtn.textContent = 'Todo leído ✓';
+    notifMarkReadBtn.disabled = true;
+  });
+}
+
+const saveSummaryBtn = document.getElementById('saveSummaryBtn');
+const savedGrid = document.getElementById('savedGrid');
+
+if (saveSummaryBtn && savedGrid) {
+  saveSummaryBtn.addEventListener('click', () => {
+    const newCard = document.createElement('article');
+    newCard.className = 'saved-card';
+    newCard.dataset.savedType = 'ia';
+    newCard.dataset.savedSearch = 'síntesis ia herencia y polimorfismo programación orientada a objetos resumen';
+    newCard.innerHTML = `
+      <div class="saved-card__head">
+        <span class="status-chip status-chip--purple">Explicaciones IA</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+        </svg>
+      </div>
+      <h3 class="saved-card__title">Síntesis IA: Herencia y polimorfismo</h3>
+      <p class="saved-card__course">Programación Orientada a Objetos</p>
+      <div class="saved-preview">
+        <p class="saved-preview__text">Reutilización de atributos/métodos desde una clase base y especialización de comportamiento en subclases.</p>
+      </div>
+      <div class="saved-card__footer">
+        <span class="saved-card__meta">Guardado hoy · Síntesis IA</span>
+        <button type="button" class="text-action-btn" data-nav-target="leccion">Abrir lección →</button>
+      </div>
+    `;
+    savedGrid.prepend(newCard);
+    applySavedFilters();
+    saveSummaryBtn.textContent = 'Guardado en favoritos ✓';
+    saveSummaryBtn.disabled = true;
+  });
+}
+
+const voiceRecordBtn = document.getElementById('voiceRecordBtn');
+const voiceRecordLabel = document.getElementById('voiceRecordLabel');
+const voiceStatusBar = document.getElementById('voiceStatusBar');
+const voiceTimerText = document.getElementById('voiceTimerText');
+const voiceFeedbackNote = document.getElementById('voiceFeedbackNote');
+const simProposalInput = document.getElementById('simProposalInput');
+
+let voiceInterval = null;
+let voiceSeconds = 0;
+let isRecordingVoice = false;
+
+function formatVoiceTime(sec) {
+  const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+  const ss = String(sec % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+
+function stopVoiceRecording() {
+  isRecordingVoice = false;
+  if (voiceInterval) {
+    window.clearInterval(voiceInterval);
+    voiceInterval = null;
+  }
+  if (voiceStatusBar) voiceStatusBar.hidden = true;
+  if (voiceRecordLabel) voiceRecordLabel.textContent = 'Grabar nota de voz';
+  if (simProposalInput) {
+    simProposalInput.value = 'Crearía una clase base Vehiculo con atributos comunes y el método moverse(), y subclases como Auto y Bicicleta que hereden esos atributos y sobrescriban moverse() según su comportamiento.';
+  }
+  if (voiceFeedbackNote) {
+    voiceFeedbackNote.textContent = 'Nota de voz transcrita por IA. Puedes editarla antes de enviar.';
+  }
+}
+
+if (voiceRecordBtn) {
+  voiceRecordBtn.addEventListener('click', () => {
+    if (isRecordingVoice) {
+      stopVoiceRecording();
+      return;
+    }
+    isRecordingVoice = true;
+    voiceSeconds = 0;
+    if (voiceStatusBar) voiceStatusBar.hidden = false;
+    if (voiceRecordLabel) voiceRecordLabel.textContent = 'Detener y transcribir';
+    if (voiceTimerText) voiceTimerText.textContent = 'Grabando · 00:00 / 01:00';
+    if (voiceFeedbackNote) voiceFeedbackNote.textContent = 'Escuchando tu propuesta... máximo 1 minuto.';
+
+    voiceInterval = window.setInterval(() => {
+      voiceSeconds += 1;
+      if (voiceTimerText) {
+        voiceTimerText.textContent = `Grabando · ${formatVoiceTime(voiceSeconds)} / 01:00`;
+      }
+      if (voiceSeconds >= 60) {
+        stopVoiceRecording();
+      }
+    }, 1000);
+  });
+}
+
+const radarLabels = document.querySelectorAll('.radar-label--interactive');
+const progressRecTitle = document.getElementById('progressRecTitle');
+const progressRecText = document.getElementById('progressRecText');
+const progressRecList = document.getElementById('progressRecList');
+
+const competencyFeedback = {
+  comprension: {
+    title: 'Comprensión · 78%',
+    text: 'Dominas los fundamentos teóricos de herencia y clases base. Mantén este nivel repasando tus resúmenes IA.',
+    items: ['Repasar Síntesis IA antes del parcial', 'Conectar conceptos en el mapa mental']
+  },
+  aplicacion: {
+    title: 'Aplicación · 54%',
+    text: 'Es tu mayor oportunidad de mejora. Te recomendamos practicar escribiendo jerarquías de clases en casos reales.',
+    items: ['Ejercicios de aplicación en POO', 'Simulaciones de casos reales']
+  },
+  analisis: {
+    title: 'Análisis · 68%',
+    text: 'Identificas bien relaciones entre clases, pero puedes afinar cómo detectar duplicación de código.',
+    items: ['Comparar herencia vs composición', 'Revisar errores frecuentes en quizzes']
+  },
+  sintesis: {
+    title: 'Síntesis · 72%',
+    text: 'Logras resumir ideas clave con claridad. Usa el módulo Postclase para validar tus apuntes escritos.',
+    items: ['Subir apuntes postclase para validación', 'Crear flashcards propias']
+  },
+  razonamiento: {
+    title: 'Razonamiento · 65%',
+    text: 'Tu toma de decisiones ante alternativas mejora cuando usas pistas IA con calma antes de responder.',
+    items: ['Practicar autoevaluación reflexiva', 'Justificar respuestas con nota de voz']
+  }
+};
+
+function selectRadarCompetency(labelEl) {
+  const key = labelEl.dataset.competency;
+  const info = key ? competencyFeedback[key] : null;
+  if (!info) return;
+
+  radarLabels.forEach((el) => el.classList.remove('is-active'));
+  labelEl.classList.add('is-active');
+
+  if (progressRecTitle) progressRecTitle.textContent = info.title;
+  if (progressRecText) progressRecText.textContent = info.text;
+  if (progressRecList) {
+    progressRecList.innerHTML = info.items
+      .map((item) => `<li><span class="check-circle check-circle--white" aria-hidden="true">✓</span><span>${item}</span></li>`)
+      .join('');
+  }
+}
+
+radarLabels.forEach((labelEl) => {
+  labelEl.addEventListener('click', () => selectRadarCompetency(labelEl));
+  labelEl.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      selectRadarCompetency(labelEl);
+    }
+  });
+});
+
+const draftQuestionsList = document.getElementById('draftQuestionsList');
+const draftStatusHint = document.getElementById('draftStatusHint');
+const approvePublishSpaceBtn = document.getElementById('approvePublishSpaceBtn');
+
+const draftQuestions = [
+  {
+    id: 'dq1',
+    text: '¿Qué permite la herencia en Programación Orientada a Objetos?',
+    options: [
+      'A. Reutilizar atributos y métodos de una clase base',
+      'B. Eliminar objetos automáticamente',
+      'C. Evitar el uso de métodos en subclases'
+    ],
+    editingText: false,
+    editingOptions: false
+  },
+  {
+    id: 'dq2',
+    text: '¿Cómo se manifiesta el polimorfismo entre Vehículo, Auto y Bicicleta?',
+    options: [
+      'A. Cada subclase redefine moverse() con su propio comportamiento',
+      'B. Todas las subclases ejecutan exactamente las mismas líneas',
+      'C. Las subclases no pueden tener métodos propios'
+    ],
+    editingText: false,
+    editingOptions: false
+  },
+  {
+    id: 'dq3',
+    text: '¿Qué ventaja directa tiene agrupar comportamiento común en una clase padre?',
+    options: [
+      'A. Reduce la duplicación de código y facilita el mantenimiento',
+      'B. Obliga a reescribir todos los atributos en cada subclase',
+      'C. Impide crear nuevas clases hijas en el futuro'
+    ],
+    editingText: false,
+    editingOptions: false
+  }
+];
+
+function renderDraftQuestions() {
+  if (!draftQuestionsList) return;
+  draftQuestionsList.innerHTML = draftQuestions
+    .map((q, index) => {
+      const titleBlock = q.editingText
+        ? `<div class="draft-q-edit-row"><input type="text" class="draft-q-input" data-draft-text-input="${q.id}" value="${q.text.replace(/"/g, '&quot;')}"><button type="button" class="app-btn app-btn--primary app-btn--sm" data-draft-action="save-text" data-draft-id="${q.id}">Guardar texto</button></div>`
+        : `<h2 class="draft-q-card__title">${index + 1}. ${q.text}</h2>`;
+
+      const optionsBlock = q.editingOptions
+        ? `<div class="draft-q-edit-row">${q.options
+            .map((opt, optIdx) => `<input type="text" class="draft-q-input" data-draft-opt-input="${q.id}-${optIdx}" value="${opt.replace(/"/g, '&quot;')}">`)
+            .join('')}<button type="button" class="app-btn app-btn--primary app-btn--sm" data-draft-action="save-options" data-draft-id="${q.id}">Guardar alternativas</button></div>`
+        : `<ul class="draft-q-card__options">${q.options.map((opt) => `<li>${opt}</li>`).join('')}</ul>`;
+
+      return `
+        <article class="draft-q-card">
+          <div class="draft-q-card__head">
+            <span class="status-chip status-chip--purple">Borrador · Pregunta ${index + 1}</span>
+            <div class="draft-q-card__actions">
+              <button type="button" class="app-btn app-btn--outline app-btn--sm" data-draft-action="edit-text" data-draft-id="${q.id}">Editar texto</button>
+              <button type="button" class="app-btn app-btn--outline app-btn--sm" data-draft-action="edit-options" data-draft-id="${q.id}">Editar alternativas</button>
+              <button type="button" class="app-btn app-btn--outline app-btn--sm" data-draft-action="delete" data-draft-id="${q.id}">Eliminar pregunta</button>
+            </div>
+          </div>
+          ${titleBlock}
+          ${optionsBlock}
+        </article>
+      `;
+    })
+    .join('');
+
+  if (draftStatusHint) {
+    draftStatusHint.textContent = draftQuestions.length > 0
+      ? `${draftQuestions.length} preguntas en borrador. Permanecerá oculto hasta presionar «Aprobar y Publicar».`
+      : 'No quedan preguntas en el borrador. Agrega o vuelve para generar nuevas preguntas.';
+  }
+  if (approvePublishSpaceBtn) {
+    approvePublishSpaceBtn.disabled = draftQuestions.length === 0;
+  }
+}
+
+if (draftQuestionsList) {
+  renderDraftQuestions();
+
+  draftQuestionsList.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-draft-action]');
+    if (!btn) return;
+    const action = btn.dataset.draftAction;
+    const id = btn.dataset.draftId;
+    const idx = draftQuestions.findIndex((item) => item.id === id);
+    if (idx === -1) return;
+
+    if (action === 'edit-text') {
+      draftQuestions[idx].editingText = !draftQuestions[idx].editingText;
+    } else if (action === 'save-text') {
+      const input = draftQuestionsList.querySelector(`[data-draft-text-input="${id}"]`);
+      if (input && input.value.trim()) {
+        draftQuestions[idx].text = input.value.trim();
+      }
+      draftQuestions[idx].editingText = false;
+    } else if (action === 'edit-options') {
+      draftQuestions[idx].editingOptions = !draftQuestions[idx].editingOptions;
+    } else if (action === 'save-options') {
+      draftQuestions[idx].options = draftQuestions[idx].options.map((oldOpt, optIdx) => {
+        const input = draftQuestionsList.querySelector(`[data-draft-opt-input="${id}-${optIdx}"]`);
+        return input && input.value.trim() ? input.value.trim() : oldOpt;
+      });
+      draftQuestions[idx].editingOptions = false;
+    } else if (action === 'delete') {
+      draftQuestions.splice(idx, 1);
+    }
+
+    renderDraftQuestions();
+  });
+}
+
+if (approvePublishSpaceBtn) {
+  approvePublishSpaceBtn.addEventListener('click', () => {
+    if (createdSpaceQty) {
+      createdSpaceQty.textContent = `${draftQuestions.length} preguntas`;
+    }
+  });
+}
+
+/* ——— Student Interactive Features (Blocks 1–3, backed by NexiaStudentLogic) ——— */
+const studentLogic = window.NexiaStudentLogic;
+
+const studentToastEl = document.getElementById('studentToast');
+let studentToastTimer = null;
+
+function showStudentToast(message) {
+  if (!studentToastEl) return;
+  studentToastEl.textContent = message;
+  studentToastEl.hidden = false;
+  if (studentToastTimer) window.clearTimeout(studentToastTimer);
+  studentToastTimer = window.setTimeout(() => {
+    studentToastEl.hidden = true;
+  }, 2600);
+}
+
+/* 1. Lección: navegación de conceptos, Favorito y Subrayar */
+const conceptPrevBtn = document.getElementById('conceptPrevBtn');
+const conceptNextBtn = document.getElementById('conceptNextBtn');
+const conceptNavLabel = document.getElementById('conceptNavLabel');
+const lessonSubtitle = document.getElementById('lessonSubtitle');
+const lessonTitle = document.getElementById('lessonTitle');
+const lessonReadingTime = document.getElementById('lessonReadingTime');
+const lessonLead = document.getElementById('lessonLead');
+const lessonText = document.getElementById('lessonText');
+const lessonCodeLang = document.getElementById('lessonCodeLang');
+const lessonCodePre = document.getElementById('lessonCodePre');
+const lessonDiagramParent = document.getElementById('lessonDiagramParent');
+const lessonDiagramChildren = document.getElementById('lessonDiagramChildren');
+const lessonCaption = document.getElementById('lessonCaption');
+const lessonFavoriteBtn = document.getElementById('lessonFavoriteBtn');
+const lessonHighlightBtn = document.getElementById('lessonHighlightBtn');
+
+let currentConceptIndex = 1;
+const bookmarkedConcepts = new Set();
+const highlightedConcepts = new Set();
+
+function renderLessonConcept(delta) {
+  if (!studentLogic) return;
+  const step = studentLogic.getConceptStep(currentConceptIndex, delta);
+  currentConceptIndex = step.index;
+  const { concept } = step;
+
+  if (conceptNavLabel) conceptNavLabel.textContent = step.label;
+  if (lessonSubtitle) lessonSubtitle.textContent = `${concept.title} · ${step.label}`;
+  if (lessonTitle) lessonTitle.textContent = concept.title;
+  if (lessonReadingTime) lessonReadingTime.textContent = concept.readingTime;
+  if (lessonLead) lessonLead.textContent = concept.lead;
+  if (lessonText) {
+    lessonText.textContent = concept.text;
+    lessonText.classList.toggle('is-highlighted', highlightedConcepts.has(concept.id));
+  }
+  if (lessonCodeLang) lessonCodeLang.textContent = concept.codeLang;
+  if (lessonCodePre) {
+    const codeHtml = concept.codeLines
+      .map((line, i) => `<span class="ln">${i + 1}</span>${line.replace(/</g, '&lt;').replace(/>/g, '&gt;')}`)
+      .join('\n');
+    lessonCodePre.innerHTML = `<code>${codeHtml}</code>`;
+  }
+  if (lessonDiagramParent) lessonDiagramParent.textContent = concept.diagramParent;
+  if (lessonDiagramChildren) {
+    lessonDiagramChildren.innerHTML = concept.diagramChildren
+      .map((child) => `<span class="class-diagram__child">${child}</span>`)
+      .join('');
+  }
+  if (lessonCaption) lessonCaption.textContent = concept.caption;
+  if (conceptPrevBtn) conceptPrevBtn.disabled = !step.canPrev;
+  if (conceptNextBtn) conceptNextBtn.disabled = !step.canNext;
+  if (lessonFavoriteBtn) {
+    lessonFavoriteBtn.setAttribute('aria-pressed', String(bookmarkedConcepts.has(concept.id)));
+  }
+  if (lessonHighlightBtn) {
+    lessonHighlightBtn.setAttribute('aria-pressed', String(highlightedConcepts.has(concept.id)));
+  }
+}
+
+if (conceptPrevBtn) {
+  conceptPrevBtn.addEventListener('click', () => renderLessonConcept(-1));
+}
+if (conceptNextBtn) {
+  conceptNextBtn.addEventListener('click', () => renderLessonConcept(1));
+}
+
+if (lessonFavoriteBtn && studentLogic) {
+  lessonFavoriteBtn.addEventListener('click', () => {
+    const concept = studentLogic.LESSON_CONCEPTS[currentConceptIndex];
+    if (!concept) return;
+    const isNowSaved = studentLogic.toggleConceptState(bookmarkedConcepts, concept.id);
+    lessonFavoriteBtn.setAttribute('aria-pressed', String(isNowSaved));
+
+    if (savedGrid) {
+      const existing = savedGrid.querySelector(`[data-bookmark-id="${concept.id}"]`);
+      if (isNowSaved && !existing) {
+        const card = document.createElement('article');
+        card.className = 'saved-card';
+        card.dataset.savedType = 'conceptos';
+        card.dataset.bookmarkId = concept.id;
+        card.dataset.savedSearch = `${concept.title} ${concept.course} ${concept.text}`.toLowerCase();
+        card.innerHTML = `
+          <div class="saved-card__head">
+            <span class="status-chip status-chip--purple">Conceptos</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </div>
+          <h3 class="saved-card__title">${concept.title}</h3>
+          <p class="saved-card__course">${concept.course}</p>
+          <div class="saved-preview">
+            <p class="saved-preview__text">${concept.text}</p>
+          </div>
+          <button type="button" class="app-btn app-btn--primary app-btn--full" data-nav-target="leccion">Ver contenido</button>
+        `;
+        savedGrid.prepend(card);
+        applySavedFilters();
+      } else if (!isNowSaved && existing) {
+        existing.remove();
+        applySavedFilters();
+      }
+    }
+    showStudentToast(isNowSaved ? `«${concept.title}» guardado en Mis guardados.` : `«${concept.title}» quitado de favoritos.`);
+  });
+}
+
+if (lessonHighlightBtn && studentLogic) {
+  lessonHighlightBtn.addEventListener('click', () => {
+    const concept = studentLogic.LESSON_CONCEPTS[currentConceptIndex];
+    if (!concept) return;
+    const active = studentLogic.toggleConceptState(highlightedConcepts, concept.id);
+    lessonHighlightBtn.setAttribute('aria-pressed', String(active));
+    if (lessonText) lessonText.classList.toggle('is-highlighted', active);
+    showStudentToast(active ? 'Idea clave subrayada en la lectura.' : 'Subrayado quitado.');
+  });
+}
+
+if (studentLogic) {
+  renderLessonConcept(0);
+}
+
+/* 2. Calendario de repaso: navegación de meses y selección de días */
+const calendarMonthTitle = document.getElementById('calendarMonthTitle');
+const calendarPrevBtn = document.getElementById('calendarPrevBtn');
+const calendarNextBtn = document.getElementById('calendarNextBtn');
+const calendarGrid = document.getElementById('calendarGrid');
+const scheduledDayNum = document.getElementById('scheduledDayNum');
+const scheduledMonthShort = document.getElementById('scheduledMonthShort');
+const scheduledWeekday = document.getElementById('scheduledWeekday');
+const scheduledTime = document.getElementById('scheduledTime');
+const scheduledTopicTitle = document.getElementById('scheduledTopicTitle');
+const scheduledTopicDesc = document.getElementById('scheduledTopicDesc');
+const scheduledDuration = document.getElementById('scheduledDuration');
+
+let currentCalendarMonth = 1;
+let selectedCalendarDay = 24;
+
+function renderScheduledSessionDetail(session) {
+  if (!session) return;
+  if (scheduledDayNum) scheduledDayNum.textContent = String(session.day);
+  if (scheduledMonthShort) scheduledMonthShort.textContent = session.monthShort;
+  if (scheduledWeekday) scheduledWeekday.textContent = session.weekday;
+  if (scheduledTime) scheduledTime.textContent = session.time;
+  if (scheduledTopicTitle) scheduledTopicTitle.textContent = session.topic;
+  if (scheduledTopicDesc) scheduledTopicDesc.textContent = session.desc;
+  if (scheduledDuration) scheduledDuration.textContent = session.duration;
+}
+
+function renderCalendarMonth(delta) {
+  if (!studentLogic || !calendarGrid) return;
+  const month = studentLogic.navigateCalendarMonth(currentCalendarMonth, delta);
+  currentCalendarMonth = month.index;
+
+  if (calendarMonthTitle) calendarMonthTitle.textContent = month.title;
+  if (calendarPrevBtn) calendarPrevBtn.disabled = !month.canPrev;
+  if (calendarNextBtn) calendarNextBtn.disabled = !month.canNext;
+
+  const sessionDays = Object.keys(month.sessions).map(Number);
+  if (!month.sessions[selectedCalendarDay] && sessionDays.length > 0) {
+    selectedCalendarDay = sessionDays[0];
+  }
+
+  const cells = [];
+  month.leadingMuted.forEach((d, idx) => {
+    const isWeekend = idx % 7 >= 5;
+    cells.push(`<div class="cal-cell ${isWeekend ? 'cal-cell--weekend ' : ''}cal-cell--muted"><span>${d}</span></div>`);
+  });
+
+  for (let day = 1; day <= month.daysInMonth; day += 1) {
+    const col = (month.leadingMuted.length + day - 1) % 7;
+    const isWeekend = col >= 5;
+    const session = month.sessions[day];
+    const classes = ['cal-cell'];
+    if (isWeekend) classes.push('cal-cell--weekend');
+    if (month.today === day) classes.push('cal-cell--today');
+    if (session) {
+      classes.push(session.type === 'scheduled' ? 'cal-cell--scheduled' : 'cal-cell--tag');
+      classes.push('cal-cell--clickable');
+      if (selectedCalendarDay === day) classes.push('cal-cell--selected');
+      cells.push(`<button type="button" class="${classes.join(' ')}" data-cal-day="${day}"><span>${day}</span><small>${session.tag}</small></button>`);
+    } else {
+      cells.push(`<div class="${classes.join(' ')}"><span>${day}</span></div>`);
+    }
+  }
+
+  month.trailingMuted.forEach((d, idx) => {
+    const col = (month.leadingMuted.length + month.daysInMonth + idx) % 7;
+    const isWeekend = col >= 5;
+    cells.push(`<div class="cal-cell ${isWeekend ? 'cal-cell--weekend ' : ''}cal-cell--muted"><span>${d}</span></div>`);
+  });
+
+  calendarGrid.innerHTML = cells.join('');
+  if (month.sessions[selectedCalendarDay]) {
+    renderScheduledSessionDetail(month.sessions[selectedCalendarDay]);
+  }
+}
+
+if (calendarPrevBtn) calendarPrevBtn.addEventListener('click', () => renderCalendarMonth(-1));
+if (calendarNextBtn) calendarNextBtn.addEventListener('click', () => renderCalendarMonth(1));
+if (calendarGrid && studentLogic) {
+  calendarGrid.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-cal-day]');
+    if (!btn) return;
+    const day = Number(btn.dataset.calDay);
+    const session = studentLogic.getScheduledSession(currentCalendarMonth, day);
+    if (!session) return;
+    selectedCalendarDay = day;
+    renderCalendarMonth(0);
+    showStudentToast(`Sesión seleccionada: ${session.topic} (${session.day} ${session.monthShort}).`);
+  });
+  renderCalendarMonth(0);
+}
+
+/* 3. Análisis del espacio: Exportar reporte CSV */
+const exportSpaceReportBtn = document.getElementById('exportSpaceReportBtn');
+if (exportSpaceReportBtn && studentLogic) {
+  exportSpaceReportBtn.addEventListener('click', () => {
+    const csv = studentLogic.buildSpaceReportCsv({
+      title: 'Herencia y polimorfismo',
+      code: 'NX4821',
+      participants: 24,
+      accuracy: '68%',
+      topics: [
+        { name: 'Herencia', score: '80%' },
+        { name: 'Polimorfismo', score: '40%' },
+        { name: 'Sobreescritura de métodos', score: '60%' },
+        { name: 'Clases abstractas', score: '80%' }
+      ]
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'reporte-espacio-NX4821.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showStudentToast('Reporte CSV descargado (reporte-espacio-NX4821.csv).');
+  });
+}
+
+/* 4. Mi progreso: selector de periodo */
+const progressPeriodBtn = document.getElementById('progressPeriodBtn');
+const progressPeriodLabel = document.getElementById('progressPeriodLabel');
+const progressPeriodNote = document.getElementById('progressPeriodNote');
+const progressCompletedVal = document.getElementById('progressCompletedVal');
+const progressAccuracyVal = document.getElementById('progressAccuracyVal');
+const progressWeeksVal = document.getElementById('progressWeeksVal');
+let currentProgressPeriod = 'mes';
+
+if (progressPeriodBtn && studentLogic) {
+  progressPeriodBtn.addEventListener('click', () => {
+    currentProgressPeriod = studentLogic.getNextPeriodKey(currentProgressPeriod);
+    const metrics = studentLogic.getProgressByPeriod(currentProgressPeriod);
+    if (progressPeriodLabel) progressPeriodLabel.textContent = metrics.label;
+    if (progressPeriodNote) progressPeriodNote.textContent = metrics.note;
+    if (progressCompletedVal) progressCompletedVal.textContent = metrics.completedTopics;
+    if (progressAccuracyVal) progressAccuracyVal.textContent = metrics.avgAccuracy;
+    if (progressWeeksVal) progressWeeksVal.textContent = metrics.weeksPrep;
+    showStudentToast(`Mostrando métricas: ${metrics.label}.`);
+  });
+}
+
+/* 5. Mi perfil: Editar perfil, Seguridad y Preferencias */
+const editProfileBtn = document.getElementById('editProfileBtn');
+const profileModal = document.getElementById('profileModal');
+const profileModalClose = document.getElementById('profileModalClose');
+const cancelProfileBtn = document.getElementById('cancelProfileBtn');
+const saveProfileBtn = document.getElementById('saveProfileBtn');
+const profileNameInput = document.getElementById('profileNameInput');
+const profileScheduleInput = document.getElementById('profileScheduleInput');
+const profileModalError = document.getElementById('profileModalError');
+const profileNameDisplay = document.getElementById('profileNameDisplay');
+const profileScheduleDisplay = document.getElementById('profileScheduleDisplay');
+
+function applyStudentName(name) {
+  if (profileNameDisplay) profileNameDisplay.textContent = name;
+  const topName = document.querySelector('.app-user-name');
+  const sideName = document.querySelector('.sidebar-user__name');
+  const dashTitle = document.querySelector('[data-view="inicio-dashboard"] .view-title');
+  if (topName) topName.textContent = name;
+  if (sideName) sideName.textContent = name;
+  if (dashTitle) dashTitle.textContent = `Hola, ${name.split(' ')[0]}`;
+}
+
+if (editProfileBtn && profileModal) {
+  editProfileBtn.addEventListener('click', () => {
+    if (profileModalError) profileModalError.hidden = true;
+    if (profileNameInput && profileNameDisplay) profileNameInput.value = profileNameDisplay.textContent.trim();
+    if (profileScheduleInput && profileScheduleDisplay) profileScheduleInput.value = profileScheduleDisplay.textContent.trim();
+    profileModal.hidden = false;
+  });
+}
+
+[profileModalClose, cancelProfileBtn].forEach((btn) => {
+  if (btn && profileModal) {
+    btn.addEventListener('click', () => { profileModal.hidden = true; });
+  }
+});
+
+if (saveProfileBtn && studentLogic) {
+  saveProfileBtn.addEventListener('click', () => {
+    const res = studentLogic.validateProfileUpdate(profileNameInput?.value, profileScheduleInput?.value);
+    if (!res.ok) {
+      if (profileModalError) {
+        profileModalError.textContent = res.error;
+        profileModalError.hidden = false;
+      }
+      return;
+    }
+    applyStudentName(res.name);
+    if (profileScheduleDisplay) profileScheduleDisplay.textContent = res.schedule;
+    if (profileModal) profileModal.hidden = true;
+    showStudentToast('Perfil actualizado correctamente.');
+  });
+}
+
+const securitySettingsBtn = document.getElementById('securitySettingsBtn');
+const securityModal = document.getElementById('securityModal');
+const securityModalClose = document.getElementById('securityModalClose');
+const cancelSecurityBtn = document.getElementById('cancelSecurityBtn');
+const savePasswordBtn = document.getElementById('savePasswordBtn');
+const currentPasswordInput = document.getElementById('currentPasswordInput');
+const newPasswordInput = document.getElementById('newPasswordInput');
+const confirmPasswordInput = document.getElementById('confirmPasswordInput');
+const securityModalError = document.getElementById('securityModalError');
+
+if (securitySettingsBtn && securityModal) {
+  securitySettingsBtn.addEventListener('click', () => {
+    if (securityModalError) securityModalError.hidden = true;
+    if (currentPasswordInput) currentPasswordInput.value = '';
+    if (newPasswordInput) newPasswordInput.value = '';
+    if (confirmPasswordInput) confirmPasswordInput.value = '';
+    securityModal.hidden = false;
+  });
+}
+
+[securityModalClose, cancelSecurityBtn].forEach((btn) => {
+  if (btn && securityModal) {
+    btn.addEventListener('click', () => { securityModal.hidden = true; });
+  }
+});
+
+if (savePasswordBtn && studentLogic) {
+  savePasswordBtn.addEventListener('click', () => {
+    const res = studentLogic.validatePasswordChange(
+      currentPasswordInput?.value,
+      newPasswordInput?.value,
+      confirmPasswordInput?.value
+    );
+    if (!res.ok) {
+      if (securityModalError) {
+        securityModalError.textContent = res.error;
+        securityModalError.hidden = false;
+      }
+      return;
+    }
+    if (securityModal) securityModal.hidden = true;
+    showStudentToast('Contraseña actualizada (demo).');
+  });
+}
+
+const silenceRemindersToggle = document.getElementById('silenceRemindersToggle');
+const studyRemindersToggle = document.getElementById('studyRemindersToggle');
+
+if (silenceRemindersToggle) {
+  silenceRemindersToggle.addEventListener('change', () => {
+    showStudentToast(silenceRemindersToggle.checked
+      ? 'Recordatorios silenciados fuera de tu horario.'
+      : 'Recordatorios permitidos en cualquier horario.');
+  });
+}
+
+if (studyRemindersToggle) {
+  studyRemindersToggle.addEventListener('change', () => {
+    showStudentToast(studyRemindersToggle.checked
+      ? 'Recordatorios de estudio activados.'
+      : 'Recordatorios de estudio desactivados.');
+  });
+}
+
+document.querySelectorAll('input[name="studyPref"]').forEach((radio) => {
+  radio.addEventListener('change', () => {
+    const label = radio.closest('label')?.textContent?.trim() || radio.value;
+    showStudentToast(`Preferencia guardada: ${label}.`);
+  });
+});
+
+/* 6. Drag & drop en dropzones + archivo en Espacios + validación de código */
+function bindDropzone(dropzoneEl, onFile) {
+  if (!dropzoneEl) return;
+  ['dragenter', 'dragover'].forEach((evt) => {
+    dropzoneEl.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropzoneEl.classList.add('is-dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach((evt) => {
+    dropzoneEl.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropzoneEl.classList.remove('is-dragover');
+    });
+  });
+  dropzoneEl.addEventListener('drop', (e) => {
+    const file = e.dataTransfer?.files?.[0];
+    if (file) onFile(file);
+  });
+}
+
+const uploadDropzone = document.getElementById('uploadDropzone');
+bindDropzone(uploadDropzone, (file) => {
+  if (!studentLogic) return;
+  const check = studentLogic.validateUploadedFile(file, MAX_UPLOAD_BYTES);
+  if (!check.ok) {
+    uploadValid = false;
+    if (uploadErrorMessage) {
+      uploadErrorMessage.textContent = check.error;
+      uploadErrorMessage.hidden = false;
+    }
+    return;
+  }
+  uploadValid = true;
+  if (selectedFileHint) selectedFileHint.textContent = `Documento seleccionado: ${file.name}`;
+  triggerDocumentAnalysis(file.name);
+});
+
+const spaceDropzone = document.getElementById('spaceDropzone');
+const spaceSelectedFileHint = document.getElementById('spaceSelectedFileHint');
+
+function handleSpaceFile(file) {
+  if (!studentLogic || !file) return;
+  const check = studentLogic.validateUploadedFile(file, MAX_UPLOAD_BYTES);
+  if (!check.ok) {
+    if (spaceSelectedFileHint) spaceSelectedFileHint.textContent = check.error;
+    showStudentToast(check.error);
+    return;
+  }
+  if (spaceSelectedFileHint) spaceSelectedFileHint.textContent = `Archivo adjunto: ${file.name}`;
+  showStudentToast(`Material cargado: ${file.name}`);
+}
+
+if (spaceFileInput) {
+  spaceFileInput.addEventListener('change', () => {
+    if (spaceFileInput.files && spaceFileInput.files[0]) {
+      handleSpaceFile(spaceFileInput.files[0]);
+    }
+  });
+}
+bindDropzone(spaceDropzone, handleSpaceFile);
+
+const spaceCodeInput = document.getElementById('spaceCodeInput');
+const spaceFoundCard = document.getElementById('spaceFoundCard');
+const spaceCodeNotFound = document.getElementById('spaceCodeNotFound');
+const spaceFoundTitle = document.getElementById('spaceFoundTitle');
+const spaceFoundCourse = document.getElementById('spaceFoundCourse');
+const spaceFoundMeta = document.getElementById('spaceFoundMeta');
+const spaceJoinContinueBtn = document.getElementById('spaceJoinContinueBtn');
+
+function updateSpaceLookup() {
+  if (!studentLogic || !spaceCodeInput) return null;
+  const found = studentLogic.lookupSpaceByCode(spaceCodeInput.value);
+  if (found) {
+    if (spaceFoundCard) spaceFoundCard.hidden = false;
+    if (spaceCodeNotFound) spaceCodeNotFound.hidden = true;
+    if (spaceFoundTitle) spaceFoundTitle.textContent = found.title;
+    if (spaceFoundCourse) spaceFoundCourse.textContent = found.course;
+    if (spaceFoundMeta) spaceFoundMeta.textContent = `Código ${found.code} · ${found.questions} preguntas`;
+  } else {
+    if (spaceFoundCard) spaceFoundCard.hidden = true;
+    if (spaceCodeNotFound) spaceCodeNotFound.hidden = false;
+  }
+  return found;
+}
+
+if (spaceCodeInput) {
+  spaceCodeInput.addEventListener('input', updateSpaceLookup);
+}
+if (spaceJoinContinueBtn) {
+  spaceJoinContinueBtn.addEventListener('click', () => {
+    const found = updateSpaceLookup();
+    if (found) {
+      navigateToView('espacios-ejercicio');
+    } else {
+      showStudentToast('Ingresa un código válido (ej. NX4821 o NX7392).');
+    }
+  });
+}
+
+/* 7. Reproductor de Audio y Video (tiempo, barra, velocidad y salto ±10s) */
+const audioSpeedBtn = document.getElementById('audioSpeedBtn');
+const audioPrevBtn = document.getElementById('audioPrevBtn');
+const audioPlayBtn = document.getElementById('audioPlayBtn');
+const audioNextBtn = document.getElementById('audioNextBtn');
+const audioCurrentTime = document.getElementById('audioCurrentTime');
+
+const MEDIA_DURATION_SEC = 228;
+let audioSeconds = 84;
+let audioSpeed = 1;
+let audioPlaying = false;
+let audioTimer = null;
+
+function renderAudioState() {
+  if (!studentLogic) return;
+  if (audioCurrentTime) audioCurrentTime.textContent = studentLogic.formatMediaTime(audioSeconds);
+  if (audioSpeedBtn) audioSpeedBtn.textContent = `${audioSpeed}×`;
+  if (audioWaveform) {
+    const bars = audioWaveform.querySelectorAll('.wave-bar');
+    const playedCount = Math.round((audioSeconds / MEDIA_DURATION_SEC) * bars.length);
+    bars.forEach((bar, i) => bar.classList.toggle('wave-bar--played', i < playedCount));
+  }
+}
+
+function stopAudioTimer() {
+  audioPlaying = false;
+  if (audioTimer) {
+    window.clearInterval(audioTimer);
+    audioTimer = null;
+  }
+  if (audioPlayBtn) {
+    audioPlayBtn.classList.add('is-paused');
+    audioPlayBtn.setAttribute('aria-label', 'Reproducir');
+  }
+}
+
+if (audioPlayBtn && studentLogic) {
+  audioPlayBtn.addEventListener('click', () => {
+    if (audioPlaying) {
+      stopAudioTimer();
+      return;
+    }
+    audioPlaying = true;
+    audioPlayBtn.classList.remove('is-paused');
+    audioPlayBtn.setAttribute('aria-label', 'Pausar');
+    audioTimer = window.setInterval(() => {
+      audioSeconds = studentLogic.seekMediaTime(audioSeconds, audioSpeed, MEDIA_DURATION_SEC);
+      renderAudioState();
+      if (audioSeconds >= MEDIA_DURATION_SEC) stopAudioTimer();
+    }, 1000);
+  });
+}
+
+if (audioSpeedBtn && studentLogic) {
+  audioSpeedBtn.addEventListener('click', () => {
+    audioSpeed = studentLogic.cyclePlaybackSpeed(audioSpeed);
+    renderAudioState();
+    showStudentToast(`Velocidad de audio: ${audioSpeed}×`);
+  });
+}
+
+if (audioPrevBtn && studentLogic) {
+  audioPrevBtn.addEventListener('click', () => {
+    audioSeconds = studentLogic.seekMediaTime(audioSeconds, -10, MEDIA_DURATION_SEC);
+    renderAudioState();
+  });
+}
+
+if (audioNextBtn && studentLogic) {
+  audioNextBtn.addEventListener('click', () => {
+    audioSeconds = studentLogic.seekMediaTime(audioSeconds, 10, MEDIA_DURATION_SEC);
+    renderAudioState();
+  });
+}
+
+const videoPlayBtn = document.getElementById('videoPlayBtn');
+const videoCurrentTime = document.getElementById('videoCurrentTime');
+const videoProgressFill = document.getElementById('videoProgressFill');
+let videoSeconds = 84;
+let videoPlaying = false;
+let videoTimer = null;
+
+function renderVideoState() {
+  if (!studentLogic) return;
+  if (videoCurrentTime) videoCurrentTime.textContent = studentLogic.formatMediaTime(videoSeconds);
+  if (videoProgressFill) {
+    const pct = Math.round((videoSeconds / MEDIA_DURATION_SEC) * 100);
+    videoProgressFill.style.width = `${pct}%`;
+  }
+}
+
+if (videoPlayBtn && studentLogic) {
+  videoPlayBtn.addEventListener('click', () => {
+    if (videoPlaying) {
+      videoPlaying = false;
+      if (videoTimer) window.clearInterval(videoTimer);
+      videoPlayBtn.classList.add('is-paused');
+      videoPlayBtn.setAttribute('aria-label', 'Reproducir');
+      return;
+    }
+    videoPlaying = true;
+    videoPlayBtn.classList.remove('is-paused');
+    videoPlayBtn.setAttribute('aria-label', 'Pausar');
+    videoTimer = window.setInterval(() => {
+      videoSeconds = studentLogic.seekMediaTime(videoSeconds, 1, MEDIA_DURATION_SEC);
+      renderVideoState();
+      if (videoSeconds >= MEDIA_DURATION_SEC) {
+        videoPlaying = false;
+        window.clearInterval(videoTimer);
+        videoPlayBtn.classList.add('is-paused');
+        videoPlayBtn.setAttribute('aria-label', 'Reproducir');
+      }
+    }, 1000);
+  });
+}
+
+/* 8. Micrófono del Tutor IA (dictado simulado contextual) */
+const chatMicBtn = document.getElementById('chatMicBtn');
+if (chatMicBtn && chatInput && studentLogic) {
+  chatMicBtn.addEventListener('click', () => {
+    chatMicBtn.classList.add('is-listening');
+    showStudentToast('Escuchando tu consulta...');
+    window.setTimeout(() => {
+      chatMicBtn.classList.remove('is-listening');
+      chatInput.value = studentLogic.getVoicePromptSample(currentConceptIndex);
+      chatInput.focus();
+      showStudentToast('Consulta transcrita. Presiona enviar para preguntar al Tutor IA.');
+    }, 700);
+  });
+}
+

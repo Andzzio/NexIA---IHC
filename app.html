@@ -103,6 +103,33 @@
       </div>
 
       <div class="app-topbar__right">
+        <div class="notif-wrap">
+          <button type="button" class="notif-btn" id="notifBtn" aria-label="Notificaciones de estudio" aria-expanded="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span class="notif-dot" id="notifDot" aria-hidden="true"></span>
+          </button>
+
+          <div class="notif-popover" id="notifPopover" hidden>
+            <div class="notif-popover__head">
+              <strong>Recordatorios de estudio</strong>
+              <button type="button" class="text-action-btn" id="notifMarkReadBtn">Marcar leídas</button>
+            </div>
+            <div class="notif-list">
+              <button type="button" class="notif-item" data-nav-target="leccion">
+                <strong>Tu clase de POO inicia pronto</strong>
+                <span>Completa «Herencia y polimorfismo» (6 min) para llegar preparado.</span>
+              </button>
+              <button type="button" class="notif-item" data-nav-target="repaso-home">
+                <strong>Mantén tu racha de 4 semanas</strong>
+                <span>Tienes un repaso rápido de 5 min programado para hoy.</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
         <button type="button" class="mobility-toggle-btn" id="mobilityToggleBtn" aria-pressed="false">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
@@ -383,7 +410,12 @@
               <span class="format-pill">DOCX</span>
             </div>
 
-            <p class="upload-dropzone__note">Tus documentos se usan sólo para ayudarte a estudiar.</p>
+            <p class="upload-dropzone__note">Tus documentos se usan sólo para ayudarte a estudiar (máx. 20 MB).</p>
+            <p class="upload-error" id="uploadErrorMessage" role="alert" hidden></p>
+            <div class="upload-processing" id="uploadProcessing" role="status" hidden>
+              <span class="upload-spinner" aria-hidden="true"></span>
+              <span>La IA está resumiendo tu material...</span>
+            </div>
           </div>
 
           <div class="upload-info">
@@ -427,7 +459,7 @@
           <p class="view-action-footer__hint" id="selectedFileHint">Selecciona un documento para empezar.</p>
           <div class="view-action-footer__buttons">
             <button type="button" class="app-btn app-btn--outline app-btn--wide" data-nav-target="inicio-dashboard">Cancelar</button>
-            <button type="button" class="app-btn app-btn--primary" data-nav-target="documento-listo">Analizar documento</button>
+            <button type="button" class="app-btn app-btn--primary" id="analyzeDocBtn">Analizar documento</button>
           </div>
         </div>
       </section>
@@ -657,7 +689,7 @@
       <section class="app-view" data-view="leccion" data-group="temas" data-title="Mis temas">
         <div class="view-header">
           <h1 class="view-title">Programación orientada a objetos</h1>
-          <p class="view-subtitle">Herencia y polimorfismo · Concepto 2 de 5</p>
+          <p class="view-subtitle" id="lessonSubtitle">Herencia y polimorfismo · Concepto 2 de 5</p>
         </div>
 
         <div class="lesson-layout">
@@ -670,48 +702,48 @@
             </div>
 
             <div class="concept-nav">
-              <button type="button" class="concept-nav__btn">‹ Anterior</button>
-              <span class="concept-nav__label">Concepto 2 de 5</span>
-              <button type="button" class="concept-nav__btn">Siguiente ›</button>
+              <button type="button" class="concept-nav__btn" id="conceptPrevBtn">‹ Anterior</button>
+              <span class="concept-nav__label" id="conceptNavLabel">Concepto 2 de 5</span>
+              <button type="button" class="concept-nav__btn" id="conceptNextBtn">Siguiente ›</button>
             </div>
 
             <article class="lesson-card">
               <div class="lesson-panel is-active" data-lesson-panel="lectura">
                 <div class="lesson-card__head">
-                  <h2 class="lesson-card__title">Herencia y polimorfismo</h2>
-                  <span class="status-chip status-chip--purple">6 min de lectura</span>
+                  <h2 class="lesson-card__title" id="lessonTitle">Herencia y polimorfismo</h2>
+                  <span class="status-chip status-chip--purple" id="lessonReadingTime">6 min de lectura</span>
                 </div>
-                <h3 class="lesson-card__lead">Aprender una vez. Reutilizar muchas.</h3>
-                <p class="lesson-card__text">La herencia permite crear una clase a partir de otra. La clase hija reutiliza sus atributos y métodos y puede añadir su propio comportamiento.</p>
+                <h3 class="lesson-card__lead" id="lessonLead">Aprender una vez. Reutilizar muchas.</h3>
+                <p class="lesson-card__text" id="lessonText">La herencia permite crear una clase a partir de otra. La clase hija reutiliza sus atributos y métodos y puede añadir su propio comportamiento.</p>
 
                 <div class="lesson-visuals">
                   <div class="code-block">
-                    <p class="code-block__lang">PYTHON</p>
-<pre class="code-block__pre"><code><span class="ln">1</span>class Vehiculo:
+                    <p class="code-block__lang" id="lessonCodeLang">PYTHON</p>
+<pre class="code-block__pre" id="lessonCodePre"><code><span class="ln">1</span>class Vehiculo:
 <span class="ln">2</span>  <span class="kw">def moverse(self):</span>
 <span class="ln">3</span>    return "En movimiento"
 <span class="ln">4</span><span class="kw">class Auto(Vehiculo):</span>
 <span class="ln">5</span>  pass</code></pre>
                   </div>
                   <div class="class-diagram">
-                    <span class="class-diagram__parent">Vehículo</span>
+                    <span class="class-diagram__parent" id="lessonDiagramParent">Vehículo</span>
                     <span class="class-diagram__lines" aria-hidden="true"></span>
-                    <div class="class-diagram__children">
+                    <div class="class-diagram__children" id="lessonDiagramChildren">
                       <span class="class-diagram__child">Auto</span>
                       <span class="class-diagram__child">Moto</span>
                     </div>
                   </div>
                 </div>
-                <p class="lesson-card__caption">Auto hereda el método moverse() sin tener que escribirlo de nuevo.</p>
+                <p class="lesson-card__caption" id="lessonCaption">Auto hereda el método moverse() sin tener que escribirlo de nuevo.</p>
 
                 <div class="lesson-card__actions">
-                  <button type="button" class="app-btn app-btn--outline app-btn--sm toggle-btn" aria-pressed="false">
+                  <button type="button" class="app-btn app-btn--outline app-btn--sm toggle-btn" id="lessonFavoriteBtn" aria-pressed="false">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                     </svg>
                     <span>Favorito</span>
                   </button>
-                  <button type="button" class="app-btn app-btn--outline app-btn--sm toggle-btn" aria-pressed="false">
+                  <button type="button" class="app-btn app-btn--outline app-btn--sm toggle-btn" id="lessonHighlightBtn" aria-pressed="false">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M12 20h9"></path>
                       <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
@@ -756,18 +788,18 @@
                   </div>
                   <div class="audio-waveform" id="audioWaveform" aria-hidden="true"></div>
                   <div class="audio-player__times">
-                    <span>01:24</span>
+                    <span id="audioCurrentTime">01:24</span>
                     <span>03:48</span>
                   </div>
                   <div class="audio-player__controls">
-                    <span class="audio-player__speed">1×</span>
+                    <button type="button" class="audio-player__speed" id="audioSpeedBtn" aria-label="Cambiar velocidad de reproducción">1×</button>
                     <div class="audio-player__center">
-                      <button type="button" class="icon-btn" aria-label="Anterior">‹</button>
-                      <button type="button" class="play-btn" data-play-toggle aria-label="Pausar">
+                      <button type="button" class="icon-btn" id="audioPrevBtn" aria-label="Retroceder 10 segundos">‹</button>
+                      <button type="button" class="play-btn is-paused" id="audioPlayBtn" data-play-toggle aria-label="Reproducir">
                         <span class="play-btn__pause" aria-hidden="true">❚❚</span>
                         <span class="play-btn__play" aria-hidden="true">▶</span>
                       </button>
-                      <button type="button" class="icon-btn" aria-label="Siguiente">›</button>
+                      <button type="button" class="icon-btn" id="audioNextBtn" aria-label="Adelantar 10 segundos">›</button>
                     </div>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -805,12 +837,12 @@
                 </div>
 
                 <div class="video-controls">
-                  <button type="button" class="video-controls__play" data-play-toggle aria-label="Pausar">
+                  <button type="button" class="video-controls__play is-paused" id="videoPlayBtn" data-play-toggle aria-label="Reproducir">
                     <span class="play-btn__pause" aria-hidden="true">❚❚</span>
                     <span class="play-btn__play" aria-hidden="true">▶</span>
                   </button>
-                  <span class="video-controls__time">01:24</span>
-                  <span class="progress-track"><span class="progress-fill" style="width: 37%"></span></span>
+                  <span class="video-controls__time" id="videoCurrentTime">01:24</span>
+                  <span class="progress-track"><span class="progress-fill" id="videoProgressFill" style="width: 37%"></span></span>
                   <span class="video-controls__time">03:48</span>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -902,11 +934,13 @@
 
             <form class="chat-input" id="chatForm">
               <input type="text" id="chatInput" class="chat-input__field" placeholder="Escribe tu duda..." aria-label="Escribe tu duda" autocomplete="off">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                <line x1="12" y1="19" x2="12" y2="23"></line>
-              </svg>
+              <button type="button" class="chat-input__mic" id="chatMicBtn" aria-label="Dictar pregunta por voz">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                  <line x1="12" y1="19" x2="12" y2="23"></line>
+                </svg>
+              </button>
               <button type="submit" class="chat-input__send" aria-label="Enviar mensaje">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"></circle>
@@ -917,6 +951,19 @@
             </form>
           </aside>
         </div>
+
+        <article class="ai-summary-card" id="aiSummaryCard">
+          <div class="extra-card__head">
+            <span class="status-chip status-chip--purple">SÍNTESIS IA · CIERRE DE LECTURA</span>
+            <button type="button" class="app-btn app-btn--outline app-btn--sm" id="saveSummaryBtn">Guardar en favoritos</button>
+          </div>
+          <h2 class="extra-card__title">Resumen clave de Herencia y polimorfismo</h2>
+          <ul class="check-list">
+            <li><span class="check-circle" aria-hidden="true">✓</span><span>La herencia permite crear clases hijas a partir de una clase base reutilizando atributos y métodos.</span></li>
+            <li><span class="check-circle" aria-hidden="true">✓</span><span>Conectar clases evita duplicar código: mejorar la clase padre beneficia a las subclases.</span></li>
+            <li><span class="check-circle" aria-hidden="true">✓</span><span>Cada clase hija puede añadir o especializar su propio comportamiento (polimorfismo).</span></li>
+          </ul>
+        </article>
 
         <div class="practice-banner">
           <span class="icon-box icon-box--white" aria-hidden="true">
@@ -1286,10 +1333,10 @@
         <div class="calendar-layout">
           <div class="calendar-card">
             <div class="calendar-card__header">
-              <h2 class="calendar-month-title">Noviembre 2026</h2>
+              <h2 class="calendar-month-title" id="calendarMonthTitle">Noviembre 2026</h2>
               <div class="calendar-nav-btns">
-                <button type="button" class="calendar-nav-btn" aria-label="Mes anterior">‹</button>
-                <button type="button" class="calendar-nav-btn" aria-label="Mes siguiente">›</button>
+                <button type="button" class="calendar-nav-btn" id="calendarPrevBtn" aria-label="Mes anterior">‹</button>
+                <button type="button" class="calendar-nav-btn" id="calendarNextBtn" aria-label="Mes siguiente">›</button>
               </div>
             </div>
 
@@ -1303,7 +1350,7 @@
               <span>Dom</span>
             </div>
 
-            <div class="calendar-grid">
+            <div class="calendar-grid" id="calendarGrid">
               <div class="cal-cell cal-cell--muted"><span>26</span></div>
               <div class="cal-cell cal-cell--muted"><span>27</span></div>
               <div class="cal-cell cal-cell--muted"><span>28</span></div>
@@ -1365,18 +1412,18 @@
 
             <div class="next-session-badge">
               <div class="next-session-date">
-                <span class="next-session-date__day">24</span>
-                <span class="next-session-date__month">NOV</span>
+                <span class="next-session-date__day" id="scheduledDayNum">24</span>
+                <span class="next-session-date__month" id="scheduledMonthShort">NOV</span>
               </div>
               <div>
-                <p class="next-session-date__weekday">Martes</p>
-                <p class="next-session-date__time">19:00 – 19:05</p>
+                <p class="next-session-date__weekday" id="scheduledWeekday">Martes</p>
+                <p class="next-session-date__time" id="scheduledTime">19:00 – 19:05</p>
               </div>
             </div>
 
-            <h3 class="scheduled-topic-title">Herencia</h3>
-            <p class="scheduled-topic-desc">Flashcards y preguntas rápidas para consolidar lo aprendido.</p>
-            <span class="status-chip status-chip--mint">5 min</span>
+            <h3 class="scheduled-topic-title" id="scheduledTopicTitle">Herencia</h3>
+            <p class="scheduled-topic-desc" id="scheduledTopicDesc">Flashcards y preguntas rápidas para consolidar lo aprendido.</p>
+            <span class="status-chip status-chip--mint" id="scheduledDuration">5 min</span>
 
             <hr class="scheduled-divider">
 
@@ -1590,13 +1637,29 @@
             </article>
 
             <article class="quiz-card">
-              <h2 class="side-info-card__title">Tu propuesta</h2>
+              <div class="quiz-card__top-row">
+                <h2 class="side-info-card__title">Tu propuesta</h2>
+                <button type="button" class="app-btn app-btn--outline app-btn--sm" id="voiceRecordBtn">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                    <line x1="12" y1="19" x2="12" y2="23"></line>
+                  </svg>
+                  <span id="voiceRecordLabel">Grabar nota de voz</span>
+                </button>
+              </div>
+
+              <div class="voice-status-bar" id="voiceStatusBar" hidden>
+                <span class="voice-dot" aria-hidden="true"></span>
+                <span id="voiceTimerText">Grabando · 00:00 / 01:00</span>
+              </div>
+
               <div class="proposal-box">
-                <textarea class="proposal-textarea" id="simProposalInput" rows="4" placeholder="Escribe tu respuesta..."></textarea>
-                <p class="proposal-box__helper">Puedes explicar tu idea con palabras o con un ejemplo de programación.</p>
+                <textarea class="proposal-textarea" id="simProposalInput" rows="4" placeholder="Escribe tu respuesta o graba una nota de voz..."></textarea>
+                <p class="proposal-box__helper">Puedes explicar tu idea con palabras, código o nota de voz (máx. 1 min con transcripción IA).</p>
               </div>
               <div class="proposal-footer">
-                <span class="quiz-card__note">NexIA te dará retroalimentación sobre tu propuesta.</span>
+                <span class="quiz-card__note" id="voiceFeedbackNote">NexIA te dará retroalimentación sobre tu propuesta.</span>
                 <button type="button" class="app-btn app-btn--primary app-btn--wide" data-nav-target="repaso-resumen">Enviar</button>
               </div>
             </article>
@@ -1808,11 +1871,11 @@
         </div>
 
         <div class="progress-toolbar">
-          <button type="button" class="period-pill">
-            <span>Este mes</span>
+          <button type="button" class="period-pill" id="progressPeriodBtn" aria-label="Cambiar periodo de métricas">
+            <span id="progressPeriodLabel">Este mes</span>
             <span aria-hidden="true">⌄</span>
           </button>
-          <span class="progress-toolbar__note">Tu aprendizaje en perspectiva</span>
+          <span class="progress-toolbar__note" id="progressPeriodNote">Tu aprendizaje en perspectiva</span>
         </div>
 
         <div class="stats-row">
@@ -1825,7 +1888,7 @@
                 </svg>
               </span>
               <div>
-                <p class="stat-card__value">8</p>
+                <p class="stat-card__value" id="progressCompletedVal">8</p>
                 <p class="stat-card__label">Temas completados</p>
               </div>
             </div>
@@ -1841,7 +1904,7 @@
                 </svg>
               </span>
               <div>
-                <p class="stat-card__value">76 %</p>
+                <p class="stat-card__value" id="progressAccuracyVal">76 %</p>
                 <p class="stat-card__label">Promedio de aciertos</p>
               </div>
             </div>
@@ -1856,7 +1919,7 @@
                 </svg>
               </span>
               <div>
-                <p class="stat-card__value">4</p>
+                <p class="stat-card__value" id="progressWeeksVal">4</p>
                 <p class="stat-card__label">Semanas de preparación</p>
               </div>
             </div>
@@ -1935,26 +1998,26 @@
                 <circle cx="128" cy="224" r="3.5" fill="#0F766E"/>
                 <circle cx="102" cy="124" r="3.5" fill="#0F766E"/>
 
-                <text x="180" y="30" text-anchor="middle" class="radar-label">Comprensión</text>
-                <text x="292" y="120" text-anchor="start" class="radar-label">Aplicación</text>
-                <text x="252" y="254" text-anchor="start" class="radar-label">Análisis</text>
-                <text x="108" y="254" text-anchor="end" class="radar-label">Síntesis</text>
-                <text x="68" y="120" text-anchor="end" class="radar-label">Razonamiento</text>
+                <text x="180" y="30" text-anchor="middle" class="radar-label radar-label--interactive" tabindex="0" role="button" data-competency="comprension">Comprensión</text>
+                <text x="292" y="120" text-anchor="start" class="radar-label radar-label--interactive" tabindex="0" role="button" data-competency="aplicacion">Aplicación</text>
+                <text x="252" y="254" text-anchor="start" class="radar-label radar-label--interactive" tabindex="0" role="button" data-competency="analisis">Análisis</text>
+                <text x="108" y="254" text-anchor="end" class="radar-label radar-label--interactive" tabindex="0" role="button" data-competency="sintesis">Síntesis</text>
+                <text x="68" y="120" text-anchor="end" class="radar-label radar-label--interactive" tabindex="0" role="button" data-competency="razonamiento">Razonamiento</text>
               </svg>
             </div>
           </article>
 
           <article class="progress-recommend-card">
             <div class="progress-recommend-card__head">
-              <h2 class="progress-recommend-card__title">Recomendación<br>de NexIA</h2>
+              <h2 class="progress-recommend-card__title" id="progressRecTitle">Recomendación<br>de NexIA</h2>
               <svg class="progress-recommend-card__illus" viewBox="0 0 160 125" aria-hidden="true"><use href="#illus-doc"></use></svg>
             </div>
 
-            <p class="progress-recommend-card__text">
+            <p class="progress-recommend-card__text" id="progressRecText">
               Tu comprensión está avanzando. Te recomendamos reforzar la aplicación práctica mediante ejercicios y simulaciones.
             </p>
 
-            <ul class="progress-recommend-card__list">
+            <ul class="progress-recommend-card__list" id="progressRecList">
               <li><span class="check-circle check-circle--white" aria-hidden="true">✓</span><span>Ejercicios de aplicación</span></li>
               <li><span class="check-circle check-circle--white" aria-hidden="true">✓</span><span>Simulaciones de casos reales</span></li>
             </ul>
@@ -1984,11 +2047,11 @@
           <div class="profile-hero-card__user">
             <img src="assets/img/avatar-usuario.png" alt="Estudiante NexIA" class="profile-hero-card__avatar">
             <div>
-              <h2 class="profile-hero-card__name">Estudiante NexIA</h2>
+              <h2 class="profile-hero-card__name" id="profileNameDisplay">Estudiante NexIA</h2>
               <p class="profile-hero-card__role">Cuenta de estudiante</p>
             </div>
           </div>
-          <button type="button" class="app-btn app-btn--outline app-btn--wide">Editar</button>
+          <button type="button" class="app-btn app-btn--outline app-btn--wide" id="editProfileBtn">Editar</button>
         </article>
 
         <div class="profile-grid">
@@ -2033,13 +2096,13 @@
                 <circle cx="12" cy="12" r="10"></circle>
                 <polyline points="12 6 12 12 16 14"></polyline>
               </svg>
-              <span>19:00 – 21:00</span>
+              <span id="profileScheduleDisplay">19:00 – 21:00</span>
             </div>
 
             <div class="setting-toggle-row">
               <span>Silenciar recordatorios fuera de mi horario</span>
               <label class="switch">
-                <input type="checkbox" checked aria-label="Silenciar recordatorios fuera de mi horario">
+                <input type="checkbox" id="silenceRemindersToggle" checked aria-label="Silenciar recordatorios fuera de mi horario">
                 <span class="switch__slider"></span>
               </label>
             </div>
@@ -2062,7 +2125,7 @@
             <div class="setting-toggle-row">
               <span>Recibir recordatorios de estudio</span>
               <label class="switch">
-                <input type="checkbox" checked aria-label="Recibir recordatorios de estudio">
+                <input type="checkbox" id="studyRemindersToggle" checked aria-label="Recibir recordatorios de estudio">
                 <span class="switch__slider"></span>
               </label>
             </div>
@@ -2090,7 +2153,7 @@
               <p class="profile-card__sub">Gestiona tu contraseña y las opciones de acceso.</p>
             </div>
           </div>
-          <button type="button" class="app-btn app-btn--outline">Configuración de seguridad</button>
+          <button type="button" class="app-btn app-btn--outline" id="securitySettingsBtn">Configuración de seguridad</button>
         </article>
 
         <div class="profile-logout-row">
@@ -2135,12 +2198,13 @@
               <input type="text" id="spaceTopicInput" class="form-input" placeholder="Ej. Herencia y polimorfismo">
             </div>
 
-            <div class="space-dropzone">
+            <div class="space-dropzone" id="spaceDropzone">
               <p class="space-dropzone__title">Material de aprendizaje</p>
               <p class="space-dropzone__sub">Arrastra tu material aquí o selecciona un archivo</p>
               <p class="space-dropzone__meta">PDF o DOCX · Tu contenido guía las preguntas</p>
               <input type="file" id="spaceFileInput" accept=".pdf,.doc,.docx" hidden>
               <button type="button" class="app-btn app-btn--outline app-btn--sm" id="spaceSelectFileBtn">Seleccionar archivo</button>
+              <p class="space-dropzone__meta" id="spaceSelectedFileHint"></p>
             </div>
 
             <div class="form-group">
@@ -2157,7 +2221,7 @@
               </div>
             </div>
 
-            <button type="button" class="app-btn app-btn--primary app-btn--full" id="generateSpaceBtn" data-nav-target="espacios-creado">Generar preguntas con IA</button>
+            <button type="button" class="app-btn app-btn--primary app-btn--full" id="generateSpaceBtn" data-nav-target="espacios-borrador">Generar preguntas con IA</button>
           </article>
 
           <aside class="spaces-promo-card">
@@ -2177,6 +2241,24 @@
         </div>
 
         <p class="view-footnote">Tus preguntas se generan a partir del tema y del material que adjuntes.</p>
+      </section>
+
+      <section class="app-view" data-view="espacios-borrador" data-group="espacios" data-title="Espacios compartidos">
+        <div class="view-header">
+          <p class="view-eyebrow">BORRADOR DE EVALUACIÓN · NO PUBLICADO</p>
+          <h1 class="view-title">Revisa y edita las preguntas IA</h1>
+          <p class="view-subtitle">Edita el texto, ajusta alternativas o elimina preguntas antes de publicar el espacio.</p>
+        </div>
+
+        <div class="draft-questions-list" id="draftQuestionsList"></div>
+
+        <div class="view-action-footer">
+          <p class="view-action-footer__hint" id="draftStatusHint">El espacio permanecerá oculto hasta que presiones «Aprobar y Publicar».</p>
+          <div class="view-action-footer__buttons">
+            <button type="button" class="app-btn app-btn--outline" data-nav-target="espacios-crear">Volver</button>
+            <button type="button" class="app-btn app-btn--primary app-btn--wide" id="approvePublishSpaceBtn" data-nav-target="espacios-creado">Aprobar y Publicar</button>
+          </div>
+        </div>
       </section>
 
       <section class="app-view" data-view="espacios-unirse" data-group="espacios" data-title="Espacios compartidos">
@@ -2205,16 +2287,17 @@
               <input type="text" id="spaceCodeInput" class="form-input" value="NX4821">
             </div>
 
-            <button type="button" class="app-btn app-btn--primary app-btn--full" data-nav-target="espacios-ejercicio">Continuar</button>
+            <button type="button" class="app-btn app-btn--primary app-btn--full" id="spaceJoinContinueBtn">Continuar</button>
 
             <hr class="scheduled-divider">
 
             <p class="view-eyebrow">ESPACIO ENCONTRADO</p>
-            <div class="space-found-card">
+            <p class="upload-error" id="spaceCodeNotFound" role="alert" hidden>No encontramos un espacio con ese código. Prueba con NX4821 o NX7392.</p>
+            <div class="space-found-card" id="spaceFoundCard">
               <div>
-                <h3 class="space-found-card__title">Herencia y polimorfismo</h3>
-                <p class="space-found-card__course">Programación orientada a objetos</p>
-                <p class="space-found-card__meta">Código NX4821 · 10 preguntas</p>
+                <h3 class="space-found-card__title" id="spaceFoundTitle">Herencia y polimorfismo</h3>
+                <p class="space-found-card__course" id="spaceFoundCourse">Programación orientada a objetos</p>
+                <p class="space-found-card__meta" id="spaceFoundMeta">Código NX4821 · 10 preguntas</p>
               </div>
               <button type="button" class="app-btn app-btn--primary" data-nav-target="espacios-ejercicio">Unirse</button>
             </div>
@@ -2542,7 +2625,7 @@ class Perro extends Animal {
             <p class="analysis-hero__meta">Código: NX4821 · 10 preguntas</p>
             <p class="analysis-hero__date">Creado el 20 de nov. de 2026</p>
           </div>
-          <button type="button" class="app-btn app-btn--white">Exportar reporte</button>
+          <button type="button" class="app-btn app-btn--white" id="exportSpaceReportBtn">Exportar reporte</button>
         </article>
 
         <div class="analysis-kpis">
@@ -2841,6 +2924,57 @@ class Perro extends Animal {
     </div>
   </div>
 
+  <div class="doubt-modal" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle" hidden>
+    <div class="doubt-modal__box">
+      <div class="doubt-modal__head">
+        <h2 class="doubt-modal__title" id="profileModalTitle">Editar perfil</h2>
+        <button type="button" class="mindmap-popover__close" id="profileModalClose" aria-label="Cerrar">×</button>
+      </div>
+      <div class="form-group">
+        <label for="profileNameInput" class="form-label">Nombre visible</label>
+        <input type="text" id="profileNameInput" class="form-input" value="Estudiante NexIA">
+      </div>
+      <div class="form-group">
+        <label for="profileScheduleInput" class="form-label">Horario preferido de estudio</label>
+        <input type="text" id="profileScheduleInput" class="form-input" value="19:00 – 21:00">
+      </div>
+      <p class="upload-error" id="profileModalError" role="alert" hidden></p>
+      <div class="doubt-modal__footer">
+        <button type="button" class="app-btn app-btn--outline app-btn--sm" id="cancelProfileBtn">Cancelar</button>
+        <button type="button" class="app-btn app-btn--primary app-btn--sm" id="saveProfileBtn">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="doubt-modal" id="securityModal" role="dialog" aria-modal="true" aria-labelledby="securityModalTitle" hidden>
+    <div class="doubt-modal__box">
+      <div class="doubt-modal__head">
+        <h2 class="doubt-modal__title" id="securityModalTitle">Configuración de seguridad</h2>
+        <button type="button" class="mindmap-popover__close" id="securityModalClose" aria-label="Cerrar">×</button>
+      </div>
+      <div class="form-group">
+        <label for="currentPasswordInput" class="form-label">Contraseña actual</label>
+        <input type="password" id="currentPasswordInput" class="form-input" placeholder="Ingresa tu contraseña actual">
+      </div>
+      <div class="form-group">
+        <label for="newPasswordInput" class="form-label">Nueva contraseña</label>
+        <input type="password" id="newPasswordInput" class="form-input" placeholder="Mínimo 6 caracteres">
+      </div>
+      <div class="form-group">
+        <label for="confirmPasswordInput" class="form-label">Confirmar nueva contraseña</label>
+        <input type="password" id="confirmPasswordInput" class="form-input" placeholder="Repite la nueva contraseña">
+      </div>
+      <p class="upload-error" id="securityModalError" role="alert" hidden></p>
+      <div class="doubt-modal__footer">
+        <button type="button" class="app-btn app-btn--outline app-btn--sm" id="cancelSecurityBtn">Cancelar</button>
+        <button type="button" class="app-btn app-btn--primary app-btn--sm" id="savePasswordBtn">Actualizar contraseña</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="student-toast" id="studentToast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/student-logic.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
