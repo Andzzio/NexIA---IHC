@@ -440,37 +440,42 @@
   color: #374151;
 }
 
-.recommend-banner {
+.docente-body .recommend-banner {
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding: 20px;
   border-radius: var(--radius-lg);
-  background: linear-gradient(120deg, #5558F5, #4338CA);
-  color: #fff;
+  background: linear-gradient(120deg, #4F46E5, #4338CA);
+  color: #FFFFFF;
   margin-bottom: 18px;
 }
 
-.recommend-banner__eyebrow {
+.docente-body .recommend-banner__eyebrow {
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;
-  opacity: 0.85;
+  color: #EEF2FF;
+  opacity: 1;
   margin-bottom: 6px;
 }
 
-.recommend-banner__title {
+.docente-body .recommend-banner__title {
   font-family: 'Sora', sans-serif;
   font-size: 1.2rem;
+  font-weight: 700;
+  color: #FFFFFF;
   margin-bottom: 6px;
 }
 
-.recommend-banner__text {
+.docente-body .recommend-banner__text {
   font-size: 0.9rem;
-  opacity: 0.92;
+  line-height: 1.45;
+  color: #EEF2FF;
+  opacity: 1;
 }
 
-.recommend-banner__actions {
+.docente-body .recommend-banner__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -478,15 +483,44 @@
   flex-shrink: 0;
 }
 
-.recommend-banner__report-btn {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.55);
-  color: #fff;
+.docente-body .recommend-banner__actions .app-btn {
+  min-height: 42px;
+  height: 42px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.recommend-banner__report-btn:hover {
-  background: rgba(255, 255, 255, 0.24);
-  color: #fff;
+.docente-body .recommend-banner .app-btn--white {
+  background: #FFFFFF;
+  border: 1px solid #FFFFFF;
+  color: #4338CA;
+  font-weight: 700;
+}
+
+.docente-body .recommend-banner .app-btn--white:hover {
+  background: #EEF2FF;
+  border-color: #EEF2FF;
+  color: #3730A3;
+}
+
+.docente-body .recommend-banner .recommend-banner__report-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid #FFFFFF;
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.docente-body .recommend-banner .recommend-banner__report-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: #FFFFFF;
+  color: #FFFFFF;
+}
+
+.docente-body .recommend-banner :is(button):focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
 }
 
 .activity-plan-pill {
@@ -2538,7 +2572,7 @@
   .chart-card__head,
   .student-filter-bar,
   .draft-card__head,
-  .recommend-banner {
+  .docente-body .recommend-banner {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
