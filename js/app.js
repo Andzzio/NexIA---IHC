@@ -593,11 +593,13 @@ const shareSpaceCodeBtn = document.getElementById('shareSpaceCodeBtn');
 const copyCodeFeedback = document.getElementById('copyCodeFeedback');
 
 function handleCopySpaceCode() {
+  const codeTextEl = document.getElementById('createdSpaceCodeText');
+  const code = (codeTextEl ? codeTextEl.textContent : 'NX4821').trim() || 'NX4821';
   if (navigator.clipboard) {
-    navigator.clipboard.writeText('NX4821').catch(() => {});
+    navigator.clipboard.writeText(code).catch(() => {});
   }
   if (copyCodeFeedback) {
-    copyCodeFeedback.textContent = 'Código NX4821 copiado al portapapeles. Compártelo con tu grupo.';
+    copyCodeFeedback.textContent = `Código ${code} copiado al portapapeles. Compártelo con tu grupo.`;
   }
 }
 
@@ -1437,10 +1439,11 @@ function showStudentToast(message) {
   }, 2600);
 }
 
-/* 1. Lección: navegación de conceptos, Favorito y Subrayar */
+/* 1. Lección: navegación de conceptos multi-curso, Favorito y Subrayar */
 const conceptPrevBtn = document.getElementById('conceptPrevBtn');
 const conceptNextBtn = document.getElementById('conceptNextBtn');
 const conceptNavLabel = document.getElementById('conceptNavLabel');
+const lessonCourseTitle = document.getElementById('lessonCourseTitle');
 const lessonSubtitle = document.getElementById('lessonSubtitle');
 const lessonTitle = document.getElementById('lessonTitle');
 const lessonReadingTime = document.getElementById('lessonReadingTime');
@@ -1454,16 +1457,19 @@ const lessonCaption = document.getElementById('lessonCaption');
 const lessonFavoriteBtn = document.getElementById('lessonFavoriteBtn');
 const lessonHighlightBtn = document.getElementById('lessonHighlightBtn');
 
+let currentCourseId = 'poo';
 let currentConceptIndex = 1;
 const bookmarkedConcepts = new Set();
 const highlightedConcepts = new Set();
 
 function renderLessonConcept(delta) {
   if (!studentLogic) return;
-  const step = studentLogic.getConceptStep(currentConceptIndex, delta);
+  const step = studentLogic.getCourseConceptStep(currentCourseId, currentConceptIndex, delta);
+  currentCourseId = step.courseId;
   currentConceptIndex = step.index;
   const { concept } = step;
 
+  if (lessonCourseTitle) lessonCourseTitle.textContent = step.courseTitle;
   if (conceptNavLabel) conceptNavLabel.textContent = step.label;
   if (lessonSubtitle) lessonSubtitle.textContent = `${concept.title} · ${step.label}`;
   if (lessonTitle) lessonTitle.textContent = concept.title;
@@ -1497,6 +1503,15 @@ function renderLessonConcept(delta) {
   }
 }
 
+document.addEventListener('click', (event) => {
+  const courseTrigger = event.target.closest('[data-course]');
+  if (!courseTrigger || !studentLogic) return;
+  currentCourseId = courseTrigger.dataset.course || 'poo';
+  const requestedIdx = courseTrigger.dataset.conceptIndex;
+  currentConceptIndex = requestedIdx !== undefined ? Number(requestedIdx) : 0;
+  renderLessonConcept(0);
+});
+
 if (conceptPrevBtn) {
   conceptPrevBtn.addEventListener('click', () => renderLessonConcept(-1));
 }
@@ -1506,7 +1521,8 @@ if (conceptNextBtn) {
 
 if (lessonFavoriteBtn && studentLogic) {
   lessonFavoriteBtn.addEventListener('click', () => {
-    const concept = studentLogic.LESSON_CONCEPTS[currentConceptIndex];
+    const step = studentLogic.getCourseConceptStep(currentCourseId, currentConceptIndex, 0);
+    const { concept } = step;
     if (!concept) return;
     const isNowSaved = studentLogic.toggleConceptState(bookmarkedConcepts, concept.id);
     lessonFavoriteBtn.setAttribute('aria-pressed', String(isNowSaved));
@@ -1531,7 +1547,7 @@ if (lessonFavoriteBtn && studentLogic) {
           <div class="saved-preview">
             <p class="saved-preview__text">${concept.text}</p>
           </div>
-          <button type="button" class="app-btn app-btn--primary app-btn--full" data-nav-target="leccion">Ver contenido</button>
+          <button type="button" class="app-btn app-btn--primary app-btn--full" data-nav-target="leccion" data-course="${step.courseId}" data-concept-index="${step.index}">Ver contenido</button>
         `;
         savedGrid.prepend(card);
         applySavedFilters();
@@ -1546,7 +1562,8 @@ if (lessonFavoriteBtn && studentLogic) {
 
 if (lessonHighlightBtn && studentLogic) {
   lessonHighlightBtn.addEventListener('click', () => {
-    const concept = studentLogic.LESSON_CONCEPTS[currentConceptIndex];
+    const step = studentLogic.getCourseConceptStep(currentCourseId, currentConceptIndex, 0);
+    const { concept } = step;
     if (!concept) return;
     const active = studentLogic.toggleConceptState(highlightedConcepts, concept.id);
     lessonHighlightBtn.setAttribute('aria-pressed', String(active));
@@ -1651,32 +1668,29 @@ if (calendarGrid && studentLogic) {
   renderCalendarMonth(0);
 }
 
-/* 3. Análisis del espacio: Exportar reporte CSV */
+/* 3. Análisis del espacio: Exportar reporte CSV dinámico */
+let activeSpaceCode = 'NX4821';
 const exportSpaceReportBtn = document.getElementById('exportSpaceReportBtn');
 if (exportSpaceReportBtn && studentLogic) {
   exportSpaceReportBtn.addEventListener('click', () => {
+    const space = studentLogic.lookupSpaceByCode(activeSpaceCode) || studentLogic.lookupSpaceByCode('NX4821');
     const csv = studentLogic.buildSpaceReportCsv({
-      title: 'Herencia y polimorfismo',
-      code: 'NX4821',
-      participants: 24,
-      accuracy: '68%',
-      topics: [
-        { name: 'Herencia', score: '80%' },
-        { name: 'Polimorfismo', score: '40%' },
-        { name: 'Sobreescritura de métodos', score: '60%' },
-        { name: 'Clases abstractas', score: '80%' }
-      ]
+      title: space.title,
+      code: space.code,
+      participants: space.participants,
+      accuracy: space.accuracy,
+      topics: (space.topicBars || []).map((t) => ({ name: t.name, score: `${t.pct}%` }))
     });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'reporte-espacio-NX4821.csv';
+    link.download = `reporte-espacio-${space.code}.csv`;
     document.body.appendChild(link);
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-    showStudentToast('Reporte CSV descargado (reporte-espacio-NX4821.csv).');
+    showStudentToast(`Reporte CSV descargado (reporte-espacio-${space.code}.csv).`);
   });
 }
 
@@ -1901,6 +1915,7 @@ function updateSpaceLookup() {
   if (!studentLogic || !spaceCodeInput) return null;
   const found = studentLogic.lookupSpaceByCode(spaceCodeInput.value);
   if (found) {
+    activeSpaceCode = found.code;
     if (spaceFoundCard) spaceFoundCard.hidden = false;
     if (spaceCodeNotFound) spaceCodeNotFound.hidden = true;
     if (spaceFoundTitle) spaceFoundTitle.textContent = found.title;
@@ -1920,6 +1935,7 @@ if (spaceJoinContinueBtn) {
   spaceJoinContinueBtn.addEventListener('click', () => {
     const found = updateSpaceLookup();
     if (found) {
+      renderActiveSpaceViews(found.code);
       navigateToView('espacios-ejercicio');
     } else {
       showStudentToast('Ingresa un código válido (ej. NX4821 o NX7392).');
@@ -2051,10 +2067,248 @@ if (chatMicBtn && chatInput && studentLogic) {
     showStudentToast('Escuchando tu consulta...');
     window.setTimeout(() => {
       chatMicBtn.classList.remove('is-listening');
-      chatInput.value = studentLogic.getVoicePromptSample(currentConceptIndex);
+      chatInput.value = studentLogic.getVoicePromptSample(currentConceptIndex, currentCourseId);
       chatInput.focus();
       showStudentToast('Consulta transcrita. Presiona enviar para preguntar al Tutor IA.');
     }, 700);
   });
 }
+
+/* 9. Pilar 1 — Espacios compartidos dinámicos (NX4821, NX7392 y nuevos creados) */
+const spacesListContainer = document.getElementById('spacesListContainer');
+const spacesListCount = document.getElementById('spacesListCount');
+const createdSpaceCodeText = document.getElementById('createdSpaceCodeText');
+
+const spaceExerciseTitle = document.getElementById('spaceExerciseTitle');
+const spaceExerciseCodeChip = document.getElementById('spaceExerciseCodeChip');
+const spaceExerciseQuestion = document.getElementById('spaceExerciseQuestion');
+const spaceExerciseOptionsWrap = document.getElementById('spaceExerciseOptions');
+const spaceExerciseCodeLang = document.getElementById('spaceExerciseCodeLang');
+const spaceExerciseCodePre = document.getElementById('spaceExerciseCodePre');
+const spaceExerciseTipTitle = document.getElementById('spaceExerciseTipTitle');
+const spaceExerciseTipText = document.getElementById('spaceExerciseTipText');
+
+const analysisTitle = document.getElementById('analysisTitle');
+const analysisMeta = document.getElementById('analysisMeta');
+const analysisDate = document.getElementById('analysisDate');
+const analysisParticipants = document.getElementById('analysisParticipants');
+const analysisAccuracy = document.getElementById('analysisAccuracy');
+const analysisAvgQuestions = document.getElementById('analysisAvgQuestions');
+const analysisAvgTime = document.getElementById('analysisAvgTime');
+const analysisTopicBars = document.getElementById('analysisTopicBars');
+const analysisRecTitle = document.getElementById('analysisRecTitle');
+const analysisRecText = document.getElementById('analysisRecText');
+const analysisRecNext = document.getElementById('analysisRecNext');
+const analysisHardTableBody = document.getElementById('analysisHardTableBody');
+
+function renderActiveSpaceViews(code) {
+  if (!studentLogic) return;
+  const space = studentLogic.lookupSpaceByCode(code) || studentLogic.lookupSpaceByCode('NX4821');
+  if (!space) return;
+  activeSpaceCode = space.code;
+
+  if (spaceExerciseTitle) spaceExerciseTitle.textContent = space.title;
+  if (spaceExerciseCodeChip) spaceExerciseCodeChip.textContent = space.code;
+  if (space.exercise) {
+    if (spaceExerciseQuestion) spaceExerciseQuestion.textContent = space.exercise.question;
+    if (spaceExerciseCodeLang) spaceExerciseCodeLang.textContent = space.exercise.codeLang;
+    if (spaceExerciseCodePre) {
+      const codeHtml = space.exercise.codeLines
+        .map((line, i) => `<span class="ln">${String(i + 1).padStart(2, '0')}</span>${line.replace(/</g, '&lt;').replace(/>/g, '&gt;')}`)
+        .join('\n');
+      spaceExerciseCodePre.innerHTML = `<code>${codeHtml}</code>`;
+    }
+    if (spaceExerciseTipTitle) spaceExerciseTipTitle.textContent = space.exercise.tipTitle;
+    if (spaceExerciseTipText) spaceExerciseTipText.textContent = space.exercise.tipText;
+    if (spaceExerciseOptionsWrap) {
+      spaceExerciseOptionsWrap.innerHTML = space.exercise.options
+        .map((opt, idx) => `
+          <button type="button" class="quiz-option ${idx === 0 ? 'is-selected' : ''}" role="radio" aria-checked="${idx === 0 ? 'true' : 'false'}">
+            <span class="quiz-option__mark" aria-hidden="true"></span>
+            <span class="quiz-option__text">${opt}</span>
+          </button>
+        `)
+        .join('');
+    }
+  }
+
+  if (analysisTitle) analysisTitle.textContent = space.title;
+  if (analysisMeta) analysisMeta.textContent = `Código: ${space.code} · ${space.questions} preguntas`;
+  if (analysisDate) analysisDate.textContent = space.createdAt;
+  if (analysisParticipants) analysisParticipants.textContent = String(space.participants);
+  if (analysisAccuracy) analysisAccuracy.textContent = space.accuracy;
+  if (analysisAvgQuestions) analysisAvgQuestions.textContent = space.avgScore;
+  if (analysisAvgTime) analysisAvgTime.textContent = space.avgTime;
+
+  if (analysisTopicBars && space.topicBars) {
+    analysisTopicBars.innerHTML = space.topicBars
+      .map((bar) => `
+        <div class="topic-bar-item">
+          <div class="topic-bar-item__head"><span>${bar.name}</span><span class="space-code-text">${bar.pct}%</span></div>
+          <div class="progress-track"><span class="progress-fill" style="width: ${bar.pct}%"></span></div>
+        </div>
+      `)
+      .join('');
+  }
+
+  if (space.recommendation) {
+    if (analysisRecTitle) analysisRecTitle.textContent = space.recommendation.title;
+    if (analysisRecText) analysisRecText.textContent = space.recommendation.text;
+    if (analysisRecNext) analysisRecNext.textContent = space.recommendation.nextTitle;
+  }
+
+  if (analysisHardTableBody && space.hardQuestions) {
+    analysisHardTableBody.innerHTML = space.hardQuestions
+      .map((hq) => `
+        <tr>
+          <td class="space-code-text">${hq.num}</td>
+          <td>
+            <p class="difficulty-table__q">${hq.text}</p>
+            <p class="difficulty-table__topic">${hq.topic}</p>
+          </td>
+          <td><span class="status-chip status-chip--purple">${hq.pct}</span></td>
+        </tr>
+      `)
+      .join('');
+  }
+}
+
+if (spaceExerciseOptionsWrap) {
+  spaceExerciseOptionsWrap.addEventListener('click', (event) => {
+    const opt = event.target.closest('.quiz-option');
+    if (!opt) return;
+    spaceExerciseOptionsWrap.querySelectorAll('.quiz-option').forEach((item) => {
+      item.classList.remove('is-selected');
+      item.setAttribute('aria-checked', 'false');
+    });
+    opt.classList.add('is-selected');
+    opt.setAttribute('aria-checked', 'true');
+  });
+}
+
+document.addEventListener('click', (event) => {
+  const spaceTrigger = event.target.closest('[data-space-code]');
+  if (spaceTrigger) {
+    renderActiveSpaceViews(spaceTrigger.dataset.spaceCode);
+    return;
+  }
+  const joinCardBtn = event.target.closest('#spaceFoundCard [data-nav-target="espacios-ejercicio"]');
+  if (joinCardBtn) {
+    renderActiveSpaceViews(activeSpaceCode);
+  }
+});
+
+if (approvePublishSpaceBtn && studentLogic) {
+  approvePublishSpaceBtn.addEventListener('click', () => {
+    const topic = spaceTopicInput ? spaceTopicInput.value.trim() : '';
+    const created = studentLogic.registerSharedSpace({
+      title: topic || 'Nuevo espacio colaborativo',
+      course: 'Programación orientada a objetos',
+      questions: draftQuestions.length
+    });
+    activeSpaceCode = created.code;
+    if (createdSpaceTitle) createdSpaceTitle.textContent = created.title;
+    if (createdSpaceQty) createdSpaceQty.textContent = `${created.questions} preguntas`;
+    if (createdSpaceCodeText) createdSpaceCodeText.textContent = created.code;
+    renderActiveSpaceViews(created.code);
+
+    if (spacesListContainer) {
+      const card = document.createElement('article');
+      card.className = 'space-list-card';
+      card.innerHTML = `
+        <div class="space-list-card__preview space-list-card__preview--dark">
+          <p class="code-block__lang">ESPACIO IA · ${created.code}</p>
+          <pre class="code-block__pre"><code>${created.title}\n${created.questions} preguntas generadas</code></pre>
+        </div>
+        <div class="space-list-card__body">
+          <span class="status-chip status-chip--purple">${created.tag}</span>
+          <h3 class="space-list-card__title">${created.title}</h3>
+          <p class="space-list-card__desc">${created.desc}</p>
+          <div class="space-list-card__meta">
+            <span class="space-code-text">Código: ${created.code}</span>
+            <span>${created.participants} participante</span>
+          </div>
+          <div class="space-list-card__footer">
+            <div class="avatar-stack">
+              <span class="avatar-mini avatar-mini--purple">TÚ</span>
+              <span class="avatar-stack__more">Recién creado</span>
+            </div>
+            <button type="button" class="app-btn app-btn--primary app-btn--wide" data-nav-target="espacios-analisis" data-space-code="${created.code}">Ver análisis</button>
+          </div>
+        </div>
+      `;
+      spacesListContainer.prepend(card);
+      if (spacesListCount) {
+        const totalSpaces = spacesListContainer.querySelectorAll('.space-list-card').length;
+        spacesListCount.textContent = `${totalSpaces} espacios para seguir aprendiendo en equipo`;
+      }
+    }
+    showStudentToast(`Espacio publicado con código ${created.code} y añadido a Mis espacios.`);
+  });
+}
+
+/* 10. Pilar 1 — Repaso diferenciado (Herencia, Polimorfismo, Matemática) */
+const practiceSubtitle = document.getElementById('practiceSubtitle');
+const practiceIntro = document.getElementById('practiceIntro');
+const practiceCodeLang = document.getElementById('practiceCodeLang');
+const practiceCodePre = document.getElementById('practiceCodePre');
+const practiceQuestion = document.getElementById('practiceQuestion');
+const practiceOptionsWrap = document.getElementById('practiceOptions');
+const practiceUmlParent = document.getElementById('practiceUmlParent');
+const practiceUmlMethod = document.getElementById('practiceUmlMethod');
+const practiceUmlChild = document.getElementById('practiceUmlChild');
+const practiceUmlChildMethod = document.getElementById('practiceUmlChildMethod');
+const practiceTipTitle = document.getElementById('practiceTipTitle');
+const practiceTipText = document.getElementById('practiceTipText');
+
+function renderPracticeExercise(topicKey) {
+  if (!studentLogic) return;
+  const ex = studentLogic.getPracticeExercise(topicKey);
+  if (practiceSubtitle) practiceSubtitle.textContent = ex.subtitle;
+  if (practiceIntro) practiceIntro.textContent = ex.intro;
+  if (practiceCodeLang) practiceCodeLang.textContent = ex.codeLang;
+  if (practiceCodePre) {
+    const codeHtml = ex.codeLines
+      .map((line, i) => `<span class="ln">${i + 1}</span>${line.replace(/</g, '&lt;').replace(/>/g, '&gt;')}`)
+      .join('\n');
+    practiceCodePre.innerHTML = `<code>${codeHtml}</code>`;
+  }
+  if (practiceQuestion) practiceQuestion.textContent = ex.question;
+  if (practiceOptionsWrap) {
+    practiceOptionsWrap.innerHTML = ex.options
+      .map((opt) => `
+        <button type="button" class="quiz-option quiz-option--left-radio" role="radio" aria-checked="false">
+          <span class="quiz-option__mark" aria-hidden="true"></span>
+          <span class="quiz-option__text">${opt}</span>
+        </button>
+      `)
+      .join('');
+  }
+  if (practiceUmlParent) practiceUmlParent.textContent = ex.umlParent;
+  if (practiceUmlMethod) practiceUmlMethod.textContent = ex.umlMethod;
+  if (practiceUmlChild) practiceUmlChild.textContent = ex.umlChild;
+  if (practiceUmlChildMethod) practiceUmlChildMethod.textContent = ex.umlChildMethod;
+  if (practiceTipTitle) practiceTipTitle.textContent = ex.tipTitle;
+  if (practiceTipText) practiceTipText.textContent = ex.tipText;
+}
+
+if (practiceOptionsWrap) {
+  practiceOptionsWrap.addEventListener('click', (event) => {
+    const opt = event.target.closest('.quiz-option');
+    if (!opt) return;
+    practiceOptionsWrap.querySelectorAll('.quiz-option').forEach((item) => {
+      item.classList.remove('is-selected');
+      item.setAttribute('aria-checked', 'false');
+    });
+    opt.classList.add('is-selected');
+    opt.setAttribute('aria-checked', 'true');
+  });
+}
+
+document.addEventListener('click', (event) => {
+  const practiceTrigger = event.target.closest('[data-practice-topic]');
+  if (!practiceTrigger) return;
+  renderPracticeExercise(practiceTrigger.dataset.practiceTopic);
+});
+
 
