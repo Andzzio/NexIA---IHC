@@ -2,13 +2,21 @@
 
 const views = document.querySelectorAll('.app-view');
 const sidebarButtons = document.querySelectorAll('.sidebar-nav__btn');
+const sidebarUserBtn = document.getElementById('sidebarUserBtn');
 const bottomNavButtons = document.querySelectorAll('.bottom-nav__btn');
 const breadcrumbCurrent = document.getElementById('breadcrumbCurrent');
 const appSidebar = document.getElementById('appSidebar');
 const appSidebarToggle = document.getElementById('appSidebarToggle');
 const desktopSidebarToggle = document.getElementById('desktopSidebarToggle');
+let activateAnaliticaTab = null;
 
-function navigateToView(targetViewId) {
+function navigateToView(targetViewId, { skipScrollReset = false } = {}) {
+  if (targetViewId === 'tendencia') {
+    navigateToView('analitica', { skipScrollReset });
+    if (typeof activateAnaliticaTab === 'function') activateAnaliticaTab('tendencia');
+    return;
+  }
+
   let activeView = null;
   views.forEach((view) => {
     const active = view.dataset.view === targetViewId;
@@ -28,6 +36,13 @@ function navigateToView(targetViewId) {
     else btn.removeAttribute('aria-current');
   });
 
+  if (sidebarUserBtn) {
+    const isProfile = activeGroup === 'perfil';
+    sidebarUserBtn.classList.toggle('is-active', isProfile);
+    if (isProfile) sidebarUserBtn.setAttribute('aria-current', 'page');
+    else sidebarUserBtn.removeAttribute('aria-current');
+  }
+
   bottomNavButtons.forEach((btn) => {
     const isActive = btn.dataset.navGroup === activeGroup;
     btn.classList.toggle('is-active', isActive);
@@ -36,14 +51,29 @@ function navigateToView(targetViewId) {
   });
 
   if (appSidebar) appSidebar.classList.remove('is-open');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (!skipScrollReset) {
+    const mainContainer = document.querySelector('.app-main');
+    if (mainContainer && typeof mainContainer.scrollTo === 'function') {
+      mainContainer.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 }
 
 document.addEventListener('click', (event) => {
   const trigger = event.target.closest('[data-nav-target]');
   if (!trigger) return;
   const targetViewId = trigger.dataset.navTarget;
-  if (targetViewId) navigateToView(targetViewId);
+  const scrollTargetId = trigger.dataset.scrollTarget;
+  if (targetViewId) {
+    navigateToView(targetViewId, { skipScrollReset: Boolean(scrollTargetId) });
+    if (scrollTargetId) {
+      const targetEl = document.getElementById(scrollTargetId);
+      if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }
 });
 
 if (appSidebarToggle && appSidebar) {
@@ -62,15 +92,31 @@ function showToast(message) {
   showToast._t = setTimeout(() => { toast.hidden = true; }, 2800);
 }
 
+let lastFocusedBeforeModal = null;
+
 function openModal(id) {
   const modal = document.getElementById(id);
-  if (modal) modal.hidden = false;
+  if (!modal) return;
+  if (document.activeElement && typeof document.activeElement.focus === 'function') {
+    lastFocusedBeforeModal = document.activeElement;
+  }
+  modal.hidden = false;
   document.body.style.overflow = 'hidden';
+  const focusTarget = typeof modal.querySelector === 'function'
+    ? (modal.querySelector('.doc-modal__close') || modal.querySelector('button, input, textarea, select'))
+    : null;
+  if (focusTarget && typeof focusTarget.focus === 'function') {
+    focusTarget.focus();
+  }
 }
 
 function closeModals() {
   document.querySelectorAll('.doc-modal').forEach((m) => { m.hidden = true; });
   document.body.style.overflow = '';
+  if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+    lastFocusedBeforeModal.focus();
+    lastFocusedBeforeModal = null;
+  }
 }
 
 document.addEventListener('click', (event) => {
@@ -344,12 +390,67 @@ const trendWeeks = [
 ];
 
 const wordClusters = [
-  { word: 'polimorfismo', count: 18, examples: ['“No sé si es lo mismo que overload…”', '“En el ejemplo del animal me perdí.”'] },
-  { word: 'confuso', count: 12, examples: ['“La lectura estuvo densa en la parte media.”', '“Necesito un ejemplo más simple.”'] },
-  { word: 'ejemplo', count: 11, examples: ['“El snippet del perro/gato ayudó.”', '“Quiero más casos prácticos.”'] },
-  { word: 'override', count: 9, examples: ['“¿Siempre hay que poner la anotación?”'] },
-  { word: 'abstracto', count: 8, examples: ['“¿Se puede crear un objeto abstracto?”'] },
-  { word: 'claro', count: 7, examples: ['“La intro de herencia sí se entendió.”'] }
+  {
+    id: 'cl-polimorfismo',
+    word: 'polimorfismo',
+    title: 'Polimorfismo vs. sobrecarga',
+    mentionPct: 45,
+    count: 18,
+    summary: 'Confusión sobre cuándo se resuelve el método en ejecución frente a la sobrecarga.',
+    examples: [
+      { source: 'Texto abierto', quote: '“No sé si es lo mismo que overload o en qué instante decide qué método correr.”' },
+      { source: 'Nota de voz transcrita', quote: '“En el ejemplo del animal me perdí al declarar la variable con el tipo de la clase padre.”' },
+      { source: 'Texto abierto', quote: '“Entiendo la definición, pero me cuesta predecir la salida en jerarquías de tres niveles.”' }
+    ]
+  },
+  {
+    id: 'cl-ejemplos',
+    word: 'ejemplos simples',
+    title: 'Necesidad de ejemplos aplicados simples',
+    mentionPct: 30,
+    count: 12,
+    summary: 'Piden pasar más rápido de la teoría formal a casos breves ejecutables.',
+    examples: [
+      { source: 'Nota de voz transcrita', quote: '“La lectura estuvo densa en la parte media; con dos ejemplos más cortos quedaría clarísimo.”' },
+      { source: 'Texto abierto', quote: '“El snippet del perro/gato ayudó bastante, quiero más casos prácticos parecidos.”' }
+    ]
+  },
+  {
+    id: 'cl-override',
+    word: 'override',
+    title: 'Reglas de sobreescritura (@Override)',
+    mentionPct: 23,
+    count: 9,
+    summary: 'Dudas sobre firma exacta, tipo de retorno y obligatoriedad de la anotación.',
+    examples: [
+      { source: 'Texto abierto', quote: '“¿Siempre hay que poner la anotación @Override o el código compila igual sin ella?”' },
+      { source: 'Nota de voz transcrita', quote: '“Cambié un parámetro en la hija pensando que sobreescribía y se comportó distinto.”' }
+    ]
+  },
+  {
+    id: 'cl-abstracto',
+    word: 'clases abstractas',
+    title: 'Instanciación y clases abstractas',
+    mentionPct: 20,
+    count: 8,
+    summary: 'Inquietudes sobre métodos sin cuerpo y diferencia práctica frente a interfaces.',
+    examples: [
+      { source: 'Texto abierto', quote: '“¿Se puede crear un objeto directamente desde una clase abstracta si tiene constructor?”' },
+      { source: 'Texto abierto', quote: '“No distingo cuándo conviene más una clase abstracta en lugar de una interfaz.”' }
+    ]
+  },
+  {
+    id: 'cl-herencia',
+    word: 'super() y herencia',
+    title: 'Herencia y llamadas super()',
+    mentionPct: 18,
+    count: 7,
+    summary: 'Consultas menores sobre orden de constructores y visibilidad protected.',
+    examples: [
+      { source: 'Nota de voz transcrita', quote: '“La introducción de herencia sí estuvo clara, solo dudé en dónde va exactamente super().”' },
+      { source: 'Texto abierto', quote: '“Quisiera repasar la diferencia práctica entre protected y private en subclases.”' }
+    ]
+  }
 ];
 
 /* ——— Priorización de tarjetas críticas (HU-022) ——— */
@@ -970,12 +1071,40 @@ function triggerReportDownload(filename, content, mimeType) {
   }
 }
 
+function formatSpanishToday(date = new Date()) {
+  const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  return `${date.getDate()} de ${months[date.getMonth()]} de ${date.getFullYear()}`;
+}
+
+function formatShortSlashDate(date = new Date()) {
+  const dd = String(date.getDate()).padStart(2, '0');
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  return `${dd}/${mm}/${date.getFullYear()}`;
+}
+
+function buildPrintablePdfHtml({ course, date, moduleLabel, assimilation, participation, bars }) {
+  const sortedBars = [...(bars || [])].sort((a, b) => b.error - a.error);
+  const barsHtml = sortedBars.map((b) => `
+    <div style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:4px;">
+        <span>${escapeHtml(b.name)}</span>
+        <span>${b.error}% error</span>
+      </div>
+      <div style="height:10px;background:#E5E7EB;border-radius:999px;overflow:hidden;">
+        <div style="width:${b.error}%;height:100%;background:${b.error >= 60 ? '#DC2626' : b.error >= 40 ? '#F59E0B' : '#5B5FEF'};"></div>
+      </div>
+    </div>
+  `).join('');
+
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Reporte Preclase — ${escapeHtml(course)}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#1E1E2E;-webkit-print-color-adjust:exact;print-color-adjust:exact;}h1{margin:0 0 6px;font-size:22px;}h2{margin:22px 0 10px;font-size:15px;}table{border-collapse:collapse;width:100%;margin-top:8px;font-size:13px;}th,td{border:1px solid #D1D5DB;padding:8px 10px;text-align:left;}th{background:#F3F4F6;}</style></head><body><h1>${escapeHtml(course)}</h1><p>Fecha: ${escapeHtml(date)} · Módulo: ${escapeHtml(moduleLabel)} · Asimilación general: <strong>${escapeHtml(assimilation)}</strong> · Participación: <strong>${escapeHtml(participation)}</strong></p><h2>Errores frecuentes por concepto (gráfico)</h2>${barsHtml}<h2>Detalle por estudiante</h2><table><thead><tr><th>Estudiante</th><th>Estado</th><th>Acierto</th><th>Tiempo</th><th>Pistas</th></tr></thead><tbody>${students.map((s) => `<tr><td>${escapeHtml(s.name)}</td><td>${statusLabel(s.status)}</td><td>${s.score == null ? '—' : `${s.score}%`}</td><td>${s.time}</td><td>${s.hints}</td></tr>`).join('')}</tbody></table></body></html>`;
+}
+
 document.querySelectorAll('[data-export]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const format = btn.dataset.export;
     const feedback = document.getElementById('exportFeedback');
     const course = 'Programación Orientada a Objetos';
-    const date = '26/11/2026';
+    const date = formatShortSlashDate();
     const moduleLabel = moduleData[currentModuleKey]?.label || 'Todos los módulos';
     const assimilation = document.getElementById('kpiComprension')?.textContent || '64%';
     const participation = document.getElementById('kpiParticipacion')?.textContent || '78%';
@@ -1003,8 +1132,33 @@ document.querySelectorAll('[data-export]').forEach((btn) => {
       const csvContent = `\uFEFF${csvRows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n')}`;
       triggerReportDownload('Reporte_Preclase_POO.csv', csvContent, 'text/csv;charset=utf-8;');
     } else {
-      const printableHtml = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Reporte Preclase — ${course}</title></head><body style="font-family:Inter,Arial,sans-serif;padding:24px;color:#1E1E2E;"><h1>${course}</h1><p>Fecha: ${date} · Módulo: ${moduleLabel} · Asimilación general: <strong>${assimilation}</strong> · Participación: <strong>${participation}</strong></p><table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%;margin-top:16px;"><thead><tr><th>Estudiante</th><th>Estado</th><th>Acierto</th><th>Tiempo</th><th>Pistas</th></tr></thead><tbody>${students.map((s) => `<tr><td>${s.name}</td><td>${statusLabel(s.status)}</td><td>${s.score == null ? '—' : `${s.score}%`}</td><td>${s.time}</td><td>${s.hints}</td></tr>`).join('')}</tbody></table></body></html>`;
-      triggerReportDownload('Reporte_Preclase_POO_PDF.html', printableHtml, 'text/html;charset=utf-8;');
+      const printableHtml = buildPrintablePdfHtml({
+        course,
+        date,
+        moduleLabel,
+        assimilation,
+        participation,
+        bars: moduleData[currentModuleKey]?.bars
+      });
+      let printed = false;
+      try {
+        if (typeof window.open === 'function') {
+          const printWin = window.open('', '_blank', 'width=900,height=700');
+          if (printWin) {
+            printWin.document.open();
+            printWin.document.write(printableHtml);
+            printWin.document.close();
+            printWin.focus();
+            if (typeof printWin.print === 'function') printWin.print();
+            printed = true;
+          }
+        }
+      } catch {
+        printed = false;
+      }
+      if (!printed) {
+        triggerReportDownload('Reporte_Preclase_POO_PDF.html', printableHtml, 'text/html;charset=utf-8;');
+      }
     }
 
     try {
@@ -1023,7 +1177,7 @@ document.querySelectorAll('[data-export]').forEach((btn) => {
 
     feedback.hidden = false;
     feedback.textContent = format === 'pdf'
-      ? `PDF generado: ${course} · ${date} · Asimilación ${assimilation} · detalle de ${students.length} alumnos.`
+      ? `PDF (con gráfico y detalle de ${students.length} alumnos) generado: ${course} · ${date} · Asimilación ${assimilation}.`
       : `Excel (CSV) descargado: ${course} · ${date} · Asimilación ${assimilation} · ${students.length} alumnos.`;
     showToast(`Reporte ${format === 'excel' ? 'Excel' : 'PDF'} listo.`);
   });
@@ -1042,7 +1196,7 @@ setInterval(() => {
     setTimeout(() => pill.classList.remove('is-pulse'), 600);
   }
   const foot = document.getElementById('kpiParticipacionFoot');
-  if (foot && liveExtra % 3 === 0) {
+  if (foot && liveExtra % 3 === 0 && currentModuleKey === 'todos') {
     const done = Math.min(24, 19 + Math.floor(liveExtra / 3));
     foot.textContent = `${done} de 24 completaron`;
     document.getElementById('kpiParticipacion').textContent = `${Math.round((done / 24) * 100)}%`;
@@ -1208,7 +1362,7 @@ function renderActivities() {
         <button type="button" class="app-btn app-btn--sm ${a.isPlanned ? 'app-btn--primary' : 'app-btn--outline'}" data-plan-activity="${a.id}">
           ${a.isPlanned ? 'En plan de hoy ✓' : 'Planificar en sesión'}
         </button>
-        <button type="button" class="app-btn app-btn--sm app-btn--muted" data-open-activity="${a.id}">Ver detalle</button>
+        <button type="button" class="app-btn app-btn--sm app-btn--muted" data-open-activity="${a.id}">Ver ficha</button>
       </div>
     </article>
   `).join('') || '<p class="inline-hint">No hay dinámicas para ese filtro. Cambia a «Todas las duraciones» o desactiva «Ver recomendadas».</p>';
@@ -1314,13 +1468,26 @@ document.getElementById('activityDetailModal')?.addEventListener('click', (event
   openActivityDetailModal(id);
 });
 
-/* ——— Tendencia HU07 ——— */
+/* ——— Tendencia Histórica (HU-021) ——— */
 function renderTrendChart() {
   const svg = document.getElementById('trendChart');
+  const pillsWrap = document.getElementById('trendSummaryPills');
   if (!svg) return;
-  const w = 640;
-  const h = 280;
-  const pad = { t: 24, r: 24, b: 40, l: 48 };
+
+  const avg = Math.round(trendWeeks.reduce((acc, d) => acc + d.value, 0) / trendWeeks.length);
+  const last = trendWeeks[trendWeeks.length - 1];
+  const prev = trendWeeks[trendWeeks.length - 2] || last;
+  const delta = last.value - prev.value;
+  if (pillsWrap) {
+    pillsWrap.innerHTML = `
+      <span class="status-chip status-chip--purple">Promedio ciclo: ${avg}%</span>
+      <span class="status-chip ${delta >= 0 ? 'status-chip--mint' : 'status-chip--amber'}">Última (${last.week}): ${last.value}% (${delta >= 0 ? `+${delta}` : delta} pts)</span>
+    `;
+  }
+
+  const w = 680;
+  const h = 300;
+  const pad = { t: 22, r: 28, b: 54, l: 64 };
   const innerW = w - pad.l - pad.r;
   const innerH = h - pad.t - pad.b;
   const maxY = 100;
@@ -1337,28 +1504,47 @@ function renderTrendChart() {
 
   const line = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
   const dots = points.map((p, i) => `
-    <circle class="trend-dot" data-week-index="${i}" cx="${p.x}" cy="${p.y}" r="7" fill="#5558F5" stroke="#fff" stroke-width="2" />
+    <circle class="trend-dot" data-week-index="${i}" tabindex="0" role="button" aria-label="${p.week}: ${p.value}% de participación · Tema: ${escapeHtml(p.topic)}" cx="${p.x}" cy="${p.y}" r="7" fill="#5558F5" stroke="#fff" stroke-width="2" />
   `).join('');
-  const labels = points.map((p) => `<text x="${p.x}" y="${h - 12}" text-anchor="middle" class="trend-axis">${p.week}</text>`).join('');
+  const labels = points.map((p) => `<text x="${p.x}" y="${h - 24}" text-anchor="middle" class="trend-axis">${p.week}</text>`).join('');
+  const axisTitles = `
+    <text x="${pad.l + innerW / 2}" y="${h - 6}" text-anchor="middle" class="trend-axis">Semanas del ciclo</text>
+    <text x="16" y="${pad.t + innerH / 2}" text-anchor="middle" transform="rotate(-90 16 ${pad.t + innerH / 2})" class="trend-axis">% Participación</text>
+  `;
 
   svg.innerHTML = `
     ${grid}
     <path d="${line}" fill="none" stroke="#5558F5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
     ${dots}
     ${labels}
+    ${axisTitles}
   `;
 
   const tooltip = document.getElementById('trendTooltip');
+  const showPointTooltip = (pointIndex) => {
+    if (!tooltip) return;
+    const d = points[pointIndex];
+    if (!d) return;
+    const xPct = (d.x / w) * 100;
+    const yPct = (d.y / h) * 100;
+    const translateX = xPct > 78 ? '-92%' : xPct < 22 ? '-8%' : '-50%';
+    const showBelow = yPct < 38;
+    tooltip.hidden = false;
+    tooltip.innerHTML = `<strong>${d.week}: ${d.value}% participación</strong><br>Tema: ${escapeHtml(d.topic)}`;
+    tooltip.style.left = `${xPct.toFixed(1)}%`;
+    tooltip.style.top = showBelow ? `${(yPct + 6).toFixed(1)}%` : `${Math.max(4, yPct - 6).toFixed(1)}%`;
+    tooltip.style.transform = `translate(${translateX}, ${showBelow ? '0' : '-100%'})`;
+  };
+  const hidePointTooltip = () => {
+    if (tooltip) tooltip.hidden = true;
+  };
+
   svg.querySelectorAll('.trend-dot').forEach((dot) => {
-    dot.addEventListener('mouseenter', (e) => {
-      const d = points[Number(dot.dataset.weekIndex)];
-      tooltip.hidden = false;
-      tooltip.innerHTML = `<strong>${d.week}: ${d.value}%</strong><br>${d.topic}`;
-      const rect = svg.getBoundingClientRect();
-      tooltip.style.left = `${e.clientX - rect.left + 12}px`;
-      tooltip.style.top = `${e.clientY - rect.top - 12}px`;
-    });
-    dot.addEventListener('mouseleave', () => { tooltip.hidden = true; });
+    const idx = Number(dot.dataset.weekIndex);
+    dot.addEventListener('mouseenter', () => showPointTooltip(idx));
+    dot.addEventListener('focus', () => showPointTooltip(idx));
+    dot.addEventListener('mouseleave', hidePointTooltip);
+    dot.addEventListener('blur', hidePointTooltip);
   });
 }
 
@@ -2015,11 +2201,32 @@ function parseSupportedMediaUrl(rawUrl) {
   }
 
   if (host.includes('youtube.com') || host === 'youtu.be' || host.endsWith('.youtu.be')) {
-    const idMatch = url.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{6,})/);
-    const videoId = idMatch ? idMatch[1] : 'dQw4w9WgXcQ';
-    return { platform: 'youtube', label: 'YouTube', url, embedHtml: `<iframe src="https://www.youtube.com/embed/${videoId}" title="Vista previa YouTube" allowfullscreen loading="lazy" data-track-play="youtube"></iframe>` };
+    const idMatch = url.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{6,})/);
+    if (idMatch) {
+      return {
+        platform: 'youtube',
+        label: 'YouTube',
+        url,
+        embedHtml: `<iframe src="https://www.youtube.com/embed/${idMatch[1]}" title="Vista previa YouTube" allowfullscreen loading="lazy" data-track-play="youtube"></iframe>`
+      };
+    }
+    return {
+      platform: 'youtube',
+      label: 'YouTube',
+      url,
+      embedHtml: `<div class="media-fallback"><strong>YouTube · Recurso externo</strong><p>${escapeHtml(url)}</p><button type="button" class="app-btn app-btn--sm app-btn--primary" data-track-click="youtube">Abrir recurso y registrar clic</button></div>`
+    };
   }
   if (host.includes('spotify.com')) {
+    const spotMatch = url.match(/spotify\.com\/(?:intl-[a-z]+\/)?(track|episode|playlist|album|show)\/([a-zA-Z0-9]+)/);
+    if (spotMatch) {
+      return {
+        platform: 'spotify',
+        label: 'Spotify',
+        url,
+        embedHtml: `<iframe src="https://open.spotify.com/embed/${spotMatch[1]}/${spotMatch[2]}" title="Vista previa Spotify" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" data-track-play="spotify"></iframe>`
+      };
+    }
     return {
       platform: 'spotify',
       label: 'Spotify',
@@ -2029,8 +2236,20 @@ function parseSupportedMediaUrl(rawUrl) {
   }
   if (host.includes('vimeo.com')) {
     const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-    const vimeoId = vimeoMatch ? vimeoMatch[1] : '76979871';
-    return { platform: 'vimeo', label: 'Vimeo', url, embedHtml: `<iframe src="https://player.vimeo.com/video/${vimeoId}" title="Vista previa Vimeo" allowfullscreen loading="lazy" data-track-play="vimeo"></iframe>` };
+    if (vimeoMatch) {
+      return {
+        platform: 'vimeo',
+        label: 'Vimeo',
+        url,
+        embedHtml: `<iframe src="https://player.vimeo.com/video/${vimeoMatch[1]}" title="Vista previa Vimeo" allowfullscreen loading="lazy" data-track-play="vimeo"></iframe>`
+      };
+    }
+    return {
+      platform: 'vimeo',
+      label: 'Vimeo',
+      url,
+      embedHtml: `<div class="media-fallback"><strong>Vimeo · Recurso de video</strong><p>${escapeHtml(url)}</p><button type="button" class="app-btn app-btn--sm app-btn--primary" data-track-click="vimeo">Abrir video</button></div>`
+    };
   }
   return null;
 }
@@ -2398,17 +2617,36 @@ function generateUniqueSpaceCode() {
 function buildTopicQuestions() {
   const topic = (document.getElementById('moduleTitleInput')?.value || micromoduleState.topic || '').trim();
   const topicLower = topic.toLowerCase();
+  const hasDraftCards = Array.isArray(micromoduleState.cards) && micromoduleState.cards.length >= 2;
   const isDefaultPoo =
     !topic ||
     topicLower.includes('polimorf') ||
     topicLower.includes('herencia') ||
     topicLower.includes('sobreescrit');
 
-  if (isDefaultPoo) {
+  if (!hasDraftCards && isDefaultPoo) {
     return { topic: topic || 'Herencia y polimorfismo', questions: cloneDefaultQuestions() };
   }
 
-  const firstMicro = micromoduleState.cards[0];
+  if (hasDraftCards) {
+    const cards = micromoduleState.cards.slice(0, 3);
+    const questions = cards.map((card, idx) => {
+      const cleanCardTitle = card.title.replace(/^\d+\.\s*/, '');
+      return {
+        id: `q-${idx + 1}`,
+        text: `Según «${cleanCardTitle}» (${topic || 'el módulo'}): ¿cuál es el criterio correcto?`,
+        options: [
+          card.takeaway || card.summary,
+          'Aplicar el mecanismo sin verificar condiciones ni estructura base',
+          'Ignorar la diferenciación entre casos básicos y excepciones del tema',
+          'Usar una definición opuesta a la resumida en el material oficial'
+        ],
+        correctIndex: 0
+      };
+    });
+    return { topic: topic || 'Espacio preclase', questions };
+  }
+
   return {
     topic,
     questions: [
@@ -2416,7 +2654,7 @@ function buildTopicQuestions() {
         id: 'q1',
         text: `Sobre ${topic}: ¿cuál es el propósito principal descrito en el material base?`,
         options: [
-          firstMicro?.takeaway || `Estructurar y resolver correctamente casos clave de ${topic}`,
+          `Estructurar y resolver correctamente casos clave de ${topic}`,
           'Memorizar sintaxis aislada sin validar condiciones de borde',
           'Evitar contrastar el concepto con casos prácticos',
           'Omitir las reglas base antes de la evaluación'
@@ -2895,49 +3133,244 @@ document.getElementById('newSpaceShortcutBtn')?.addEventListener('click', () => 
   activateContentTab('crear');
 });
 
-/* ——— Analítica HU11 + HU16 ——— */
-function renderWordCloud() {
-  const cloud = document.getElementById('wordCloud');
-  if (!cloud) return;
-  cloud.innerHTML = wordClusters.map((w) => `
-    <button type="button" class="word-chip" data-word="${w.word}" style="font-size:${0.85 + w.count / 20}rem" role="listitem">
-      ${w.word} <span>${w.count}</span>
-    </button>
+/* ——— Debate presencial por discrepancias (HU-045) + Análisis de respuestas abiertas (HU-029) ——— */
+const DEBATE_STORAGE_KEY = 'nexia_debate_cards';
+
+const DEBATE_SCENARIOS = {
+  discrepancia: [
+    {
+      id: 'db-1',
+      eyebrow: 'DEBATE 1 · DISCREPANCIA 50% / 50%',
+      question: '¿Override y overload deberían enseñarse en la misma clase o por separado?',
+      context: 'Encuesta preclase dividida exactamente en dos mitades.',
+      optionA: 'Opción A: Juntos',
+      pctA: 50,
+      optionB: 'Opción B: Por separado',
+      pctB: 50
+    },
+    {
+      id: 'db-2',
+      eyebrow: 'DEBATE 2 · DISCREPANCIA 52% / 48%',
+      question: '¿El polimorfismo requiere siempre herencia de clases?',
+      context: 'Opinión dividida entre herencia clásica e interfaces.',
+      optionA: 'Sí',
+      pctA: 52,
+      optionB: 'No',
+      pctB: 48
+    },
+    {
+      id: 'db-3',
+      eyebrow: 'DEBATE 3 · DISCREPANCIA 58% / 42%',
+      question: 'Para modelar un sistema de pagos, ¿elegirías clase abstracta o interfaz?',
+      context: 'División en criterio de diseño orientado a objetos.',
+      optionA: 'Interfaz',
+      pctA: 58,
+      optionB: 'Clase abstracta',
+      pctB: 42
+    }
+  ],
+  consenso: [
+    {
+      id: 'db-c1',
+      eyebrow: 'CONSENSO 96% / 4% · DILEMA HIPOTÉTICO',
+      question: 'Dilema: el 96% eligió reutilizar con herencia, ¿qué pasaría si mañana un «PagoCripto» no necesita historial ni reembolso?',
+      context: 'Consenso inicial >95%: se introduce contraejemplo para evitar herencia rígida.',
+      optionA: 'Opción A (Consenso)',
+      pctA: 96,
+      optionB: 'Opción B',
+      pctB: 4
+    },
+    {
+      id: 'db-c2',
+      eyebrow: 'CONSENSO 97% / 3% · DILEMA HIPOTÉTICO',
+      question: 'Dilema: el 97% puso @Override siempre, ¿qué ocurre si eliminas un parámetro en la subclase y olvidas la anotación?',
+      context: 'Consenso inicial >95%: caso límite para descubrir errores silenciosos de firma.',
+      optionA: 'Sí usar @Override',
+      pctA: 97,
+      optionB: 'No necesaria',
+      pctB: 3
+    },
+    {
+      id: 'db-c3',
+      eyebrow: 'CONSENSO 98% / 2% · DILEMA HIPOTÉTICO',
+      question: 'Dilema: el 98% respondió que una clase abstracta no se instancia, ¿entonces para qué sirve que pueda tener constructor?',
+      context: 'Consenso inicial >95%: reto conceptual para profundizar en super().',
+      optionA: 'No se instancia',
+      pctA: 98,
+      optionB: 'Sí se instancia',
+      pctB: 2
+    }
+  ]
+};
+
+let currentDebateScenario = 'discrepancia';
+let activeDebateCards = [];
+
+function cleanDebateOptionLabel(label) {
+  return String(label || '').replace(/\s*(?:[—:]\s*\d+%|\(\d+%\))\s*$/u, '').trim();
+}
+
+function renderDebateVotesMarkup(card, large = false) {
+  const labelA = cleanDebateOptionLabel(card.optionA);
+  const labelB = cleanDebateOptionLabel(card.optionB);
+  return `
+    <div class="debate-votes${large ? ' debate-votes--large' : ''}">
+      <div class="debate-votes__legend">
+        <span class="debate-votes__item">
+          <span class="debate-votes__dot debate-votes__dot--a" aria-hidden="true"></span>
+          ${escapeHtml(labelA)} <strong>(${card.pctA}%)</strong>
+        </span>
+        <span class="debate-votes__item">
+          <span class="debate-votes__dot debate-votes__dot--b" aria-hidden="true"></span>
+          ${escapeHtml(labelB)} <strong>(${card.pctB}%)</strong>
+        </span>
+      </div>
+      <div class="debate-votes__track" aria-hidden="true">
+        <span class="debate-votes__fill debate-votes__fill--a" style="width:${card.pctA}%"></span>
+        <span class="debate-votes__fill debate-votes__fill--b" style="width:${card.pctB}%"></span>
+      </div>
+    </div>
+  `;
+}
+
+function renderDebateCards() {
+  const grid = document.getElementById('debateGrid');
+  const hint = document.getElementById('debateScenarioHint');
+  const select = document.getElementById('debateScenarioSelect');
+  if (!grid) return;
+
+  if (select) select.value = currentDebateScenario;
+  if (activeDebateCards.length === 0) {
+    grid.hidden = true;
+    grid.innerHTML = '';
+    return;
+  }
+
+  grid.hidden = false;
+  if (hint) {
+    hint.textContent = currentDebateScenario === 'consenso'
+      ? 'Consenso superior al 95% detectado: la IA generó 3 dilemas hipotéticos listos para proyectar.'
+      : 'Discrepancias detectadas en la encuesta preclase: 3 tarjetas de debate listas para proyectar.';
+  }
+
+  grid.innerHTML = activeDebateCards.map((d) => `
+    <article class="debate-card">
+      <p class="debate-card__eyebrow">${escapeHtml(d.eyebrow)}</p>
+      <h3>${escapeHtml(d.question)}</h3>
+      <p class="debate-card__context">${escapeHtml(d.context)}</p>
+      ${renderDebateVotesMarkup(d)}
+      <div class="debate-card__actions">
+        <button type="button" class="app-btn app-btn--sm app-btn--outline" data-project-debate="${escapeHtml(d.id)}">Proyectar en aula</button>
+      </div>
+    </article>
   `).join('');
 }
 
-document.getElementById('wordCloud')?.addEventListener('click', (event) => {
-  const chip = event.target.closest('[data-word]');
-  if (!chip) return;
-  const cluster = wordClusters.find((w) => w.word === chip.dataset.word);
-  const box = document.getElementById('clusterExamples');
-  document.getElementById('clusterExamplesTitle').textContent = `Ejemplos anónimos · “${cluster.word}”`;
-  document.getElementById('clusterExamplesList').innerHTML =
-    cluster.examples.map((ex) => `<li>${ex}</li>`).join('');
-  box.hidden = false;
-});
+function loadDebateState() {
+  const stored = readStoredJson(DEBATE_STORAGE_KEY);
+  if (stored && Array.isArray(stored.cards) && stored.cards.length > 0) {
+    currentDebateScenario = stored.scenario === 'consenso' ? 'consenso' : 'discrepancia';
+    activeDebateCards = stored.cards;
+  }
+  renderDebateCards();
+}
 
 document.getElementById('generateDebateBtn')?.addEventListener('click', () => {
-  const grid = document.getElementById('debateGrid');
-  grid.hidden = false;
-  grid.innerHTML = `
-    <article class="debate-card">
-      <p class="debate-card__eyebrow">DEBATE 1 · DIVISIÓN 52% / 48%</p>
-      <h3>¿El polimorfismo requiere siempre herencia?</h3>
-      <div class="debate-votes"><span style="width:52%">Sí — 52%</span><span style="width:48%">No — 48%</span></div>
-    </article>
-    <article class="debate-card">
-      <p class="debate-card__eyebrow">DEBATE 2 · DIVISIÓN 50% / 50%</p>
-      <h3>¿Override y overload deberían enseñarse juntos o por separado?</h3>
-      <div class="debate-votes"><span style="width:50%">Juntos — 50%</span><span style="width:50%">Separados — 50%</span></div>
-    </article>
-    <article class="debate-card">
-      <p class="debate-card__eyebrow">DEBATE 3 · DIVISIÓN 61% / 39%</p>
-      <h3>¿Preferirías interfaces o clases abstractas para modelar un “pago”?</h3>
-      <div class="debate-votes"><span style="width:61%">Interfaces — 61%</span><span style="width:39%">Abstractas — 39%</span></div>
-    </article>
-  `;
-  showToast('3 tarjetas de debate listas para proyectar.');
+  const scenario = document.getElementById('debateScenarioSelect')?.value === 'consenso' ? 'consenso' : 'discrepancia';
+  currentDebateScenario = scenario;
+  activeDebateCards = DEBATE_SCENARIOS[scenario].map((d) => ({ ...d }));
+  try {
+    localStorage.setItem(DEBATE_STORAGE_KEY, JSON.stringify({
+      scenario: currentDebateScenario,
+      cards: activeDebateCards,
+      generatedAt: new Date().toISOString()
+    }));
+  } catch {
+    // Ignorar errores de almacenamiento
+  }
+  renderDebateCards();
+  showToast(scenario === 'consenso'
+    ? 'Consenso >95%: 3 dilemas hipotéticos generados.'
+    : '3 tarjetas de debate por discrepancia listas para proyectar.');
+});
+
+document.getElementById('debateGrid')?.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-project-debate]');
+  if (!btn) return;
+  const card = activeDebateCards.find((c) => c.id === btn.dataset.projectDebate);
+  if (!card) return;
+  const metaEl = document.getElementById('debateProjectMeta');
+  const titleEl = document.getElementById('debateProjectTitle');
+  const bodyEl = document.getElementById('debateProjectBody');
+  if (metaEl) metaEl.textContent = card.eyebrow;
+  if (titleEl) titleEl.textContent = 'Debate en aula · Vista proyector';
+  if (bodyEl) {
+    bodyEl.innerHTML = `
+      <p class="debate-project-question">${escapeHtml(card.question)}</p>
+      <p class="chart-card__sub">${escapeHtml(card.context)}</p>
+      ${renderDebateVotesMarkup(card, true)}
+      <div class="create-actions">
+        <button type="button" class="app-btn app-btn--sm app-btn--primary" data-close-modal>Cerrar proyector</button>
+      </div>
+    `;
+  }
+  openModal('debateProjectModal');
+});
+
+function renderWordCloud() {
+  const clusterGrid = document.getElementById('clusterSummaryGrid');
+  const cloud = document.getElementById('wordCloud');
+
+  if (clusterGrid) {
+    clusterGrid.innerHTML = wordClusters.slice(0, 4).map((cl) => `
+      <button type="button" class="cluster-card" data-cluster-id="${escapeHtml(cl.id)}">
+        <div class="cluster-card__head">
+          <span class="cluster-card__title">${escapeHtml(cl.title)}</span>
+          <span class="pill-badge pill-badge--purple">${cl.mentionPct}% menciones</span>
+        </div>
+        <div class="progress-track"><span class="progress-fill" style="width:${cl.mentionPct}%"></span></div>
+        <p class="cluster-card__desc">${escapeHtml(cl.summary)}</p>
+      </button>
+    `).join('');
+  }
+
+  if (cloud) {
+    cloud.innerHTML = wordClusters.map((w) => `
+      <button type="button" class="word-chip" data-cluster-id="${escapeHtml(w.id)}" data-word="${escapeHtml(w.word)}" style="font-size:${(0.86 + w.mentionPct / 95).toFixed(2)}rem" role="listitem">
+        ${escapeHtml(w.word)} <span>${w.mentionPct}%</span>
+      </button>
+    `).join('');
+  }
+}
+
+function openClusterDetailModal(clusterId) {
+  const cluster = wordClusters.find((w) => w.id === clusterId || w.word === clusterId);
+  if (!cluster) return;
+  const metaEl = document.getElementById('clusterModalMeta');
+  const titleEl = document.getElementById('clusterModalTitle');
+  const subEl = document.getElementById('clusterModalSub');
+  const listEl = document.getElementById('clusterModalList');
+
+  if (metaEl) metaEl.textContent = `CLÚSTER · ${cluster.mentionPct}% DE MENCIONES (${cluster.count} ESTUDIANTES)`;
+  if (titleEl) titleEl.textContent = `“${cluster.word}” — ${cluster.title}`;
+  if (subEl) subEl.textContent = cluster.summary;
+  if (listEl) {
+    listEl.innerHTML = cluster.examples.map((ex, i) => `
+      <li>
+        <span class="cluster-modal-tag">Anónimo #${i + 1} · ${escapeHtml(ex.source)}</span>
+        <p>${escapeHtml(ex.quote)}</p>
+      </li>
+    `).join('');
+  }
+  openModal('clusterDetailModal');
+}
+
+[document.getElementById('wordCloud'), document.getElementById('clusterSummaryGrid')].forEach((container) => {
+  container?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-cluster-id]');
+    if (!btn) return;
+    openClusterDetailModal(btn.dataset.clusterId);
+  });
 });
 
 /* ——— Configuración general del curso (Tutor IA, Umbrales y Horario) ——— */
@@ -3535,6 +3968,28 @@ const activateContentTab = initSubtabGroup({
   }
 });
 
+const ANALITICA_TAB_STORAGE_KEY = 'nexia_analitica_active_tab';
+activateAnaliticaTab = initSubtabGroup({
+  tabs: document.querySelectorAll('[data-analitica-tab]'),
+  panels: document.querySelectorAll('[data-analitica-panel]'),
+  tabKey: 'analiticaTab',
+  panelKey: 'analiticaPanel',
+  storageKey: ANALITICA_TAB_STORAGE_KEY,
+  validTabs: new Set(['respuestas', 'tendencia']),
+  defaultTab: 'respuestas',
+  onActivate: (tab) => {
+    if (tab === 'tendencia') renderTrendChart();
+  }
+});
+
+function getStoredValueOrDefault(key, fallback) {
+  try {
+    return localStorage.getItem(key) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 window.addEventListener('storage', (event) => {
   if (event.key === LOCK_STORAGE_KEYS.schedule || event.key === LOCK_STORAGE_KEYS.lock) {
     preclaseState = loadPreclaseState();
@@ -3562,29 +4017,30 @@ window.addEventListener('storage', (event) => {
   if (event.key === CONFIG_STORAGE_KEYS.tutor) {
     loadTutorStyle();
   }
+  if (event.key === DEBATE_STORAGE_KEY) {
+    loadDebateState();
+  }
+  if (event.key === ANALITICA_TAB_STORAGE_KEY && typeof activateAnaliticaTab === 'function') {
+    activateAnaliticaTab(getStoredValueOrDefault(ANALITICA_TAB_STORAGE_KEY, 'respuestas'), { persist: false });
+  }
 });
 
 /* Init */
+const topbarDateEl = document.getElementById('topbarDate');
+if (topbarDateEl) topbarDateEl.textContent = formatSpanishToday();
 micromoduleState = loadMicromodulesState();
 evalDraftState = loadEvalState();
 loadTutorStyle();
 syncThresholdInputs();
 saveThresholdPersistence();
 renderStudents();
-const savedModuleKey = (() => {
-  try { return localStorage.getItem(PRECLASE_UI_STORAGE_KEYS.module) || 'todos'; } catch { return 'todos'; }
-})();
-renderModule(savedModuleKey);
-const savedTabKey = (() => {
-  try { return localStorage.getItem(PRECLASE_UI_STORAGE_KEYS.tab) || 'diagnostico'; } catch { return 'diagnostico'; }
-})();
-activatePreclaseTab(savedTabKey, { persist: false });
-const savedContentTabKey = (() => {
-  try { return localStorage.getItem(MICROMODULES_STORAGE_KEYS.contentTab) || 'crear'; } catch { return 'crear'; }
-})();
-activateContentTab(savedContentTabKey, { persist: false });
+renderModule(getStoredValueOrDefault(PRECLASE_UI_STORAGE_KEYS.module, 'todos'));
+activatePreclaseTab(getStoredValueOrDefault(PRECLASE_UI_STORAGE_KEYS.tab, 'diagnostico'), { persist: false });
+activateContentTab(getStoredValueOrDefault(MICROMODULES_STORAGE_KEYS.contentTab, 'crear'), { persist: false });
+activateAnaliticaTab(getStoredValueOrDefault(ANALITICA_TAB_STORAGE_KEY, 'respuestas'), { persist: false });
 renderCriticalPrioritizationCard();
 renderActivities();
+loadDebateState();
 renderTrendChart();
 renderWordCloud();
 renderDocUploadState();
