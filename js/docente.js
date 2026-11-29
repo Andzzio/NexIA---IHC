@@ -550,6 +550,7 @@ function saveThresholdPersistence() {
 function renderCognitiveHeat(moduleKey = currentModuleKey) {
   const list = document.getElementById('cognitiveHeat');
   const subtitle = document.getElementById('cognitiveHeatSubtitle');
+  const subtopicList = document.getElementById('subtopicHeatList');
   if (!list) return;
 
   const averages = computeGroupAreaAverages(moduleKey);
@@ -557,6 +558,7 @@ function renderCognitiveHeat(moduleKey = currentModuleKey) {
     .map((area) => {
       const actual = averages[area.key] ?? 0;
       const min = thresholdState.thresholds[area.key] ?? 60;
+      const errorRate = 100 - actual;
       const gap = min - actual;
       let rowCls = 'heat-row--ok';
       let badgeCls = 'heat-badge--ok';
@@ -570,24 +572,37 @@ function renderCognitiveHeat(moduleKey = currentModuleKey) {
         badgeCls = 'heat-badge--warn';
         badgeLabel = 'Bajo mínimo';
       }
-      return { area, actual, min, gap, rowCls, badgeCls, badgeLabel };
+      return { area, actual, min, errorRate, gap, rowCls, badgeCls, badgeLabel };
     })
-    .sort((a, b) => b.gap - a.gap);
+    .sort((a, b) => b.errorRate - a.errorRate);
 
   if (subtitle) {
     const label = moduleData[moduleKey]?.label || 'Todos los módulos';
-    subtitle.textContent = `${label} · Comparado frente al mínimo configurado por área`;
+    subtitle.textContent = `${label} · Áreas y subtemas ordenados de mayor a menor error`;
   }
 
   list.innerHTML = rows.map((r) => `
     <div class="heat-row ${r.rowCls}">
       <div>
         <p class="heat-row__label">${r.area.label}</p>
-        <p class="heat-row__meta">Mín. ${r.min}% · Actual ${r.actual}%</p>
+        <p class="heat-row__meta">Error ${r.errorRate}% · Acierto ${r.actual}% (mín. ${r.min}%)</p>
       </div>
       <span class="heat-badge ${r.badgeCls}">${r.badgeLabel}</span>
     </div>
   `).join('');
+
+  if (subtopicList) {
+    const sortedBars = [...(moduleData[moduleKey]?.bars || [])].sort((a, b) => b.error - a.error);
+    subtopicList.innerHTML = sortedBars.map((b) => {
+      const chipCls = b.error >= 60 ? 'subtopic-chip--critical' : b.error >= 40 ? 'subtopic-chip--warn' : '';
+      return `
+        <button type="button" class="subtopic-chip ${chipCls}" data-concept="${b.key}" data-concept-label="${escapeHtml(b.name)}" data-concept-error="${b.error}">
+          <span>${escapeHtml(b.name)}</span>
+          <strong>${b.error}%</strong>
+        </button>
+      `;
+    }).join('');
+  }
 }
 
 function renderCriticalPrioritizationCard() {
@@ -796,6 +811,13 @@ document.addEventListener('click', (event) => {
   openModal('studentModal');
 });
 
+const PRECLASE_UI_STORAGE_KEYS = {
+  tab: 'nexia_preclase_active_tab',
+  module: 'nexia_preclase_module_filter',
+  reminders: 'nexia_preclase_reminders',
+  lastExport: 'nexia_last_report_export'
+};
+
 if (sendReminderBtn) {
   sendReminderBtn.addEventListener('click', () => {
     const selected = [...document.querySelectorAll('.lagging-check:checked')];
@@ -803,6 +825,11 @@ if (sendReminderBtn) {
       ? selected.map((c) => Number(c.value))
       : students.filter((s) => s.status === 'sin-iniciar').map((s) => s.id);
     const names = students.filter((s) => ids.includes(s.id)).map((s) => s.name);
+    const savedReminder = readStoredJson(PRECLASE_UI_STORAGE_KEYS.reminders);
+    const templateEl = document.getElementById('reminderTemplate');
+    if (templateEl && savedReminder?.template) {
+      templateEl.value = savedReminder.template;
+    }
     document.getElementById('reminderRecipients').textContent =
       `Destinatarios en CCO (${names.length}): ${names.join(', ')}`;
     openModal('reminderModal');
@@ -810,13 +837,30 @@ if (sendReminderBtn) {
 }
 
 document.getElementById('confirmReminderBtn')?.addEventListener('click', () => {
+  const template = document.getElementById('reminderTemplate')?.value.trim() || '';
+  const recipientsText = document.getElementById('reminderRecipients')?.textContent || '';
+  try {
+    localStorage.setItem(PRECLASE_UI_STORAGE_KEYS.reminders, JSON.stringify({
+      template,
+      recipientsText,
+      bcc: true,
+      sentAt: new Date().toISOString()
+    }));
+  } catch {
+    // Ignorar errores de almacenamiento en entornos restringidos
+  }
   closeModals();
   showToast('Recordatorio enviado en copia oculta (CCO).');
 });
 
-/* ——— Filtro módulo HU06 + errores HU01/HU14 ——— */
+/* ——— Filtro por módulo, errores frecuentes y modal de concepto crítico ——— */
 function renderModule(key) {
   currentModuleKey = moduleData[key] ? key : 'todos';
+  const modSelect = document.getElementById('moduleFilter');
+  if (modSelect && modSelect.value !== currentModuleKey) {
+    modSelect.value = currentModuleKey;
+  }
+
   const data = moduleData[currentModuleKey];
   document.getElementById('kpiParticipacion').textContent = data.participacion;
   document.getElementById('kpiParticipacionFoot').textContent = data.participacionFoot;
@@ -824,12 +868,13 @@ function renderModule(key) {
   document.getElementById('kpiCriticos').textContent = data.criticos;
   document.getElementById('chartModuleLabel').textContent = data.label;
 
+  const sortedBars = [...data.bars].sort((a, b) => b.error - a.error);
   const bars = document.getElementById('errorBars');
-  bars.innerHTML = data.bars.map((b) => {
+  bars.innerHTML = sortedBars.map((b) => {
     const cls = b.error >= 60 ? 'progress-fill--danger' : b.error >= 40 ? 'progress-fill--warn' : '';
     return `
-      <button type="button" class="topic-bar-item topic-bar-item--clickable" data-concept="${b.key}">
-        <div class="topic-bar-item__head"><span>${b.name}</span><span class="space-code-text">${b.error}% error</span></div>
+      <button type="button" class="topic-bar-item topic-bar-item--clickable" data-concept="${b.key}" data-concept-label="${escapeHtml(b.name)}" data-concept-error="${b.error}">
+        <div class="topic-bar-item__head"><span>${escapeHtml(b.name)}</span><span class="space-code-text">${b.error}% error</span></div>
         <div class="progress-track"><span class="progress-fill ${cls}" style="width:${b.error}%"></span></div>
       </button>`;
   }).join('');
@@ -837,7 +882,6 @@ function renderModule(key) {
   document.getElementById('executivePoints').innerHTML =
     data.executive.map((item) => `<li>${item}</li>`).join('');
 
-  document.getElementById('conceptBreakdown').hidden = true;
   renderCognitiveHeat(currentModuleKey);
   if (typeof renderActivities === 'function') {
     renderActivities();
@@ -846,43 +890,85 @@ function renderModule(key) {
 
 let activeBreakdownConcept = '';
 
-document.getElementById('moduleFilter')?.addEventListener('change', (e) => {
-  renderModule(e.target.value);
-});
+function openConceptDetailModal(conceptKey, displayLabel, errorPct) {
+  activeBreakdownConcept = conceptKey;
+  const details = conceptDetails[conceptKey] || ['Errores conceptuales detectados en el cuestionario preclase.'];
+  const titleText = displayLabel || CONCEPT_LABELS[conceptKey] || conceptKey;
+  const metaEl = document.getElementById('conceptModalMeta');
+  const titleEl = document.getElementById('conceptModalTitle');
+  const listEl = document.getElementById('conceptModalList');
+  const jumpBtn = document.getElementById('modalConceptActivitiesBtn');
 
-document.getElementById('errorBars')?.addEventListener('click', (event) => {
-  const item = event.target.closest('[data-concept]');
-  if (!item) return;
-  const key = item.dataset.concept;
-  activeBreakdownConcept = key;
-  const details = conceptDetails[key] || [];
-  const box = document.getElementById('conceptBreakdown');
-  const conceptName = item.querySelector('span')?.textContent || CONCEPT_LABELS[key] || key;
-  document.getElementById('conceptBreakdownTitle').textContent = `Desglose: ${conceptName}`;
-  document.getElementById('conceptBreakdownList').innerHTML = details.map((d) => `<li>${d}</li>`).join('');
-  const jumpBtn = document.getElementById('breakdownActivitiesBtn');
-  if (jumpBtn) {
-    jumpBtn.textContent = `Ver actividades para ${CONCEPT_LABELS[key] || conceptName} →`;
+  if (metaEl) {
+    metaEl.textContent = errorPct ? `CONCEPTO CRÍTICO · ${errorPct}% ERROR` : 'CONCEPTO CRÍTICO';
   }
-  box.hidden = false;
+  if (titleEl) titleEl.textContent = `Desglose: ${titleText}`;
+  if (listEl) listEl.innerHTML = details.map((d) => `<li>${escapeHtml(d)}</li>`).join('');
+  if (jumpBtn) {
+    jumpBtn.textContent = `Ver actividades para ${CONCEPT_LABELS[conceptKey] || titleText} →`;
+  }
+  openModal('conceptDetailModal');
+}
+
+document.getElementById('moduleFilter')?.addEventListener('change', (e) => {
+  const nextModule = e.target.value;
+  try {
+    localStorage.setItem(PRECLASE_UI_STORAGE_KEYS.module, nextModule);
+  } catch {
+    // Ignorar errores de almacenamiento
+  }
+  renderModule(nextModule);
 });
 
-document.getElementById('breakdownActivitiesBtn')?.addEventListener('click', () => {
+[document.getElementById('errorBars'), document.getElementById('subtopicHeatList')].forEach((container) => {
+  container?.addEventListener('click', (event) => {
+    const item = event.target.closest('[data-concept]');
+    if (!item) return;
+    openConceptDetailModal(
+      item.dataset.concept,
+      item.dataset.conceptLabel || item.querySelector('span')?.textContent,
+      item.dataset.conceptError
+    );
+  });
+});
+
+document.getElementById('modalConceptActivitiesBtn')?.addEventListener('click', () => {
   if (!activeBreakdownConcept) return;
   const conceptSelect = document.getElementById('activityConcept');
   const durationSelect = document.getElementById('activityDuration');
   if (conceptSelect) conceptSelect.value = activeBreakdownConcept;
   if (durationSelect) durationSelect.value = '20-30';
   onlyRecommendedActivities = false;
+  closeModals();
   renderActivities();
   navigateToView('actividades');
 });
 
-/* ——— Export HU05 ——— */
+/* ——— Exportar Reporte (PDF o Excel/CSV con detalle por alumno) ——— */
 document.getElementById('exportReportBtn')?.addEventListener('click', () => {
   document.getElementById('exportFeedback').hidden = true;
   openModal('exportModal');
 });
+
+function triggerReportDownload(filename, content, mimeType) {
+  try {
+    if (typeof Blob === 'undefined' || typeof URL === 'undefined' || typeof document.createElement !== 'function') {
+      return false;
+    }
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 document.querySelectorAll('[data-export]').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -890,12 +976,56 @@ document.querySelectorAll('[data-export]').forEach((btn) => {
     const feedback = document.getElementById('exportFeedback');
     const course = 'Programación Orientada a Objetos';
     const date = '26/11/2026';
+    const moduleLabel = moduleData[currentModuleKey]?.label || 'Todos los módulos';
     const assimilation = document.getElementById('kpiComprension')?.textContent || '64%';
+    const participation = document.getElementById('kpiParticipacion')?.textContent || '78%';
+
+    if (format === 'excel') {
+      const csvRows = [
+        ['Curso', course],
+        ['Fecha', date],
+        ['Módulo', moduleLabel],
+        ['Participación', participation],
+        ['Asimilación general', assimilation],
+        [],
+        ['Estudiante', 'Estado', 'Acierto (%)', 'Correctas', 'Incorrectas', 'Pistas', 'Tiempo', 'Dificultades'],
+        ...students.map((s) => [
+          s.name,
+          statusLabel(s.status),
+          s.score == null ? '—' : `${s.score}%`,
+          s.correct,
+          s.incorrect,
+          s.hints,
+          s.time,
+          s.fails.join(' | ') || 'Ninguna'
+        ])
+      ];
+      const csvContent = `\uFEFF${csvRows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n')}`;
+      triggerReportDownload('Reporte_Preclase_POO.csv', csvContent, 'text/csv;charset=utf-8;');
+    } else {
+      const printableHtml = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Reporte Preclase — ${course}</title></head><body style="font-family:Inter,Arial,sans-serif;padding:24px;color:#1E1E2E;"><h1>${course}</h1><p>Fecha: ${date} · Módulo: ${moduleLabel} · Asimilación general: <strong>${assimilation}</strong> · Participación: <strong>${participation}</strong></p><table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%;margin-top:16px;"><thead><tr><th>Estudiante</th><th>Estado</th><th>Acierto</th><th>Tiempo</th><th>Pistas</th></tr></thead><tbody>${students.map((s) => `<tr><td>${s.name}</td><td>${statusLabel(s.status)}</td><td>${s.score == null ? '—' : `${s.score}%`}</td><td>${s.time}</td><td>${s.hints}</td></tr>`).join('')}</tbody></table></body></html>`;
+      triggerReportDownload('Reporte_Preclase_POO_PDF.html', printableHtml, 'text/html;charset=utf-8;');
+    }
+
+    try {
+      localStorage.setItem(PRECLASE_UI_STORAGE_KEYS.lastExport, JSON.stringify({
+        format,
+        course,
+        date,
+        moduleLabel,
+        assimilation,
+        studentsCount: students.length,
+        exportedAt: new Date().toISOString()
+      }));
+    } catch {
+      // Ignorar errores de almacenamiento
+    }
+
     feedback.hidden = false;
     feedback.textContent = format === 'pdf'
-      ? `PDF generado: ${course} · ${date} · Asimilación ${assimilation} · detalle por alumno.`
-      : `Excel generado: ${course} · ${date} · Asimilación ${assimilation} · filas por alumno.`;
-    showToast(`Reporte ${format.toUpperCase()} listo para descarga (demo).`);
+      ? `PDF generado: ${course} · ${date} · Asimilación ${assimilation} · detalle de ${students.length} alumnos.`
+      : `Excel (CSV) descargado: ${course} · ${date} · Asimilación ${assimilation} · ${students.length} alumnos.`;
+    showToast(`Reporte ${format === 'excel' ? 'Excel' : 'PDF'} listo.`);
   });
 });
 
@@ -1232,30 +1362,41 @@ function renderTrendChart() {
   });
 }
 
-/* ——— Carga de documentos y generación de micromódulos HU-023 ——— */
+/* ——— Crear contenido: Paso 1 (Material base y nivel) + Paso 2 (Multimedia y Flashcards) ——— */
 const MICROMODULES_STORAGE_KEYS = {
   draft: 'nexia_micromodules_draft',
-  published: 'nexia_published_micromodules'
+  published: 'nexia_published_micromodules',
+  flashcards: 'nexia_content_flashcards',
+  media: 'nexia_media_resource',
+  contentTab: 'nexia_content_active_tab'
 };
-const MAX_DOC_UPLOAD_BYTES = 15 * 1024 * 1024;
+const MAX_DOC_UPLOAD_BYTES = 20 * 1024 * 1024;
 const ALLOWED_DOC_EXTENSIONS = new Set(['pdf', 'docx']);
 const ALLOWED_DOC_MIMES = new Set([
   'application/pdf',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 ]);
-const AI_SUMMARY_DELAY_MS = 1200;
+const AI_SUMMARY_DELAY_MS = 1000;
+const LEVEL_LABELS = {
+  basico: 'Básico',
+  intermedio: 'Intermedio',
+  tecnico: 'Técnico'
+};
 
 let micromoduleState = {
   file: null,
   topic: 'Herencia y polimorfismo',
+  level: 'intermedio',
   cards: [],
-  published: false,
-  publishedAt: null,
   updatedAt: null
 };
+let previousMicromoduleSnapshot = null;
 let editingMicromoduleId = null;
 let micromoduleTimer = null;
 let isSummarizingDoc = false;
+
+let flashcardsState = [];
+let mediaState = { url: '', platform: '', clicks: 0 };
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -1302,7 +1443,7 @@ function validateUploadedDocument(file) {
   if (Number(file.size) > MAX_DOC_UPLOAD_BYTES) {
     return {
       valid: false,
-      message: 'El documento supera el límite de 15 MB. Sube un archivo más compacto.'
+      message: 'El archivo supera el límite permitido de 20 MB'
     };
   }
   return { valid: true, ext: resolvedExt };
@@ -1310,33 +1451,29 @@ function validateUploadedDocument(file) {
 
 function loadMicromodulesState() {
   const storedDraft = readStoredJson(MICROMODULES_STORAGE_KEYS.draft);
-  const storedPublished = readStoredJson(MICROMODULES_STORAGE_KEYS.published);
   const base = {
     file: null,
     topic: document.getElementById('moduleTitleInput')?.value.trim() || 'Herencia y polimorfismo',
+    level: document.getElementById('complexityLevel')?.value || 'intermedio',
     cards: [],
-    published: false,
-    publishedAt: null,
     updatedAt: null
   };
   if (!storedDraft || typeof storedDraft !== 'object') return base;
 
   const cards = Array.isArray(storedDraft.cards)
-    ? storedDraft.cards.filter((c) => c && typeof c.title === 'string').map((c, idx) => ({
+    ? storedDraft.cards.slice(0, 3).filter((c) => c && typeof c.title === 'string').map((c, idx) => ({
       id: String(c.id || `mm-${idx + 1}`),
       title: String(c.title).trim(),
       summary: String(c.summary || '').trim(),
-      takeaway: String(c.takeaway || '').trim(),
-      minutes: Math.max(1, Math.min(20, Number(c.minutes) || 2))
+      takeaway: String(c.takeaway || '').trim()
     }))
     : [];
 
   return {
     file: storedDraft.file && storedDraft.file.name ? storedDraft.file : null,
     topic: String(storedDraft.topic || base.topic).trim() || base.topic,
+    level: LEVEL_LABELS[storedDraft.level] ? storedDraft.level : base.level,
     cards,
-    published: Boolean(storedDraft.published || storedPublished?.published),
-    publishedAt: storedDraft.publishedAt || storedPublished?.publishedAt || null,
     updatedAt: storedDraft.updatedAt || null
   };
 }
@@ -1345,115 +1482,169 @@ function saveMicromodulesState() {
   const payload = {
     file: micromoduleState.file,
     topic: micromoduleState.topic,
+    level: micromoduleState.level,
     cards: micromoduleState.cards,
-    published: micromoduleState.published,
-    publishedAt: micromoduleState.publishedAt,
     updatedAt: micromoduleState.updatedAt || new Date().toISOString()
   };
   try {
     localStorage.setItem(MICROMODULES_STORAGE_KEYS.draft, JSON.stringify(payload));
-    const publishedPayload = micromoduleState.published
-      ? {
-        published: true,
-        publishedAt: micromoduleState.publishedAt || new Date().toISOString(),
-        topic: micromoduleState.topic,
-        fileName: micromoduleState.file?.name || 'Documento docente',
-        fileExt: micromoduleState.file?.ext || 'pdf',
-        cards: micromoduleState.cards
-      }
-      : { published: false, topic: micromoduleState.topic, cards: [] };
-    localStorage.setItem(MICROMODULES_STORAGE_KEYS.published, JSON.stringify(publishedPayload));
+    localStorage.setItem(MICROMODULES_STORAGE_KEYS.published, JSON.stringify({
+      published: micromoduleState.cards.length > 0,
+      topic: micromoduleState.topic,
+      level: micromoduleState.level,
+      cards: micromoduleState.cards
+    }));
   } catch {
     // Ignorar errores de almacenamiento en entornos restringidos
   }
 }
 
-function buildMicromodulesFromMaterial({ topic, fileName, ext }) {
-  const cleanTopic = topic.trim() || 'Conceptos clave del módulo';
+function buildMicromodulesFromMaterial({ topic, fileName, ext, level = 'intermedio' }) {
+  const cleanTopic = topic.trim() || 'Herencia y polimorfismo';
   const sourceLabel = `${fileName} (${ext.toUpperCase()})`;
   const normalized = cleanTopic.toLowerCase();
-  const isPooDefault =
+  const isPoo =
     normalized.includes('polimorf') ||
     normalized.includes('herencia') ||
     normalized.includes('sobreescrit') ||
-    normalized.includes('override') ||
     normalized.includes('abstract');
 
-  if (isPooDefault) {
-    return [
+  if (isPoo) {
+    const pooByLevel = {
+      basico: [
+        {
+          id: 'mm-1',
+          title: '1. Herencia: parentesco entre clases',
+          summary: `Según ${sourceLabel}, piensa en la herencia como una familia: la subclase hereda atributos y acciones básicas del padre sin copiar el código dos veces.`,
+          takeaway: 'Analogía: Perro y Gato heredan de Animal y comparten lo común.'
+        },
+        {
+          id: 'mm-2',
+          title: '2. Polimorfismo: un botón, distintas acciones',
+          summary: 'Funciona como un control remoto universal: al enviar el mensaje «hablar», cada objeto responde a su manera sin confundirse con tener varios botones distintos.',
+          takeaway: 'Mismo mensaje, distinto resultado según el objeto real.'
+        },
+        {
+          id: 'mm-3',
+          title: '3. Sobreescritura y contratos abstractos',
+          summary: 'Cuando una hija adapta un método del padre conserva exactamente el mismo nombre y datos de entrada. Una plantilla abstracta obliga a cada hija a completar su versión.',
+          takeaway: 'Usa la etiqueta de verificación para no equivocarte de firma.'
+        }
+      ],
+      intermedio: [
+        {
+          id: 'mm-1',
+          title: '1. Herencia y reutilización',
+          summary: `Extraído de ${sourceLabel}: una subclase hereda atributos y comportamiento de su clase base mediante una relación «es-un», reutilizando lógica con super().`,
+          takeaway: 'Comprueba la relación «es-un» antes de extender una clase.'
+        },
+        {
+          id: 'mm-2',
+          title: '2. Polimorfismo vs. sobrecarga',
+          summary: 'El polimorfismo permite que una misma referencia ejecute comportamientos distintos en tiempo de ejecución según la instancia concreta, a diferencia de la sobrecarga.',
+          takeaway: 'Resolución en runtime (polimorfismo) vs. compilación (sobrecarga).'
+        },
+        {
+          id: 'mm-3',
+          title: '3. Sobreescritura y clases abstractas',
+          summary: 'Sobreescribir exige mantener exactamente la firma heredada; las clases abstractas comparten estado parcial sin poderse instanciar directamente.',
+          takeaway: '@Override detecta errores de firma antes de ejecutar.'
+        }
+      ],
+      tecnico: [
+        {
+          id: 'mm-1',
+          title: '1. Especialización y despacho de constructores',
+          summary: `Condensado de ${sourceLabel}: la extensión de tipos establece subtipado nominal y delega la inicialización de estado protegido mediante invocación explícita a super().`,
+          takeaway: 'Invariantes del supertipo se preservan antes del cuerpo derivado.'
+        },
+        {
+          id: 'mm-2',
+          title: '2. Subtyping y late binding sobre vtable',
+          summary: 'El polimorfismo de inclusión se resuelve mediante dispatch dinámico sobre la tabla virtual (vtable) en runtime; el overloading ad-hoc se resuelve estáticamente en compile-time.',
+          takeaway: 'Distinguir binding dinámico frente a resolución estática de sobrecarga.'
+        },
+        {
+          id: 'mm-3',
+          title: '3. Contratos invariantes con @Override y abstract',
+          summary: 'El overriding exige identidad de firma y tipos covariantes permitidos; las clases abstractas definen miembros parcialmente diferidos no instanciables.',
+          takeaway: 'La anotación @Override impone verificación estática del compilador.'
+        }
+      ]
+    };
+    return pooByLevel[level] || pooByLevel.intermedio;
+  }
+
+  const genericByLevel = {
+    basico: [
       {
         id: 'mm-1',
-        title: '1. Herencia y reutilización',
-        summary: `Extraído de ${sourceLabel}: una subclase hereda atributos y comportamiento de la clase padre usando una relación «es-un» sin duplicar lógica.`,
-        takeaway: 'Usa super() cuando necesites inicializar o extender el constructor padre.',
-        minutes: 2
+        title: `1. ¿Qué es ${cleanTopic}?`,
+        summary: `En palabras simples desde ${sourceLabel}: piensa en ${cleanTopic} como una guía práctica que ordena la idea principal con un ejemplo cotidiano.`,
+        takeaway: `Comprende primero para qué sirve ${cleanTopic}.`
       },
       {
         id: 'mm-2',
-        title: '2. Polimorfismo en tiempo de ejecución',
-        summary: 'El mismo mensaje o llamada de método ejecuta implementaciones distintas según la instancia concreta en runtime (late binding).',
-        takeaway: 'No confundir polimorfismo (runtime) con sobrecarga de métodos (compile-time).',
-        minutes: 3
+        title: '2. Regla principal sin complicaciones',
+        summary: `Describe mediante analogías cotidianas qué distingue a ${cleanTopic} de otros conceptos parecidos para evitar confusiones rápidas.`,
+        takeaway: 'Compara dos ejemplos simples para fijar la diferencia.'
       },
       {
         id: 'mm-3',
-        title: '3. Reglas de sobreescritura (@Override)',
-        summary: 'Para sobreescribir correctamente en la subclase se debe conservar exactamente el nombre y los parámetros de la firma heredada.',
-        takeaway: '@Override permite que el compilador detecte errores de firma antes de ejecutar.',
-        minutes: 2
+        title: '3. Qué revisar antes de clase',
+        summary: `Checklist breve con el fallo más común al comenzar con ${cleanTopic} y cómo comprobar tu respuesta paso a paso.`,
+        takeaway: 'Verifica el ejemplo guía antes de responder el quiz.'
+      }
+    ],
+    intermedio: [
+      {
+        id: 'mm-1',
+        title: `1. Fundamento de ${cleanTopic}`,
+        summary: `Resumen de ${sourceLabel}: sintetiza la definición operativa de ${cleanTopic} y sus componentes indispensables en la práctica.`,
+        takeaway: `Domina los elementos núcleo de ${cleanTopic}.`
       },
       {
-        id: 'mm-4',
-        title: '4. Clases abstractas vs. interfaces',
-        summary: 'Una clase abstracta comparte estado y código base parcial (no se instancia); una interfaz define contratos de capacidad entre clases.',
-        takeaway: 'Pregunta clave previa: ¿necesitas compartir implementación o solo comportamiento común?',
-        minutes: 2
+        id: 'mm-2',
+        title: '2. Criterios y diferenciación',
+        summary: `Precisa las condiciones bajo las cuales se aplica ${cleanTopic} y las diferencias claras frente a conceptos cercanos del módulo.`,
+        takeaway: 'Contrasta cuándo aplicar cada regla según el escenario.'
+      },
+      {
+        id: 'mm-3',
+        title: '3. Aplicación y errores frecuentes',
+        summary: `Caso práctico condensado de ${cleanTopic} destacando el error típico detectado en evaluaciones previas.`,
+        takeaway: 'Revisa los pasos de validación antes de cerrar tu intento.'
       }
-    ];
-  }
-
-  return [
-    {
-      id: 'mm-1',
-      title: `1. Idea central de ${cleanTopic}`,
-      summary: `Síntesis generada desde ${sourceLabel}: define el propósito principal de ${cleanTopic} y los elementos mínimos necesarios para aplicarlo.`,
-      takeaway: `Comprender qué problema resuelve ${cleanTopic} antes de memorizar detalles.`,
-      minutes: 2
-    },
-    {
-      id: 'mm-2',
-      title: `2. Reglas clave y distinciones`,
-      summary: `Resume las condiciones, propiedades o criterios que diferencian ${cleanTopic} frente a conceptos cercanos analizados en el documento.`,
-      takeaway: `Contrastar dos casos límite ayuda a fijar las reglas de ${cleanTopic}.`,
-      minutes: 3
-    },
-    {
-      id: 'mm-3',
-      title: `3. Caso práctico guiado`,
-      summary: `Ejemplo paso a paso extraído del material base para observar cómo evoluciona ${cleanTopic} desde el planteamiento hasta el resultado.`,
-      takeaway: 'Seguir la traza completa reduce errores mecánicos en la autoevaluación.',
-      minutes: 3
-    },
-    {
-      id: 'mm-4',
-      title: `4. Error frecuente a evitar`,
-      summary: `Punto de atención detectado en ${cleanTopic}: evita confundir su definición formal con atajos o suposiciones incorrectas.`,
-      takeaway: 'Checklist rápido antes de responder preguntas preclase sobre este tema.',
-      minutes: 2
-    }
-  ];
+    ],
+    tecnico: [
+      {
+        id: 'mm-1',
+        title: `1. Especificación formal de ${cleanTopic}`,
+        summary: `Extraído de ${sourceLabel}: formula ${cleanTopic} con precisión terminológica, invariantes estructurales y restricciones de dominio.`,
+        takeaway: 'Aplica rigor formal en condiciones de entrada y salida.'
+      },
+      {
+        id: 'mm-2',
+        title: '2. Propiedades, límites y distinciones',
+        summary: `Analiza formalmente las fronteras conceptuales de ${cleanTopic} frente a mecanismos alternativos y su impacto en el diseño.`,
+        takeaway: 'Evalúa trade-offs técnicos y casos límite no triviales.'
+      },
+      {
+        id: 'mm-3',
+        title: '3. Verificación rigurosa y antipatrones',
+        summary: `Identifica desviaciones técnicas recurrentes en ${cleanTopic} y criterios verificables para descartar implementaciones inválidas.`,
+        takeaway: 'Valida cumplimiento estricto de las restricciones del modelo.'
+      }
+    ]
+  };
+  return genericByLevel[level] || genericByLevel.intermedio;
 }
 
 function setDocUploadError(message) {
   const errEl = document.getElementById('docUploadError');
   if (!errEl) return;
-  if (message) {
-    errEl.textContent = message;
-    errEl.hidden = false;
-  } else {
-    errEl.textContent = '';
-    errEl.hidden = true;
-  }
+  errEl.textContent = message || '';
+  errEl.hidden = !message;
 }
 
 function setAiProcessingUI(processing, detailMessage) {
@@ -1462,15 +1653,11 @@ function setAiProcessingUI(processing, detailMessage) {
   const titleEl = document.getElementById('docAiProcessingTitle');
   const subEl = document.getElementById('docAiProcessingSub');
   const genBtn = document.getElementById('generateMicromodulesBtn');
-  const selectBtn = document.getElementById('selectDocFileBtn');
-  const sampleBtn = document.getElementById('loadSamplePdfBtn');
 
   if (loaderEl) loaderEl.hidden = !processing;
   if (titleEl) titleEl.textContent = 'La IA está resumiendo tu material';
   if (subEl && detailMessage) subEl.textContent = detailMessage;
   if (genBtn) genBtn.disabled = processing;
-  if (selectBtn) selectBtn.disabled = processing;
-  if (sampleBtn) sampleBtn.disabled = processing;
   renderDocTopStatus();
 }
 
@@ -1482,12 +1669,9 @@ function renderDocTopStatus() {
   if (isSummarizingDoc) {
     topStatus.classList.add('status-chip--amber');
     topStatus.textContent = 'Procesando documento…';
-  } else if (micromoduleState.cards.length > 0 && micromoduleState.published) {
-    topStatus.classList.add('status-chip--mint');
-    topStatus.textContent = `Publicado · ${micromoduleState.cards.length} tarjetas`;
   } else if (micromoduleState.cards.length > 0) {
-    topStatus.classList.add('status-chip--amber');
-    topStatus.textContent = `Borrador · ${micromoduleState.cards.length} tarjetas`;
+    topStatus.classList.add('status-chip--mint');
+    topStatus.textContent = `${micromoduleState.cards.length} tarjetas en borrador`;
   } else if (micromoduleState.file) {
     topStatus.classList.add('status-chip--mint');
     topStatus.textContent = `Archivo listo · ${micromoduleState.file.ext.toUpperCase()}`;
@@ -1500,10 +1684,8 @@ function renderDocTopStatus() {
 function renderMicromodulesDraft() {
   const draftWrap = document.getElementById('micromodulesDraft');
   const grid = document.getElementById('micromodulesGrid');
+  const levelBadge = document.getElementById('micromodulesLevelBadge');
   const titleEl = document.getElementById('micromodulesDraftTitle');
-  const subEl = document.getElementById('micromodulesDraftSub');
-  const publishBadge = document.getElementById('micromodulesPublishBadge');
-  const publishBtn = document.getElementById('publishMicromodulesBtn');
   if (!draftWrap || !grid) return;
 
   const hasCards = micromoduleState.cards.length > 0;
@@ -1514,19 +1696,10 @@ function renderMicromodulesDraft() {
   }
 
   if (titleEl) {
-    titleEl.textContent = `Micromódulos: ${micromoduleState.topic}`;
+    titleEl.textContent = `Borrador teórico: ${micromoduleState.topic} (${micromoduleState.cards.length} tarjetas)`;
   }
-  if (subEl) {
-    const sourceText = micromoduleState.file ? ` desde «${micromoduleState.file.name}»` : '';
-    subEl.textContent = `${micromoduleState.cards.length} tarjeta(s) breve(s) generada(s)${sourceText}.`;
-  }
-  if (publishBadge) {
-    publishBadge.classList.remove('status-chip--amber', 'status-chip--mint');
-    publishBadge.classList.add(micromoduleState.published ? 'status-chip--mint' : 'status-chip--amber');
-    publishBadge.textContent = micromoduleState.published ? 'Publicado para alumnos' : 'Borrador privado';
-  }
-  if (publishBtn) {
-    publishBtn.textContent = micromoduleState.published ? 'Actualizar publicación' : 'Publicar micromódulos';
+  if (levelBadge) {
+    levelBadge.textContent = `Nivel: ${LEVEL_LABELS[micromoduleState.level] || 'Intermedio'}`;
   }
 
   grid.innerHTML = micromoduleState.cards.map((card, index) => {
@@ -1540,15 +1713,13 @@ function renderMicromodulesDraft() {
           <div class="micromodule-card__edit-form">
             <label class="form-label" for="editTitle-${escapeHtml(card.id)}">Título breve</label>
             <input type="text" id="editTitle-${escapeHtml(card.id)}" class="form-input" data-micro-field="title" value="${escapeHtml(card.title)}">
-            <label class="form-label" for="editSummary-${escapeHtml(card.id)}">Resumen condensado</label>
+            <label class="form-label" for="editSummary-${escapeHtml(card.id)}">Texto</label>
             <textarea id="editSummary-${escapeHtml(card.id)}" class="form-textarea" rows="3" data-micro-field="summary">${escapeHtml(card.summary)}</textarea>
             <label class="form-label" for="editTakeaway-${escapeHtml(card.id)}">Idea clave</label>
             <input type="text" id="editTakeaway-${escapeHtml(card.id)}" class="form-input" data-micro-field="takeaway" value="${escapeHtml(card.takeaway)}">
-            <label class="form-label" for="editMinutes-${escapeHtml(card.id)}">Lectura (min)</label>
-            <input type="number" id="editMinutes-${escapeHtml(card.id)}" class="form-input" min="1" max="20" data-micro-field="minutes" value="${Number(card.minutes) || 2}">
           </div>
           <div class="create-actions">
-            <button type="button" class="app-btn app-btn--sm app-btn--primary" data-save-micro="${escapeHtml(card.id)}">Guardar tarjeta</button>
+            <button type="button" class="app-btn app-btn--sm app-btn--primary" data-save-micro="${escapeHtml(card.id)}">Guardar</button>
             <button type="button" class="app-btn app-btn--sm app-btn--outline" data-cancel-edit-micro>Cancelar</button>
           </div>
         </article>
@@ -1558,16 +1729,10 @@ function renderMicromodulesDraft() {
     return `
       <article class="micromodule-card" data-micro-id="${escapeHtml(card.id)}">
         <div class="micromodule-card__head">
-          <div class="micromodule-card__badges">
-            <span class="pill-badge pill-badge--purple">Tarjeta ${index + 1}</span>
-            <span class="status-chip status-chip--mint">${Number(card.minutes) || 2} min</span>
-          </div>
-          <div class="micromodule-card__actions">
-            <button type="button" class="app-btn app-btn--sm app-btn--outline" data-edit-micro="${escapeHtml(card.id)}">Editar</button>
-            <button type="button" class="app-btn app-btn--sm app-btn--muted" data-delete-micro="${escapeHtml(card.id)}" aria-label="Quitar ${escapeHtml(card.title)}">Quitar</button>
-          </div>
+          <span class="pill-badge pill-badge--purple">Tarjeta ${index + 1}</span>
+          <button type="button" class="app-btn app-btn--sm app-btn--outline" data-edit-micro="${escapeHtml(card.id)}">Editar</button>
         </div>
-        <h3 class="micromodule-card__title">${escapeHtml(card.title)}</h3>
+        <h4 class="micromodule-card__title">${escapeHtml(card.title)}</h4>
         <p class="micromodule-card__summary">${escapeHtml(card.summary)}</p>
         ${card.takeaway ? `<p class="micromodule-card__takeaway"><strong>Idea clave:</strong> ${escapeHtml(card.takeaway)}</p>` : ''}
       </article>
@@ -1577,8 +1742,12 @@ function renderMicromodulesDraft() {
 
 function renderDocUploadState() {
   const topicInput = document.getElementById('moduleTitleInput');
+  const levelEl = document.getElementById('complexityLevel');
   if (topicInput && micromoduleState.topic && document.activeElement !== topicInput) {
     topicInput.value = micromoduleState.topic;
+  }
+  if (levelEl && LEVEL_LABELS[micromoduleState.level]) {
+    levelEl.value = micromoduleState.level;
   }
 
   const chip = document.getElementById('docFileChip');
@@ -1622,18 +1791,7 @@ function handleIncomingDocument(file) {
     sizeLabel: file.sizeLabel || formatFileSize(file.size),
     isSample: Boolean(file.isSample)
   };
-  micromoduleState.published = false;
   micromoduleState.updatedAt = new Date().toISOString();
-
-  const topicInput = document.getElementById('moduleTitleInput');
-  if (topicInput && !topicInput.value.trim()) {
-    const inferredTopic = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
-    if (inferredTopic) {
-      topicInput.value = inferredTopic;
-      micromoduleState.topic = inferredTopic;
-    }
-  }
-
   saveMicromodulesState();
   renderDocUploadState();
   showToast(`Documento ${validation.ext.toUpperCase()} cargado: ${file.name}`);
@@ -1647,11 +1805,6 @@ document.getElementById('selectDocFileBtn')?.addEventListener('click', (event) =
 
 document.getElementById('loadSamplePdfBtn')?.addEventListener('click', (event) => {
   event.stopPropagation();
-  const topicInput = document.getElementById('moduleTitleInput');
-  if (topicInput && !topicInput.value.trim()) {
-    topicInput.value = 'Herencia y polimorfismo';
-    micromoduleState.topic = 'Herencia y polimorfismo';
-  }
   handleIncomingDocument({
     name: 'Guia_POO_Polimorfismo.pdf',
     size: 1468006,
@@ -1663,8 +1816,7 @@ document.getElementById('loadSamplePdfBtn')?.addEventListener('click', (event) =
 
 document.getElementById('docFileInput')?.addEventListener('change', (event) => {
   const file = event.target.files?.[0];
-  if (!file) return;
-  handleIncomingDocument(file);
+  if (file) handleIncomingDocument(file);
 });
 
 const docDropzone = document.getElementById('docUploadDropzone');
@@ -1703,7 +1855,6 @@ document.getElementById('removeDocFileBtn')?.addEventListener('click', () => {
   const input = document.getElementById('docFileInput');
   if (input) input.value = '';
   micromoduleState.file = null;
-  micromoduleState.updatedAt = new Date().toISOString();
   setDocUploadError('');
   saveMicromodulesState();
   renderDocUploadState();
@@ -1722,24 +1873,30 @@ document.getElementById('generateMicromodulesBtn')?.addEventListener('click', ()
   if (isSummarizingDoc) return;
   const topicInput = document.getElementById('moduleTitleInput');
   const topic = topicInput?.value.trim() || '';
+  const level = document.getElementById('complexityLevel')?.value || 'intermedio';
 
   if (!topic) {
-    setDocUploadError('Indica primero el tema del módulo para enfocar el resumen de la IA.');
+    setDocUploadError('Indica primero el título del tema para resumir el material.');
     topicInput?.focus();
     return;
   }
   if (!micromoduleState.file) {
-    setDocUploadError('Sube un archivo PDF o DOCX (o usa la guía de ejemplo) antes de resumir.');
+    setDocUploadError('Carga un archivo PDF o DOCX (o usa la guía de ejemplo) antes de resumir.');
     return;
   }
 
   setDocUploadError('');
   micromoduleState.topic = topic;
-  editingMicromoduleId = null;
+  micromoduleState.level = level;
+  previousMicromoduleSnapshot = null;
+  const undoBtn = document.getElementById('undoRewriteBtn');
+  const hint = document.getElementById('rewriteHint');
+  if (undoBtn) undoBtn.disabled = true;
+  if (hint) hint.hidden = true;
 
   setAiProcessingUI(
     true,
-    `Procesando «${micromoduleState.file.name}» (${micromoduleState.file.ext.toUpperCase()}) para el tema «${topic}»…`
+    `Procesando «${micromoduleState.file.name}» sobre «${topic}»…`
   );
 
   micromoduleTimer = setTimeout(() => {
@@ -1747,16 +1904,68 @@ document.getElementById('generateMicromodulesBtn')?.addEventListener('click', ()
     micromoduleState.cards = buildMicromodulesFromMaterial({
       topic,
       fileName: micromoduleState.file.name,
-      ext: micromoduleState.file.ext
+      ext: micromoduleState.file.ext,
+      level
     });
-    micromoduleState.published = false;
-    micromoduleState.publishedAt = null;
     micromoduleState.updatedAt = new Date().toISOString();
     setAiProcessingUI(false);
     saveMicromodulesState();
     renderDocUploadState();
-    showToast(`Vista previa lista: ${micromoduleState.cards.length} micromódulos breves en borrador.`);
+    showToast('Borrador listo: 3 tarjetas teóricas breves generadas.');
   }, AI_SUMMARY_DELAY_MS);
+});
+
+document.getElementById('complexityLevel')?.addEventListener('change', (event) => {
+  const nextLevel = event.target.value;
+  if (!LEVEL_LABELS[nextLevel]) return;
+
+  if (micromoduleState.cards.length > 0) {
+    if (!previousMicromoduleSnapshot) {
+      previousMicromoduleSnapshot = {
+        level: micromoduleState.level,
+        cards: micromoduleState.cards.map((c) => ({ ...c }))
+      };
+    }
+    micromoduleState.level = nextLevel;
+    micromoduleState.cards = buildMicromodulesFromMaterial({
+      topic: micromoduleState.topic,
+      fileName: micromoduleState.file?.name || 'Documento base',
+      ext: micromoduleState.file?.ext || 'pdf',
+      level: nextLevel
+    });
+    micromoduleState.updatedAt = new Date().toISOString();
+    saveMicromodulesState();
+    renderDocUploadState();
+
+    const undoBtn = document.getElementById('undoRewriteBtn');
+    const hint = document.getElementById('rewriteHint');
+    if (undoBtn) undoBtn.disabled = false;
+    if (hint) {
+      hint.hidden = false;
+      hint.textContent = `Borrador reescrito dinámicamente a nivel ${LEVEL_LABELS[nextLevel]}.`;
+    }
+  } else {
+    micromoduleState.level = nextLevel;
+  }
+});
+
+document.getElementById('undoRewriteBtn')?.addEventListener('click', () => {
+  if (!previousMicromoduleSnapshot) return;
+  micromoduleState.level = previousMicromoduleSnapshot.level;
+  micromoduleState.cards = previousMicromoduleSnapshot.cards.map((c) => ({ ...c }));
+  previousMicromoduleSnapshot = null;
+  micromoduleState.updatedAt = new Date().toISOString();
+  saveMicromodulesState();
+  renderDocUploadState();
+
+  const undoBtn = document.getElementById('undoRewriteBtn');
+  const hint = document.getElementById('rewriteHint');
+  if (undoBtn) undoBtn.disabled = true;
+  if (hint) {
+    hint.hidden = false;
+    hint.textContent = 'Cambio deshecho: texto original restaurado.';
+  }
+  showToast('Texto original del borrador restaurado.');
 });
 
 document.getElementById('micromodulesGrid')?.addEventListener('click', (event) => {
@@ -1766,198 +1975,245 @@ document.getElementById('micromodulesGrid')?.addEventListener('click', (event) =
     renderMicromodulesDraft();
     return;
   }
-
   if (event.target.closest('[data-cancel-edit-micro]')) {
     editingMicromoduleId = null;
     renderMicromodulesDraft();
     return;
   }
-
   const saveBtn = event.target.closest('[data-save-micro]');
   if (saveBtn) {
     const id = saveBtn.dataset.saveMicro;
     const cardEl = saveBtn.closest('[data-micro-id]');
     const card = micromoduleState.cards.find((c) => c.id === id);
     if (!card || !cardEl) return;
-
     const nextTitle = cardEl.querySelector('[data-micro-field="title"]')?.value.trim() || '';
     const nextSummary = cardEl.querySelector('[data-micro-field="summary"]')?.value.trim() || '';
     const nextTakeaway = cardEl.querySelector('[data-micro-field="takeaway"]')?.value.trim() || '';
-    const nextMinutes = Number(cardEl.querySelector('[data-micro-field="minutes"]')?.value) || 2;
-
     if (!nextTitle || !nextSummary) {
-      showToast('El título y el resumen breve son obligatorios.');
+      showToast('El título y el texto son obligatorios.');
       return;
     }
-
     card.title = nextTitle;
     card.summary = nextSummary;
     card.takeaway = nextTakeaway;
-    card.minutes = Math.max(1, Math.min(20, Math.round(nextMinutes)));
-    micromoduleState.updatedAt = new Date().toISOString();
     editingMicromoduleId = null;
     saveMicromodulesState();
-    renderDocUploadState();
-    showToast('Tarjeta actualizada en el borrador.');
+    renderMicromodulesDraft();
+    showToast('Tarjeta actualizada.');
+  }
+});
+
+/* ——— Paso 2: Multimedia (YouTube/Spotify/Vimeo) y 4 Flashcards giratorias ——— */
+function parseSupportedMediaUrl(rawUrl) {
+  const url = String(rawUrl || '').trim();
+  if (!/^https?:\/\//i.test(url)) return null;
+  let host = '';
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+
+  if (host.includes('youtube.com') || host === 'youtu.be' || host.endsWith('.youtu.be')) {
+    const idMatch = url.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{6,})/);
+    const videoId = idMatch ? idMatch[1] : 'dQw4w9WgXcQ';
+    return { platform: 'youtube', label: 'YouTube', url, embedHtml: `<iframe src="https://www.youtube.com/embed/${videoId}" title="Vista previa YouTube" allowfullscreen loading="lazy" data-track-play="youtube"></iframe>` };
+  }
+  if (host.includes('spotify.com')) {
+    return {
+      platform: 'spotify',
+      label: 'Spotify',
+      url,
+      embedHtml: `<div class="media-fallback"><strong>Spotify · Recurso de audio</strong><p>${escapeHtml(url)}</p><button type="button" class="app-btn app-btn--sm app-btn--primary" data-track-click="spotify">Reproducir episodio</button></div>`
+    };
+  }
+  if (host.includes('vimeo.com')) {
+    const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+    const vimeoId = vimeoMatch ? vimeoMatch[1] : '76979871';
+    return { platform: 'vimeo', label: 'Vimeo', url, embedHtml: `<iframe src="https://player.vimeo.com/video/${vimeoId}" title="Vista previa Vimeo" allowfullscreen loading="lazy" data-track-play="vimeo"></iframe>` };
+  }
+  return null;
+}
+
+function saveMediaState() {
+  try {
+    localStorage.setItem(MICROMODULES_STORAGE_KEYS.media, JSON.stringify(mediaState));
+  } catch {
+    // Ignorar errores de almacenamiento
+  }
+}
+
+function renderMediaClicks() {
+  const badge = document.getElementById('mediaClicksBadge');
+  if (badge) {
+    badge.textContent = `${mediaState.clicks} ${mediaState.clicks === 1 ? 'clic simulado registrado' : 'clics simulados registrados'}`;
+  }
+}
+
+function registerSimulatedMediaClick() {
+  if (!mediaState.url) return;
+  mediaState.clicks += 1;
+  saveMediaState();
+  renderMediaClicks();
+  showToast('Clic multimedia registrado en analítica.');
+}
+
+document.getElementById('previewMediaBtn')?.addEventListener('click', () => {
+  const input = document.getElementById('mediaUrlInput');
+  const errEl = document.getElementById('mediaUrlError');
+  const preview = document.getElementById('mediaPreview');
+  const frame = document.getElementById('mediaPreviewFrame');
+  const parsed = parseSupportedMediaUrl(input?.value);
+
+  if (!parsed) {
+    if (preview) preview.hidden = true;
+    if (errEl) {
+      errEl.textContent = 'Enlace no válido o plataforma no soportada';
+      errEl.hidden = false;
+    }
     return;
   }
 
-  const delBtn = event.target.closest('[data-delete-micro]');
-  if (delBtn) {
-    const id = delBtn.dataset.deleteMicro;
-    const idx = micromoduleState.cards.findIndex((c) => c.id === id);
-    if (idx >= 0) {
-      micromoduleState.cards.splice(idx, 1);
-      if (editingMicromoduleId === id) editingMicromoduleId = null;
-      if (micromoduleState.cards.length === 0) micromoduleState.published = false;
-      micromoduleState.updatedAt = new Date().toISOString();
-      saveMicromodulesState();
-      renderDocUploadState();
-      showToast('Tarjeta eliminada del borrador.');
+  if (errEl) {
+    errEl.textContent = '';
+    errEl.hidden = true;
+  }
+  mediaState = { url: parsed.url, platform: parsed.platform, clicks: 0 };
+  saveMediaState();
+  if (frame) frame.innerHTML = parsed.embedHtml;
+  if (preview) preview.hidden = false;
+  renderMediaClicks();
+  showToast(`Vista previa de ${parsed.label} lista.`);
+});
+
+document.getElementById('simulateMediaClickBtn')?.addEventListener('click', registerSimulatedMediaClick);
+
+document.getElementById('mediaPreviewFrame')?.addEventListener('click', (event) => {
+  if (event.target.closest('[data-track-click], [data-track-play]')) {
+    registerSimulatedMediaClick();
+  }
+});
+
+function buildFourFlashcards(topic) {
+  const cleanTopic = (topic || '').trim() || 'Herencia y polimorfismo';
+  const normalized = cleanTopic.toLowerCase();
+  const isPoo = normalized.includes('polimorf') || normalized.includes('herencia') || normalized.includes('sobreescrit');
+
+  if (isPoo) {
+    return [
+      { id: 'fc-1', front: 'Polimorfismo', back: 'Misma interfaz o mensaje con distinto comportamiento según la clase concreta en ejecución.', flipped: false },
+      { id: 'fc-2', front: 'Sobreescritura (@Override)', back: 'Redefinir en la subclase un método heredado conservando exactamente su firma.', flipped: false },
+      { id: 'fc-3', front: 'Clase abstracta', back: 'Clase base no instanciable que comparte implementación parcial y declara métodos abstractos.', flipped: false },
+      { id: 'fc-4', front: 'Sobrecarga (Overloading)', back: 'Definir métodos con el mismo nombre y distintos parámetros; se resuelve al compilar.', flipped: false }
+    ];
+  }
+
+  return [
+    { id: 'fc-1', front: `Concepto base: ${cleanTopic}`, back: `Definición central y objetivo principal dentro del módulo.`, flipped: false },
+    { id: 'fc-2', front: `Regla esencial en ${cleanTopic}`, back: `Condición necesaria que debe cumplirse para aplicarlo sin errores.`, flipped: false },
+    { id: 'fc-3', front: 'Caso de uso práctico', back: `Situación concreta donde ${cleanTopic} mejora la solución.`, flipped: false },
+    { id: 'fc-4', front: 'Error frecuente a evitar', back: `Confusión habitual detectada al practicar ${cleanTopic}.`, flipped: false }
+  ];
+}
+
+function saveFlashcardsState(published = false) {
+  try {
+    localStorage.setItem(MICROMODULES_STORAGE_KEYS.flashcards, JSON.stringify({
+      topic: micromoduleState.topic,
+      published,
+      cards: flashcardsState.map(({ id, front, back }) => ({ id, front, back })),
+      updatedAt: new Date().toISOString()
+    }));
+  } catch {
+    // Ignorar errores de almacenamiento
+  }
+}
+
+function renderFlashcardsDraft() {
+  const draft = document.getElementById('flashcardsDraft');
+  const grid = document.getElementById('flashDraftGrid');
+  const publishBtn = document.getElementById('publishFlashcardsBtn');
+  if (!draft || !grid) return;
+
+  if (flashcardsState.length === 0) {
+    draft.hidden = true;
+    if (publishBtn) publishBtn.hidden = true;
+    grid.innerHTML = '';
+    return;
+  }
+
+  draft.hidden = false;
+  if (publishBtn) publishBtn.hidden = false;
+
+  grid.innerHTML = flashcardsState.map((card, i) => `
+    <article class="flash-draft-card" data-flash-index="${i}">
+      <div class="flash-flip-card ${card.flipped ? 'is-flipped' : ''}" data-flash-flip-card="${i}">
+        <div class="flash-flip-inner">
+          <div class="flash-flip-face flash-flip-face--front">
+            <span class="flash-flip-face__tag">Anverso · Concepto</span>
+            <p class="flash-flip-face__text" data-flash-front-preview="${i}">${escapeHtml(card.front)}</p>
+          </div>
+          <div class="flash-flip-face flash-flip-face--back">
+            <span class="flash-flip-face__tag">Reverso · Definición</span>
+            <p class="flash-flip-face__text" data-flash-back-preview="${i}">${escapeHtml(card.back)}</p>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="app-btn app-btn--sm app-btn--outline" data-flip-flash="${i}">Girar tarjeta</button>
+      <label class="form-label" for="flashFront-${i}">Anverso (Concepto)</label>
+      <input id="flashFront-${i}" class="form-input flash-front" data-flash-front="${i}" value="${escapeHtml(card.front)}">
+      <label class="form-label" for="flashBack-${i}">Reverso (Definición)</label>
+      <textarea id="flashBack-${i}" class="form-textarea flash-back" data-flash-back="${i}" rows="2">${escapeHtml(card.back)}</textarea>
+    </article>
+  `).join('');
+}
+
+document.getElementById('generateFlashcardsBtn')?.addEventListener('click', () => {
+  const topic = document.getElementById('moduleTitleInput')?.value.trim() || micromoduleState.topic;
+  micromoduleState.topic = topic;
+  flashcardsState = buildFourFlashcards(topic);
+  saveFlashcardsState(false);
+  renderFlashcardsDraft();
+  showToast('4 flashcards giratorias generadas para editar.');
+});
+
+document.getElementById('flashDraftGrid')?.addEventListener('click', (event) => {
+  const flipBtn = event.target.closest('[data-flip-flash]');
+  if (!flipBtn) return;
+  const idx = Number(flipBtn.dataset.flipFlash);
+  if (!flashcardsState[idx]) return;
+  flashcardsState[idx].flipped = !flashcardsState[idx].flipped;
+  renderFlashcardsDraft();
+});
+
+document.getElementById('flashDraftGrid')?.addEventListener('input', (event) => {
+  const frontInput = event.target.closest('[data-flash-front]');
+  if (frontInput) {
+    const idx = Number(frontInput.dataset.flashFront);
+    if (flashcardsState[idx]) {
+      flashcardsState[idx].front = frontInput.value;
+      const preview = document.querySelector(`[data-flash-front-preview="${idx}"]`);
+      if (preview) preview.textContent = frontInput.value;
+      saveFlashcardsState(false);
+    }
+    return;
+  }
+  const backInput = event.target.closest('[data-flash-back]');
+  if (backInput) {
+    const idx = Number(backInput.dataset.flashBack);
+    if (flashcardsState[idx]) {
+      flashcardsState[idx].back = backInput.value;
+      const preview = document.querySelector(`[data-flash-back-preview="${idx}"]`);
+      if (preview) preview.textContent = backInput.value;
+      saveFlashcardsState(false);
     }
   }
 });
 
-document.getElementById('addMicromoduleCardBtn')?.addEventListener('click', () => {
-  const nextIdx = micromoduleState.cards.length + 1;
-  const newCard = {
-    id: `mm-${Date.now()}`,
-    title: `${nextIdx}. Concepto adicional de ${micromoduleState.topic || 'la sesión'}`,
-    summary: 'Escribe aquí la síntesis breve de este concepto para reforzar el aprendizaje preclase.',
-    takeaway: 'Punto clave a recordar antes de clase.',
-    minutes: 2
-  };
-  micromoduleState.cards.push(newCard);
-  editingMicromoduleId = newCard.id;
-  micromoduleState.updatedAt = new Date().toISOString();
-  saveMicromodulesState();
-  renderDocUploadState();
-});
-
-document.getElementById('publishMicromodulesBtn')?.addEventListener('click', () => {
-  if (micromoduleState.cards.length === 0) {
-    showToast('Genera al menos una tarjeta breve antes de publicar.');
-    return;
-  }
-  editingMicromoduleId = null;
-  micromoduleState.published = true;
-  micromoduleState.publishedAt = new Date().toISOString();
-  micromoduleState.updatedAt = micromoduleState.publishedAt;
-  saveMicromodulesState();
-  renderDocUploadState();
-  showToast('Micromódulos publicados. Ya están disponibles para la vista del estudiante.');
-});
-
-document.getElementById('syncNotesFromMicroBtn')?.addEventListener('click', () => {
-  const notesEl = document.getElementById('moduleNotes');
-  if (!notesEl || micromoduleState.cards.length === 0) return;
-  previousNotes = notesEl.value;
-  notesEl.value = micromoduleState.cards
-    .map((c) => `• ${c.title}: ${c.summary}`)
-    .join('\n\n');
-  const undoBtn = document.getElementById('undoRewriteBtn');
-  if (undoBtn) undoBtn.disabled = false;
-  showToast('Resumen de micromódulos pasado a «Apuntes o texto fuente».');
-});
-
-document.getElementById('generateQuizFromDocBtn')?.addEventListener('click', () => {
-  prepareNewEvalDraftFromTopic();
-  showToast('Cuestionario borrador generado desde tu material.');
-});
-
-/* ——— Crear contenido HU10, HU12, HU13 ——— */
-let previousNotes = '';
-document.getElementById('rewriteLevelBtn')?.addEventListener('click', () => {
-  const notes = document.getElementById('moduleNotes');
-  const level = document.getElementById('complexityLevel').value;
-  previousNotes = notes.value;
-  const rewrites = {
-    basico: 'Piensa en el polimorfismo como un control remoto universal: el mismo botón “hablar” hace que el perro ladre y el gato maúlle. No es lo mismo que tener varios botones distintos (eso sería sobrecarga).',
-    intermedio: 'El polimorfismo permite que un mismo mensaje produzca comportamientos distintos según la clase receptora. No confundir con la sobrecarga de métodos, que ocurre en tiempo de compilación.',
-    tecnico: 'El polimorfismo de subtipo se resuelve mediante late binding / dispatch dinámico sobre la vtable. La sobrecarga (overloading) es ad-hoc y se resuelve en compile-time; no debe confundirse con el override.'
-  };
-  notes.value = rewrites[level];
-  document.getElementById('undoRewriteBtn').disabled = false;
-  const hint = document.getElementById('rewriteHint');
-  hint.hidden = false;
-  hint.textContent = `Material reescrito a nivel ${level}.`;
-});
-
-document.getElementById('undoRewriteBtn')?.addEventListener('click', () => {
-  if (!previousNotes) return;
-  document.getElementById('moduleNotes').value = previousNotes;
-  document.getElementById('undoRewriteBtn').disabled = true;
-  document.getElementById('rewriteHint').textContent = 'Cambio deshecho.';
-});
-
-document.getElementById('previewMediaBtn')?.addEventListener('click', () => {
-  const url = document.getElementById('mediaUrlInput').value.trim();
-  const preview = document.getElementById('mediaPreview');
-  const frame = document.getElementById('mediaPreviewFrame');
-  if (!url) {
-    showToast('Pega una URL de YouTube, Spotify o Vimeo.');
-    return;
-  }
-
-  let embed = '';
-  if (url.includes('youtube.com') || url.includes('youtu.be')) {
-    const idMatch = url.match(/(?:v=|youtu\.be\/)([\w-]{6,})/);
-    const id = idMatch ? idMatch[1] : 'dQw4w9WgXcQ';
-    embed = `<iframe src="https://www.youtube.com/embed/${id}" title="Vista previa YouTube" allowfullscreen loading="lazy" data-track-play="youtube"></iframe>`;
-  } else if (url.includes('spotify.com')) {
-    embed = `<div class="media-fallback"><strong>Spotify</strong><p>${url}</p><button type="button" class="app-btn app-btn--sm app-btn--primary" data-track-click="spotify">Registrar inicio de reproducción</button></div>`;
-  } else if (url.includes('vimeo.com')) {
-    const id = url.split('/').pop();
-    embed = `<iframe src="https://player.vimeo.com/video/${id}" title="Vista previa Vimeo" allowfullscreen loading="lazy" data-track-play="vimeo"></iframe>`;
-  } else {
-    embed = `<div class="media-fallback"><strong>Recurso externo</strong><p>${url}</p></div>`;
-  }
-
-  frame.innerHTML = embed;
-  preview.hidden = false;
-  showToast('Vista previa lista · tracking de interacción activo.');
-});
-
-document.getElementById('mediaPreview')?.addEventListener('click', (e) => {
-  if (e.target.closest('[data-track-click], [data-track-play]')) {
-    showToast('Interacción registrada en el reporte de analítica.');
-  }
-});
-
-document.getElementById('generateFlashcardsBtn')?.addEventListener('click', () => {
-  const draft = document.getElementById('flashcardsDraft');
-  const grid = document.getElementById('flashDraftGrid');
-  const topicLower = (micromoduleState.topic || '').toLowerCase();
-  const isCustomMicro =
-    micromoduleState.cards.length > 0 &&
-    !topicLower.includes('polimorf') &&
-    !topicLower.includes('herencia');
-
-  const cards = isCustomMicro
-    ? micromoduleState.cards.slice(0, 4).map((c) => ({
-      front: c.title.replace(/^\d+\.\s*/, ''),
-      back: c.takeaway || c.summary
-    }))
-    : [
-      { front: 'Polimorfismo', back: 'Misma interfaz, comportamientos distintos según el tipo concreto.' },
-      { front: 'Sobreescritura', back: 'Redefinir en la subclase un método heredado con la misma firma.' },
-      { front: 'Clase abstracta', back: 'No se instancia; puede declarar métodos abstractos a implementar.' }
-    ];
-
-  grid.innerHTML = cards.map((c, i) => `
-    <div class="flash-draft-card">
-      <label class="form-label">Anverso</label>
-      <input class="form-input flash-front" data-i="${i}" value="${escapeHtml(c.front)}">
-      <label class="form-label">Reverso</label>
-      <textarea class="form-textarea flash-back" data-i="${i}" rows="2">${escapeHtml(c.back)}</textarea>
-    </div>
-  `).join('');
-  draft.hidden = false;
-  showToast('Flashcards generadas como borrador editable.');
-});
-
 document.getElementById('publishFlashcardsBtn')?.addEventListener('click', () => {
-  showToast('Flashcards publicadas en el módulo del alumno.');
+  if (flashcardsState.length === 0) return;
+  saveFlashcardsState(true);
+  showToast('4 flashcards guardadas y publicadas.');
 });
 
 /* ——— Borrador evaluación HU-024 ——— */
@@ -2541,6 +2797,7 @@ document.getElementById('approvePublishBtn')?.addEventListener('click', () => {
   if (!evalDraftState.joinCode) {
     evalDraftState.joinCode = generateUniqueSpaceCode();
   }
+  evalDraftState.topic = document.getElementById('moduleTitleInput')?.value.trim() || evalDraftState.topic;
   evalDraftState.approved = true;
   evalDraftState.visibleToStudents = true;
   evalDraftState.hasUnpublishedChanges = false;
@@ -2548,7 +2805,8 @@ document.getElementById('approvePublishBtn')?.addEventListener('click', () => {
   evalDraftState.updatedAt = evalDraftState.publishedAt;
   saveEvalState();
   renderDraftQuestions();
-  showToast(`Evaluación aprobada y publicada. Código único: ${evalDraftState.joinCode}`);
+  renderCreatedSpaces();
+  showToast(`Espacio activo y publicado. Código: ${evalDraftState.joinCode}`);
 });
 
 document.getElementById('unpublishSpaceBtn')?.addEventListener('click', () => {
@@ -2558,17 +2816,83 @@ document.getElementById('unpublishSpaceBtn')?.addEventListener('click', () => {
   evalDraftState.updatedAt = new Date().toISOString();
   saveEvalState();
   renderDraftQuestions();
-  showToast('Espacio ocultado. Volvió a estado borrador privado.');
+  renderCreatedSpaces();
+  showToast('Espacio ocultado. Volvió a estado borrador.');
 });
 
-document.getElementById('copySpaceCodeBtn')?.addEventListener('click', async () => {
-  const code = document.getElementById('spaceJoinCode').textContent;
+async function copyCodeToClipboard(code) {
   try {
     await navigator.clipboard.writeText(code);
-    showToast('Código copiado.');
+    showToast(`Código ${code} copiado.`);
   } catch {
     showToast(`Código: ${code}`);
   }
+}
+
+document.getElementById('copySpaceCodeBtn')?.addEventListener('click', () => {
+  const code = document.getElementById('spaceJoinCode')?.textContent || '';
+  if (code) copyCodeToClipboard(code);
+});
+
+/* ——— Sub-pestaña 2: Mis espacios creados ——— */
+function renderCreatedSpaces() {
+  const grid = document.getElementById('createdSpacesGrid');
+  if (!grid) return;
+  const rawSpaces = readStoredJson(EVAL_STORAGE_KEYS.spaces);
+  const spacesList = rawSpaces && typeof rawSpaces === 'object' ? Object.values(rawSpaces) : [];
+
+  if (spacesList.length === 0) {
+    grid.innerHTML = `
+      <div class="draft-empty-state">
+        <h3>Aún no has publicado espacios</h3>
+        <p class="chart-card__sub">Completa los pasos en «Crear espacio / módulo» y pulsa «Aprobar y Publicar».</p>
+        <button type="button" class="app-btn app-btn--sm app-btn--primary" id="spacesEmptyCreateBtn">Crear mi primer espacio</button>
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = spacesList
+    .sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')))
+    .map((sp) => {
+      const qCount = Array.isArray(sp.questions) ? sp.questions.length : 0;
+      const isActive = sp.visibleToStudents !== false;
+      return `
+        <article class="space-card">
+          <div class="space-card__head">
+            <div>
+              <h3 class="space-card__title">${escapeHtml(sp.topic || 'Espacio preclase')}</h3>
+              <p class="space-card__meta">${qCount} ${qCount === 1 ? 'pregunta' : 'preguntas'}</p>
+            </div>
+            <span class="status-chip ${isActive ? 'status-chip--mint' : 'status-chip--gray'}">${isActive ? 'Activo' : 'Oculto'}</span>
+          </div>
+          <div class="space-card__footer">
+            <span class="space-card__code">${escapeHtml(sp.code)}</span>
+            <button type="button" class="app-btn app-btn--sm app-btn--outline" data-copy-space-code="${escapeHtml(sp.code)}">Copiar código</button>
+          </div>
+        </article>
+      `;
+    }).join('');
+}
+
+document.getElementById('createdSpacesGrid')?.addEventListener('click', (event) => {
+  const copyBtn = event.target.closest('[data-copy-space-code]');
+  if (copyBtn) {
+    copyCodeToClipboard(copyBtn.dataset.copySpaceCode);
+    return;
+  }
+  if (event.target.closest('#spacesEmptyCreateBtn')) {
+    activateContentTab('crear');
+  }
+});
+
+document.getElementById('goToSpacesTabBtn')?.addEventListener('click', () => {
+  renderCreatedSpaces();
+  activateContentTab('espacios');
+});
+
+document.getElementById('newSpaceShortcutBtn')?.addEventListener('click', () => {
+  activateContentTab('crear');
 });
 
 /* ——— Analítica HU11 + HU16 ——— */
@@ -2900,16 +3224,16 @@ function applyStatusBadge(el, status, extraMinutes) {
   );
   if (status === 'locked') {
     el.classList.add('lock-status-pill--locked');
-    el.textContent = 'Bloqueado · Clase iniciada';
+    el.textContent = 'Cerrado';
   } else if (status === 'extended') {
     el.classList.add('lock-status-pill--extended');
-    el.textContent = `Tiempo adicional (+${extraMinutes} min)`;
+    el.textContent = `Extendido (+${extraMinutes} min)`;
   } else if (status === 'paused') {
     el.classList.add('lock-status-pill--paused');
-    el.textContent = 'Bloqueo pausado';
+    el.textContent = 'Pausado';
   } else {
     el.classList.add('lock-status-pill--open');
-    el.textContent = 'Abierto · Preclase activa';
+    el.textContent = 'Abierto';
   }
 }
 
@@ -3148,36 +3472,67 @@ document.getElementById('modalGoConfigScheduleBtn')?.addEventListener('click', (
   closeModals();
 });
 
-const preclaseTabs = document.querySelectorAll('[data-preclase-tab]');
-const preclasePanels = document.querySelectorAll('[data-preclase-panel]');
+function initSubtabGroup({ tabs, panels, tabKey, panelKey, storageKey, validTabs, defaultTab, onActivate }) {
+  function activate(targetTab, { persist = true } = {}) {
+    const safeTab = validTabs.has(targetTab) ? targetTab : defaultTab;
+    tabs.forEach((tab) => {
+      const active = tab.dataset[tabKey] === safeTab;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', String(active));
+    });
+    panels.forEach((panel) => {
+      const active = panel.dataset[panelKey] === safeTab;
+      panel.hidden = !active;
+      panel.classList.toggle('is-active', active);
+    });
+    if (persist) {
+      try {
+        localStorage.setItem(storageKey, safeTab);
+      } catch {
+        // Ignorar errores de almacenamiento
+      }
+    }
+    if (onActivate) onActivate(safeTab);
+  }
 
-function activatePreclaseTab(targetTab) {
-  preclaseTabs.forEach((tab) => {
-    const active = tab.dataset.preclaseTab === targetTab;
-    tab.classList.toggle('is-active', active);
-    tab.setAttribute('aria-selected', String(active));
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => activate(tab.dataset[tabKey]));
+    tab.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const nextIndex = event.key === 'ArrowRight'
+        ? (index + 1) % tabs.length
+        : (index - 1 + tabs.length) % tabs.length;
+      const nextTab = tabs[nextIndex];
+      activate(nextTab.dataset[tabKey]);
+      nextTab.focus();
+    });
   });
-  preclasePanels.forEach((panel) => {
-    const active = panel.dataset.preclasePanel === targetTab;
-    panel.hidden = !active;
-    panel.classList.toggle('is-active', active);
-  });
+
+  return activate;
 }
 
-preclaseTabs.forEach((tab, index) => {
-  tab.addEventListener('click', () => {
-    activatePreclaseTab(tab.dataset.preclaseTab);
-  });
-  tab.addEventListener('keydown', (event) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    event.preventDefault();
-    const nextIndex = event.key === 'ArrowRight'
-      ? (index + 1) % preclaseTabs.length
-      : (index - 1 + preclaseTabs.length) % preclaseTabs.length;
-    const nextTab = preclaseTabs[nextIndex];
-    activatePreclaseTab(nextTab.dataset.preclaseTab);
-    nextTab.focus();
-  });
+const activatePreclaseTab = initSubtabGroup({
+  tabs: document.querySelectorAll('[data-preclase-tab]'),
+  panels: document.querySelectorAll('[data-preclase-panel]'),
+  tabKey: 'preclaseTab',
+  panelKey: 'preclasePanel',
+  storageKey: PRECLASE_UI_STORAGE_KEYS.tab,
+  validTabs: new Set(['diagnostico', 'estudiantes']),
+  defaultTab: 'diagnostico'
+});
+
+const activateContentTab = initSubtabGroup({
+  tabs: document.querySelectorAll('[data-content-tab]'),
+  panels: document.querySelectorAll('[data-content-panel]'),
+  tabKey: 'contentTab',
+  panelKey: 'contentPanel',
+  storageKey: MICROMODULES_STORAGE_KEYS.contentTab,
+  validTabs: new Set(['crear', 'espacios', 'unirse']),
+  defaultTab: 'crear',
+  onActivate: (tab) => {
+    if (tab === 'espacios') renderCreatedSpaces();
+  }
 });
 
 window.addEventListener('storage', (event) => {
@@ -3199,9 +3554,10 @@ window.addEventListener('storage', (event) => {
     micromoduleState = loadMicromodulesState();
     renderDocUploadState();
   }
-  if (event.key === EVAL_STORAGE_KEYS.draft || event.key === EVAL_STORAGE_KEYS.published) {
+  if (event.key === EVAL_STORAGE_KEYS.draft || event.key === EVAL_STORAGE_KEYS.published || event.key === EVAL_STORAGE_KEYS.spaces) {
     evalDraftState = loadEvalState();
     renderDraftQuestions();
+    renderCreatedSpaces();
   }
   if (event.key === CONFIG_STORAGE_KEYS.tutor) {
     loadTutorStyle();
@@ -3215,7 +3571,18 @@ loadTutorStyle();
 syncThresholdInputs();
 saveThresholdPersistence();
 renderStudents();
-renderModule('todos');
+const savedModuleKey = (() => {
+  try { return localStorage.getItem(PRECLASE_UI_STORAGE_KEYS.module) || 'todos'; } catch { return 'todos'; }
+})();
+renderModule(savedModuleKey);
+const savedTabKey = (() => {
+  try { return localStorage.getItem(PRECLASE_UI_STORAGE_KEYS.tab) || 'diagnostico'; } catch { return 'diagnostico'; }
+})();
+activatePreclaseTab(savedTabKey, { persist: false });
+const savedContentTabKey = (() => {
+  try { return localStorage.getItem(MICROMODULES_STORAGE_KEYS.contentTab) || 'crear'; } catch { return 'crear'; }
+})();
+activateContentTab(savedContentTabKey, { persist: false });
 renderCriticalPrioritizationCard();
 renderActivities();
 renderTrendChart();
@@ -3223,6 +3590,7 @@ renderWordCloud();
 renderDocUploadState();
 saveEvalState();
 renderDraftQuestions();
+renderCreatedSpaces();
 syncScheduleFormInputs();
 savePreclasePersistence(computeLockSnapshot(Date.now()));
 renderPreclaseLockUI(Date.now(), { persistOnTransition: false });
