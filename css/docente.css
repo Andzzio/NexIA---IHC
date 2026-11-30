@@ -3394,6 +3394,29 @@
   gap: 8px;
 }
 
+.docente-body .lock-extra-group [data-grant-extra] {
+  min-width: 78px;
+  font-variant-numeric: tabular-nums;
+  transition: var(--doc-transition);
+}
+
+.docente-body .lock-extra-group [data-grant-extra]:hover:not(:disabled) {
+  background: var(--doc-primary-soft);
+  border-color: var(--doc-primary);
+  color: var(--doc-primary-dark);
+  transform: translateY(-1px);
+  box-shadow: var(--doc-shadow-sm);
+}
+
+.docente-body .lock-extra-group [data-grant-extra]:active:not(:disabled) {
+  background: var(--doc-primary);
+  border-color: var(--doc-primary);
+  color: #FFFFFF;
+  transform: scale(0.95);
+  box-shadow: none;
+  transition-duration: 0.08s;
+}
+
 .lock-actions {
   justify-content: space-between;
   align-items: center;
