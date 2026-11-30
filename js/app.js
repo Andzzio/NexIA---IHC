@@ -303,6 +303,60 @@ document.querySelectorAll('.toggle-btn:not(#lessonFavoriteBtn):not(#lessonHighli
 const chatForm = document.getElementById('chatForm');
 const chatInput = document.getElementById('chatInput');
 const chatLog = document.getElementById('chatLog');
+const tutorCard = document.getElementById('tutorCard');
+const tutorCardContext = document.getElementById('tutorCardContext');
+const tutorCloseBtn = document.getElementById('tutorCloseBtn');
+const lessonExplainMoreBtn = document.getElementById('lessonExplainMoreBtn');
+const cardChatHistories = {};
+
+function getActiveTutorContext() {
+  const courseId = typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo';
+  const conceptIdx = typeof currentConceptIndex !== 'undefined' ? currentConceptIndex : 1;
+  if (window.NexiaStudentLogic && typeof window.NexiaStudentLogic.getCourseConceptStep === 'function') {
+    const step = window.NexiaStudentLogic.getCourseConceptStep(courseId, conceptIdx, 0);
+    return { courseId: step.courseId, concept: step.concept, key: `${step.courseId}:${step.concept.id}` };
+  }
+  return { courseId, concept: { id: 'default', title: 'Herencia y polimorfismo', lead: '', text: '' }, key: `${courseId}:default` };
+}
+
+function renderCardChatHistory(ctx) {
+  if (!chatLog) return;
+  const saved = cardChatHistories[ctx.key];
+  if (saved && saved.length > 0) {
+    chatLog.innerHTML = saved
+      .map((m) => `<p class="${m.cls}">${m.text}</p>`)
+      .join('');
+  } else {
+    const intro = `Estoy enfocado en «${ctx.concept.title}». Pregúntame lo que no quede claro de esta tarjeta.`;
+    cardChatHistories[ctx.key] = [{ cls: 'chat-bubble chat-bubble--ai', text: intro }];
+    chatLog.innerHTML = `<p class="chat-bubble chat-bubble--ai">${intro}</p>`;
+  }
+  if (tutorCardContext) {
+    tutorCardContext.textContent = `Contexto: ${ctx.concept.title}`;
+  }
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+function setTutorCardOpen(isOpen) {
+  if (tutorCard) tutorCard.hidden = !isOpen;
+  if (lessonExplainMoreBtn) lessonExplainMoreBtn.setAttribute('aria-expanded', String(Boolean(isOpen)));
+  if (isOpen) {
+    const ctx = getActiveTutorContext();
+    renderCardChatHistory(ctx);
+    if (chatInput) chatInput.focus();
+  }
+}
+
+if (lessonExplainMoreBtn) {
+  lessonExplainMoreBtn.addEventListener('click', () => {
+    const currentlyOpen = tutorCard ? !tutorCard.hidden : false;
+    setTutorCardOpen(!currentlyOpen);
+  });
+}
+
+if (tutorCloseBtn) {
+  tutorCloseBtn.addEventListener('click', () => setTutorCardOpen(false));
+}
 
 if (chatForm && chatInput && chatLog) {
   chatForm.addEventListener('submit', (event) => {
@@ -310,21 +364,31 @@ if (chatForm && chatInput && chatLog) {
     const message = chatInput.value.trim();
     if (!message) return;
 
+    const ctx = getActiveTutorContext();
+    if (!cardChatHistories[ctx.key]) {
+      renderCardChatHistory(ctx);
+    }
+
+    const userMsg = { cls: 'chat-bubble chat-bubble--user', text: message };
+    cardChatHistories[ctx.key].push(userMsg);
     const userBubble = document.createElement('p');
-    userBubble.className = 'chat-bubble chat-bubble--user';
+    userBubble.className = userMsg.cls;
     userBubble.textContent = message;
     chatLog.appendChild(userBubble);
 
     chatInput.value = '';
 
+    let replyText = 'Buena pregunta. En POO, la clase hija hereda los métodos de la clase base.';
+    if (window.NexiaStudentLogic && typeof window.NexiaStudentLogic.generateContextualTutorReply === 'function') {
+      const result = window.NexiaStudentLogic.generateContextualTutorReply(ctx.courseId, ctx.concept, message);
+      replyText = result.reply;
+    }
+
+    const aiMsg = { cls: 'chat-bubble chat-bubble--ai chat-bubble--mint', text: replyText };
+    cardChatHistories[ctx.key].push(aiMsg);
     const replyBubble = document.createElement('p');
-    replyBubble.className = 'chat-bubble chat-bubble--ai chat-bubble--mint';
-    const activeBundle = window.NexiaStudentLogic
-      ? window.NexiaStudentLogic.getCourseBundle(typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo')
-      : null;
-    replyBubble.textContent = activeBundle
-      ? activeBundle.chat.reply
-      : 'Buena pregunta. En POO, la clase hija hereda los métodos de la clase base y además puede sobrescribirlos para especializar su comportamiento.';
+    replyBubble.className = aiMsg.cls;
+    replyBubble.textContent = replyText;
     chatLog.appendChild(replyBubble);
 
     chatLog.scrollTop = chatLog.scrollHeight;
@@ -540,6 +604,9 @@ const flashcardsData = [
 
 let flashcardIndex = 0;
 let flashcardFlipped = false;
+const flashcardDeck = window.NexiaStudentLogic && typeof window.NexiaStudentLogic.createFlashcardDeck === 'function'
+  ? window.NexiaStudentLogic.createFlashcardDeck(flashcardsData)
+  : null;
 
 const flashcardCard = document.getElementById('flashcardCard');
 const flashcardText = document.getElementById('flashcardText');
@@ -551,43 +618,122 @@ const flashcardPill = document.getElementById('flashcardPill');
 const flashcardBars = document.querySelectorAll('#flashcardBars span');
 const flashcardPrevBtn = document.getElementById('flashcardPrevBtn');
 const flashcardNextBtn = document.getElementById('flashcardNextBtn');
+const flashcardRatingGroup = document.getElementById('flashcardRatingGroup');
+const flashcardRetryBadge = document.getElementById('flashcardRetryBadge');
+const flashcardRateKnewBtn = document.getElementById('flashcardRateKnewBtn');
+const flashcardRateDoubtedBtn = document.getElementById('flashcardRateDoubtedBtn');
+const flashcardRateForgotBtn = document.getElementById('flashcardRateForgotBtn');
 
 function renderFlashcard() {
-  const item = flashcardsData[flashcardIndex];
+  const deckState = flashcardDeck ? flashcardDeck.getState() : null;
+  const currentEntry = flashcardDeck ? flashcardDeck.getCurrent() : null;
+  const item = currentEntry ? currentEntry.card : flashcardsData[flashcardIndex];
   if (!item || !flashcardText) return;
 
+  const activePos = deckState ? deckState.position : flashcardIndex;
+  const totalQueue = deckState ? deckState.totalInQueue : flashcardsData.length;
+
   flashcardCard.classList.toggle('is-flipped', flashcardFlipped);
+  if (flashcardRetryBadge) {
+    flashcardRetryBadge.hidden = !(currentEntry && currentEntry.isRetry);
+  }
+  if (flashcardRatingGroup) {
+    flashcardRatingGroup.hidden = !flashcardFlipped;
+  }
+
   flashcardText.textContent = flashcardFlipped ? item.answer : item.question;
   flashcardHint.textContent = flashcardFlipped ? 'Respuesta clave del concepto.' : item.hint;
   flashcardFlipBtn.textContent = flashcardFlipped ? 'Ver pregunta' : 'Ver respuesta';
-  flashcardCaption.textContent = flashcardFlipped ? 'Haz clic para volver a la pregunta' : 'Haz clic para ver la respuesta';
-  flashcardCounter.textContent = `0${flashcardIndex + 1} / 0${flashcardsData.length}`;
-  flashcardPill.textContent = `Tarjeta ${flashcardIndex + 1} de ${flashcardsData.length}`;
+  flashcardCaption.textContent = flashcardFlipped ? 'Clasifica tu dominio abajo o toca para volver' : 'Toca la tarjeta para ver la respuesta';
+
+  const pad = (n) => (n < 10 ? `0${n}` : String(n));
+  flashcardCounter.textContent = `${pad(activePos + 1)} / ${pad(totalQueue)}`;
+  flashcardPill.textContent = currentEntry && currentEntry.isRetry
+    ? `Repetición ${activePos + 1} de ${totalQueue}`
+    : `Tarjeta ${activePos + 1} de ${totalQueue}`;
 
   flashcardBars.forEach((bar, i) => {
-    bar.classList.toggle('is-filled', i <= flashcardIndex);
+    bar.classList.toggle('is-filled', i <= Math.min(activePos, flashcardBars.length - 1));
   });
 }
 
+function toggleFlashcardFlip() {
+  flashcardFlipped = !flashcardFlipped;
+  renderFlashcard();
+}
+
 if (flashcardFlipBtn) {
-  flashcardFlipBtn.addEventListener('click', () => {
-    flashcardFlipped = !flashcardFlipped;
-    renderFlashcard();
+  flashcardFlipBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    toggleFlashcardFlip();
   });
+}
+
+if (flashcardCard) {
+  flashcardCard.addEventListener('click', (event) => {
+    if (event.target.closest('button')) return;
+    toggleFlashcardFlip();
+  });
+  flashcardCard.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      toggleFlashcardFlip();
+    }
+  });
+}
+
+function handleFlashcardRating(rating) {
+  if (!flashcardDeck) return;
+  const state = flashcardDeck.rateCurrent(rating);
+  flashcardFlipped = false;
+  if (rating === 'forgot') {
+    showStudentToast('Tarjeta enviada al final del mazo para repetir hasta dominarla.');
+  }
+  if (state.isComplete) {
+    showStudentToast('¡Dominaste todas las tarjetas del mazo!');
+    flashcardDeck.reset();
+    renderFlashcard();
+    navigateToView('repaso-simulacion');
+    return;
+  }
+  renderFlashcard();
+}
+
+if (flashcardRateKnewBtn) {
+  flashcardRateKnewBtn.addEventListener('click', () => handleFlashcardRating('knew'));
+}
+if (flashcardRateDoubtedBtn) {
+  flashcardRateDoubtedBtn.addEventListener('click', () => handleFlashcardRating('doubted'));
+}
+if (flashcardRateForgotBtn) {
+  flashcardRateForgotBtn.addEventListener('click', () => handleFlashcardRating('forgot'));
 }
 
 if (flashcardPrevBtn) {
   flashcardPrevBtn.addEventListener('click', () => {
-    if (flashcardIndex > 0) {
+    if (flashcardDeck) {
+      flashcardDeck.move(-1);
+    } else if (flashcardIndex > 0) {
       flashcardIndex -= 1;
-      flashcardFlipped = false;
-      renderFlashcard();
     }
+    flashcardFlipped = false;
+    renderFlashcard();
   });
 }
 
 if (flashcardNextBtn) {
   flashcardNextBtn.addEventListener('click', () => {
+    const state = flashcardDeck ? flashcardDeck.getState() : null;
+    if (flashcardDeck && state) {
+      if (state.position < state.totalInQueue - 1) {
+        flashcardDeck.move(1);
+        flashcardFlipped = false;
+        renderFlashcard();
+      } else {
+        navigateToView('repaso-simulacion');
+      }
+      return;
+    }
     if (flashcardIndex < flashcardsData.length - 1) {
       flashcardIndex += 1;
       flashcardFlipped = false;
@@ -1590,6 +1736,7 @@ function renderLessonConcept(delta) {
   if (lessonHighlightBtn) {
     lessonHighlightBtn.setAttribute('aria-pressed', String(highlightedConcepts.has(concept.id)));
   }
+  setTutorCardOpen(false);
 }
 
 document.addEventListener('click', (event) => {

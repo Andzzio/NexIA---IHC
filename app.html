@@ -758,6 +758,9 @@
                   <button type="button" class="app-btn app-btn--outline app-btn--sm" id="seniorsToggleBtn" aria-expanded="false">
                     <span>Consejos de Seniors</span>
                   </button>
+                  <button type="button" class="app-btn app-btn--primary app-btn--sm" id="lessonExplainMoreBtn" aria-expanded="false" aria-controls="tutorCard">
+                    <span>Explicar más</span>
+                  </button>
                 </div>
 
                 <div class="seniors-panel" id="seniorsPanel" hidden>
@@ -915,7 +918,7 @@
             </article>
           </div>
 
-          <aside class="tutor-card" aria-label="Tutor IA">
+          <aside class="tutor-card" id="tutorCard" aria-label="Tutor IA" hidden>
             <div class="tutor-card__head">
               <span class="icon-box icon-box--purple" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -925,10 +928,11 @@
                   <circle cx="15" cy="14" r="1"></circle>
                 </svg>
               </span>
-              <div>
+              <div class="tutor-card__info">
                 <p class="tutor-card__title">Tutor IA</p>
-                <p class="tutor-card__status">En línea · para ayudarte</p>
+                <p class="tutor-card__status" id="tutorCardContext">En línea · contexto de la tarjeta actual</p>
               </div>
+              <button type="button" class="tutor-card__close" id="tutorCloseBtn" aria-label="Cerrar chat del tutor">✕</button>
             </div>
 
             <div class="chat-log" id="chatLog">
@@ -1568,13 +1572,20 @@
 
         <div class="quiz-layout">
           <div class="flashcard-column">
-            <article class="flashcard" id="flashcardCard">
+            <article class="flashcard" id="flashcardCard" role="button" tabindex="0" aria-label="Tarjeta de repaso. Haz clic para girar">
+              <span class="status-chip status-chip--amber flashcard__retry-badge" id="flashcardRetryBadge" hidden>Repetición hasta dominar</span>
               <svg class="flashcard__illus" viewBox="0 0 160 125" aria-hidden="true"><use href="#illus-doc"></use></svg>
               <h2 class="flashcard__text" id="flashcardText">¿Qué es la herencia en programación orientada a objetos?</h2>
               <p class="flashcard__hint" id="flashcardHint">Piensa en lo que una clase puede recibir de otra.</p>
               <button type="button" class="app-btn app-btn--white" id="flashcardFlipBtn">Ver respuesta</button>
               <p class="flashcard__caption" id="flashcardCaption">Haz clic para ver la respuesta</p>
             </article>
+
+            <div class="flashcard-rating" id="flashcardRatingGroup" role="group" aria-label="Clasificar nivel de dominio" hidden>
+              <button type="button" class="app-btn app-btn--sm flashcard-rate-btn flashcard-rate-btn--knew" id="flashcardRateKnewBtn" data-flashcard-rate="knew">Lo sabía</button>
+              <button type="button" class="app-btn app-btn--sm flashcard-rate-btn flashcard-rate-btn--doubted" id="flashcardRateDoubtedBtn" data-flashcard-rate="doubted">Dudé</button>
+              <button type="button" class="app-btn app-btn--sm flashcard-rate-btn flashcard-rate-btn--forgot" id="flashcardRateForgotBtn" data-flashcard-rate="forgot">No lo sabía</button>
+            </div>
 
             <div class="flashcard-nav">
               <button type="button" class="app-btn app-btn--outline app-btn--wide" id="flashcardPrevBtn">← Anterior</button>

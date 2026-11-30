@@ -1254,6 +1254,130 @@
     };
   }
 
+  function createFlashcardDeck(cards) {
+    const baseCards = Array.isArray(cards) ? cards : [];
+    const queue = baseCards.map((card, idx) => ({
+      card,
+      key: card && card.id ? card.id : `card-${idx}`,
+      isRetry: false
+    }));
+    const masteredKeys = new Set();
+    const pendingRetryKeys = new Set();
+    let position = 0;
+
+    function getState() {
+      const current = position < queue.length ? queue[position] : null;
+      return {
+        position,
+        totalInQueue: queue.length,
+        totalRemaining: Math.max(0, queue.length - position),
+        uniqueTotal: baseCards.length,
+        masteredCount: masteredKeys.size,
+        pendingRetryCount: pendingRetryKeys.size,
+        isComplete: queue.length > 0 && position >= queue.length,
+        isRetry: current ? Boolean(current.isRetry) : false
+      };
+    }
+
+    function getCurrent() {
+      if (position < 0 || position >= queue.length) return null;
+      return queue[position];
+    }
+
+    function rateCurrent(rating) {
+      const current = getCurrent();
+      if (!current) return getState();
+
+      if (rating === 'forgot') {
+        pendingRetryKeys.add(current.key);
+        masteredKeys.delete(current.key);
+        queue.push({ card: current.card, key: current.key, isRetry: true });
+      } else {
+        pendingRetryKeys.delete(current.key);
+        masteredKeys.add(current.key);
+      }
+
+      position += 1;
+      return getState();
+    }
+
+    function move(delta) {
+      if (queue.length === 0) return getState();
+      const nextPos = Math.max(0, Math.min(queue.length - 1, position + delta));
+      position = nextPos;
+      return getState();
+    }
+
+    function reset() {
+      queue.length = 0;
+      baseCards.forEach((card, idx) => {
+        queue.push({
+          card,
+          key: card && card.id ? card.id : `card-${idx}`,
+          isRetry: false
+        });
+      });
+      masteredKeys.clear();
+      pendingRetryKeys.clear();
+      position = 0;
+      return getState();
+    }
+
+    return {
+      getCurrent,
+      getState,
+      rateCurrent,
+      move,
+      reset
+    };
+  }
+
+  function generateContextualTutorReply(courseId, concept, rawMessage) {
+    const bundle = getCourseBundle(courseId);
+    const courseTitle = bundle ? bundle.title : 'el curso actual';
+    const cardTitle = concept && concept.title ? concept.title : 'esta tarjeta';
+    const cardLead = concept && concept.lead ? concept.lead : '';
+    const cardText = concept && concept.text ? concept.text : '';
+    const cardCaption = concept && concept.caption ? concept.caption : '';
+    const message = String(rawMessage || '').trim();
+    const lower = message.toLowerCase();
+
+    if (!message) {
+      return {
+        status: 'answered',
+        reply: `Estoy enfocado en «${cardTitle}» (${courseTitle}). ${cardLead} ${cardText}`.trim()
+      };
+    }
+
+    const homeworkPattern = /(hazme|redacta|red[aá]ctame|ensayo|monograf[ií]a|otro curso|otra materia|resuelve|resuelveme|resu[eé]lveme|completa|escribe todo|dame las respuestas|examen|evaluaci[oó]n completa|tarea completa|entregable|proyecto final)/i;
+    if (homeworkPattern.test(lower)) {
+      return {
+        status: 'blocked_homework',
+        reply: `No puedo resolver tareas ni exámenes por ti, solo puedo guiarte sobre «${cardTitle}». En esta tarjeta la idea clave es: ${cardText} ¿Qué parte específica quieres que analicemos paso a paso?`
+      };
+    }
+
+    const otherCourseTerms = {
+      poo: /(campo magn[eé]tico|lorentz|faraday|inducci[oó]n|biot|recurrencia|fibonacci|ecuaci[oó]n en diferencia)/i,
+      fisica: /(herencia|polimorfismo|encapsulamiento|subclase|superclase|recurrencia|fibonacci|ecuaci[oó]n en diferencia)/i,
+      mate: /(herencia|polimorfismo|encapsulamiento|campo magn[eé]tico|lorentz|faraday)/i
+    };
+    const offTopicPattern = /(receta|ceviche|f[uú]tbol|partido|clima|tiempo de hoy|chiste|pol[ií]tica|pel[ií]cula|m[uú]sica|hor[oó]scopo|novela|videojuego)/i;
+    const crossCourseRegex = otherCourseTerms[bundle.id];
+
+    if (offTopicPattern.test(lower) || (crossCourseRegex && crossCourseRegex.test(lower))) {
+      return {
+        status: 'blocked_offtopic',
+        reply: `Esta consulta está fuera del contexto de la tarjeta actual («${cardTitle}» · ${courseTitle}). Solo respondo dudas sobre este concepto. ¿Quieres que repasemos «${cardLead || cardTitle}»?`
+      };
+    }
+
+    return {
+      status: 'answered',
+      reply: `Sobre «${cardTitle}»: ${cardLead} En otras palabras, ${cardText} ${cardCaption ? `Por ejemplo: ${cardCaption}` : ''}`.trim()
+    };
+  }
+
   return {
     LESSON_CONCEPTS,
     COURSES_CATALOG,
@@ -1286,6 +1410,8 @@
     cyclePlaybackSpeed,
     seekMediaTime,
     formatMediaTime,
-    getVoicePromptSample
+    getVoicePromptSample,
+    createFlashcardDeck,
+    generateContextualTutorReply
   };
 }));

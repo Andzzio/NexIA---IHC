@@ -1631,12 +1631,39 @@
   box-shadow: var(--shadow-sm);
 }
 
+.tutor-card[hidden] {
+  display: none;
+}
+
 .tutor-card__head {
   display: flex;
   align-items: center;
   gap: 12px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--color-border);
+}
+
+.tutor-card__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.tutor-card__close {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tutor-card__close:hover {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-main);
 }
 
 .tutor-card__title {
@@ -2598,11 +2625,63 @@
   text-align: center;
   gap: 16px;
   box-shadow: 0 12px 0 -4px #D9DAFD, var(--shadow-card);
-  transition: background-color 0.25s ease;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: background-color 0.25s ease, transform 0.35s ease;
 }
 
 .flashcard.is-flipped {
   background-color: var(--color-primary-dark);
+  animation: flashcardFlip 0.42s ease;
+}
+
+@keyframes flashcardFlip {
+  0% {
+    transform: perspective(1000px) rotateY(0deg) scale(1);
+  }
+  50% {
+    transform: perspective(1000px) rotateY(90deg) scale(0.97);
+  }
+  100% {
+    transform: perspective(1000px) rotateY(0deg) scale(1);
+  }
+}
+
+.flashcard__retry-badge {
+  align-self: center;
+}
+
+.flashcard-rating {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.flashcard-rating[hidden] {
+  display: none;
+}
+
+.flashcard-rate-btn {
+  justify-content: center;
+  font-weight: 600;
+}
+
+.flashcard-rate-btn--knew {
+  background-color: var(--color-mint-bg);
+  border-color: var(--color-mint-text);
+  color: var(--color-mint-text);
+}
+
+.flashcard-rate-btn--doubted {
+  background-color: var(--color-amber-bg);
+  border-color: var(--color-amber-text);
+  color: var(--color-amber-text);
+}
+
+.flashcard-rate-btn--forgot {
+  background-color: #FEF2F2;
+  border-color: #B91C1C;
+  color: #B91C1C;
 }
 
 .flashcard__illus {
