@@ -103,7 +103,7 @@ CA02 Al alcanzar la hora de inicio (ej. 08:00 AM), el botón de
 "Enviar evaluación" debe deshabilitarse para los alumnos.
 CA03 El docente debe tener la opción en su panel de otorgar un
 "Tiempo adicional" (ej. +10 minutos) en caso de fallas
-técnicas o retrasos.
+técnicas o retrasos.    
 
 
 ID HU-020 Nombre Filtrado de analítica preclase por módulo
