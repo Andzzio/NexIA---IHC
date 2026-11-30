@@ -17,6 +17,27 @@
 </head>
 <body class="app-body docente-body">
   <a href="#contenido-principal" class="skip-link">Saltar al contenido</a>
+  <svg class="svg-sprite" aria-hidden="true">
+    <defs>
+      <symbol id="illus-team" viewBox="0 0 220 130">
+        <rect x="74" y="14" width="38" height="24" rx="5" fill="#FFFFFF" stroke="#5558F5" stroke-width="1.6"/>
+        <line x1="80" y1="22" x2="104" y2="22" stroke="#5558F5" stroke-width="1.6" stroke-linecap="round"/>
+        <line x1="80" y1="29" x2="96" y2="29" stroke="#14B8A6" stroke-width="1.6" stroke-linecap="round"/>
+        <rect x="128" y="16" width="30" height="20" rx="5" fill="#5558F5"/>
+        <line x1="134" y1="24" x2="152" y2="24" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+        <line x1="134" y1="30" x2="146" y2="30" stroke="#C7C8FB" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="62" cy="54" r="14" fill="#F2C5A0" stroke="#181A20" stroke-width="1.5"/>
+        <path d="M48 52C48 40 76 38 76 52C70 46 54 46 48 52Z" fill="#181A20"/>
+        <path d="M38 112C38 86 48 74 62 74C76 74 86 86 86 112Z" fill="#7C7FF7" stroke="#181A20" stroke-width="1.5"/>
+        <circle cx="158" cy="54" r="14" fill="#8D5A3C" stroke="#181A20" stroke-width="1.5"/>
+        <circle cx="158" cy="40" r="12" fill="#181A20"/>
+        <path d="M134 112C134 86 144 74 158 74C172 74 182 86 182 112Z" fill="#14B8A6" stroke="#181A20" stroke-width="1.5"/>
+        <rect x="78" y="76" width="64" height="38" rx="6" fill="#5558F5" stroke="#181A20" stroke-width="1.5"/>
+        <polygon points="110,90 114,96 110,102 106,96" fill="#FFFFFF"/>
+        <rect x="68" y="114" width="84" height="6" rx="3" fill="#FFFFFF" stroke="#181A20" stroke-width="1.5"/>
+      </symbol>
+    </defs>
+  </svg>
 
   <header class="app-topbar">
     <div class="app-topbar__brand">
@@ -640,11 +661,52 @@
 
         <!-- Sub-pestaña 3: Unirse con código -->
         <div class="doc-subpanel" id="contentTabUnirse" role="tabpanel" aria-labelledby="tabUnirseCodigoBtn" data-content-panel="unirse" hidden>
-          <article class="chart-card empty-sync-card">
-            <div class="empty-sync-card__icon" aria-hidden="true">⇄</div>
-            <h2 class="chart-card__title">Unirse con código</h2>
-            <p class="chart-card__sub">Sección sincronizada con la vista de estudiante (próximamente)</p>
-          </article>
+          <div class="spaces-grid">
+            <article class="spaces-form-card">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+              </svg>
+              <h2 class="spaces-card__title">Unirse a un espacio</h2>
+              <p class="spaces-card__sub">Ingresa el código que te compartieron para acceder a las preguntas y aprender con tu grupo.</p>
+
+              <div class="form-group">
+                <label for="spaceCodeInput" class="form-label">Código del espacio</label>
+                <input type="text" id="spaceCodeInput" class="form-input" value="NX4821">
+              </div>
+
+              <button type="button" class="app-btn app-btn--primary app-btn--full" id="spaceJoinContinueBtn">Continuar</button>
+
+              <hr class="scheduled-divider">
+
+              <p class="view-eyebrow">ESPACIO ENCONTRADO</p>
+              <p class="upload-error" id="spaceCodeNotFound" role="alert" hidden>No encontramos un espacio con ese código. Prueba con NX4821 o NX7392.</p>
+              <div class="space-found-card" id="spaceFoundCard">
+                <div>
+                  <h3 class="space-found-card__title" id="spaceFoundTitle">Herencia y polimorfismo</h3>
+                  <p class="space-found-card__course" id="spaceFoundCourse">Programación orientada a objetos</p>
+                  <p class="space-found-card__meta" id="spaceFoundMeta">Código NX4821 · 10 preguntas</p>
+                </div>
+                <button type="button" class="app-btn app-btn--primary" id="spaceFoundJoinBtn">Unirse</button>
+              </div>
+            </article>
+
+            <aside class="spaces-promo-card">
+              <div>
+                <h2 class="spaces-promo-card__title">El conocimiento crece cuando se comparte.</h2>
+                <p class="spaces-promo-card__text">Conecta con tu grupo y pon a prueba lo que sabes, una pregunta a la vez.</p>
+              </div>
+              <div class="spaces-promo-card__illus-box">
+                <svg viewBox="0 0 220 130" aria-hidden="true"><use href="#illus-team"></use></svg>
+              </div>
+              <ol class="spaces-promo-steps">
+                <li><strong>01</strong><span>Ingresa el código</span></li>
+                <li><strong>02</strong><span>Encuentra tu espacio</span></li>
+                <li><strong>03</strong><span>Responde a tu ritmo</span></li>
+              </ol>
+            </aside>
+          </div>
+
+          <p class="view-footnote">Solo necesitas el código de tu espacio para comenzar.</p>
         </div>
       </section>
 
@@ -1253,6 +1315,7 @@
   <!-- Toast -->
   <div class="doc-toast" id="docToast" hidden role="status"></div>
 
+  <script src="js/student-logic.js?v=20261129"></script>
   <script src="js/docente.js?v=20261129"></script>
 </body>
 </html>

@@ -4169,6 +4169,59 @@ saveThresholdPersistence();
 renderStudents();
 renderModule(getStoredValueOrDefault(PRECLASE_UI_STORAGE_KEYS.module, 'todos'));
 activatePreclaseTab(getStoredValueOrDefault(PRECLASE_UI_STORAGE_KEYS.tab, 'diagnostico'), { persist: false });
+/* ── Espacios compartidos › Unirse con código (misma lógica que estudiante) ── */
+const studentLogic = window.NexiaStudentLogic || null;
+const spaceCodeInput = document.getElementById('spaceCodeInput');
+const spaceFoundCard = document.getElementById('spaceFoundCard');
+const spaceCodeNotFound = document.getElementById('spaceCodeNotFound');
+const spaceFoundTitle = document.getElementById('spaceFoundTitle');
+const spaceFoundCourse = document.getElementById('spaceFoundCourse');
+const spaceFoundMeta = document.getElementById('spaceFoundMeta');
+const spaceJoinContinueBtn = document.getElementById('spaceJoinContinueBtn');
+const spaceFoundJoinBtn = document.getElementById('spaceFoundJoinBtn');
+let joinedSpaceCode = null;
+
+function updateSpaceLookup() {
+  if (!studentLogic || !spaceCodeInput) return null;
+  const found = studentLogic.lookupSpaceByCode(spaceCodeInput.value);
+  if (found) {
+    joinedSpaceCode = found.code;
+    if (spaceFoundCard) spaceFoundCard.hidden = false;
+    if (spaceCodeNotFound) spaceCodeNotFound.hidden = true;
+    if (spaceFoundTitle) spaceFoundTitle.textContent = found.title;
+    if (spaceFoundCourse) spaceFoundCourse.textContent = found.course;
+    if (spaceFoundMeta) spaceFoundMeta.textContent = `Código ${found.code} · ${found.questions} preguntas`;
+  } else {
+    if (spaceFoundCard) spaceFoundCard.hidden = true;
+    if (spaceCodeNotFound) spaceCodeNotFound.hidden = false;
+  }
+  return found;
+}
+
+function confirmSpaceJoin(found) {
+  showToast(`Te uniste al espacio «${found.title}» (código ${found.code}).`);
+}
+
+if (spaceCodeInput) {
+  spaceCodeInput.addEventListener('input', updateSpaceLookup);
+}
+if (spaceJoinContinueBtn) {
+  spaceJoinContinueBtn.addEventListener('click', () => {
+    const found = updateSpaceLookup();
+    if (found) {
+      confirmSpaceJoin(found);
+    } else {
+      showToast('Ingresa un código válido (ej. NX4821 o NX7392).');
+    }
+  });
+}
+if (spaceFoundJoinBtn) {
+  spaceFoundJoinBtn.addEventListener('click', () => {
+    const found = updateSpaceLookup();
+    if (found) confirmSpaceJoin(found);
+  });
+}
+
 activateContentTab(getStoredValueOrDefault(MICROMODULES_STORAGE_KEYS.contentTab, 'crear'), { persist: false });
 activateAnaliticaTab(getStoredValueOrDefault(ANALITICA_TAB_STORAGE_KEY, 'respuestas'), { persist: false });
 renderCriticalPrioritizationCard();
