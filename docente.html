@@ -924,18 +924,136 @@
 
       <section class="app-view" data-view="perfil-docente" data-group="perfil" data-title="Perfil">
         <div class="view-header">
+          <p class="view-eyebrow">CUENTA INSTITUCIONAL · DOCENTE</p>
           <h1 class="view-title">Perfil docente</h1>
-          <p class="view-subtitle">Cuenta vinculada al panel de diagnóstico preclase.</p>
+          <p class="view-subtitle">Identidad académica, preferencias de alertas y seguridad de tu cuenta.</p>
         </div>
-        <article class="profile-hero-card">
-          <img src="assets/img/avatar-usuario.png" alt="" class="profile-hero-card__avatar">
-          <div>
-            <h2 class="profile-hero-card__name">Docente NexIA</h2>
-            <p class="profile-hero-card__role">Cuenta de docente · docente@gmail.com</p>
+
+        <article class="doc-profile-hero">
+          <div class="doc-profile-hero__banner" aria-hidden="true"></div>
+          <div class="doc-profile-hero__body">
+            <div class="doc-profile-hero__identity">
+              <div class="doc-profile-hero__avatar-wrap">
+                <img src="assets/img/avatar-usuario.png" alt="Avatar de Docente NexIA" class="doc-profile-hero__avatar">
+              </div>
+              <div class="doc-profile-hero__meta">
+                <div class="doc-profile-hero__name-row">
+                  <h2 class="doc-profile-hero__name">Docente NexIA</h2>
+                  <span class="doc-profile-role-badge">Profesor Principal</span>
+                </div>
+                <p class="doc-profile-hero__email">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <rect x="2" y="4" width="20" height="16" rx="2"/>
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                  </svg>
+                  <span>docente@nexia.edu.pe</span>
+                </p>
+              </div>
+            </div>
+            <button type="button" class="app-btn app-btn--outline doc-profile-hero__edit-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                <circle cx="12" cy="13" r="3"/>
+              </svg>
+              <span>Editar foto</span>
+            </button>
           </div>
         </article>
-        <div class="profile-actions">
-          <a href="login.html" class="app-btn app-btn--outline" id="logoutDocente">Cerrar sesión</a>
+
+        <div class="doc-profile-grid">
+          <article class="chart-card doc-profile-card">
+            <header class="doc-profile-card__head">
+              <h3 class="chart-card__title">Información Personal</h3>
+              <p class="chart-card__sub">Datos académicos verificados por tu institución.</p>
+            </header>
+
+            <div class="doc-profile-fields">
+              <div class="doc-profile-field">
+                <label class="form-label" for="profileFacultyInput">Facultad</label>
+                <input id="profileFacultyInput" type="text" class="form-input doc-profile-readonly" value="Facultad de Ingeniería de Sistemas e Informática" readonly>
+              </div>
+              <div class="doc-profile-field">
+                <label class="form-label" for="profileCoursesInput">Cursos a cargo</label>
+                <input id="profileCoursesInput" type="text" class="form-input doc-profile-readonly" value="Programación Orientada a Objetos · Secc. A y B" readonly>
+              </div>
+            </div>
+
+            <div class="doc-profile-card__footer">
+              <button type="button" class="app-btn app-btn--outline doc-profile-pw-btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="3" y="11" width="18" height="11" rx="2"/>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                <span>Cambiar Contraseña</span>
+              </button>
+            </div>
+          </article>
+
+          <article class="chart-card doc-profile-card">
+            <header class="doc-profile-card__head">
+              <h3 class="chart-card__title">Notificaciones y Sistema</h3>
+              <p class="chart-card__sub">Configura tus alertas semanales y preferencias visuales.</p>
+            </header>
+
+            <div class="doc-profile-toggles">
+              <label class="doc-profile-toggle">
+                <span class="doc-profile-toggle__copy">
+                  <span class="doc-profile-toggle__title">Recibir resumen analítico semanal</span>
+                  <span class="doc-profile-toggle__desc">Reporte consolidado cada viernes con participación y avance.</span>
+                </span>
+                <span class="doc-profile-switch">
+                  <input type="checkbox" class="doc-profile-switch__input" checked aria-label="Recibir resumen analítico semanal">
+                  <span class="doc-profile-switch__track" aria-hidden="true">
+                    <span class="doc-profile-switch__thumb"></span>
+                  </span>
+                </span>
+              </label>
+
+              <label class="doc-profile-toggle">
+                <span class="doc-profile-toggle__copy">
+                  <span class="doc-profile-toggle__title">Alertas de alumnos en riesgo crítico</span>
+                  <span class="doc-profile-toggle__desc">Notificación inmediata si la comprensión baja del umbral.</span>
+                </span>
+                <span class="doc-profile-switch">
+                  <input type="checkbox" class="doc-profile-switch__input" checked aria-label="Alertas de alumnos en riesgo crítico">
+                  <span class="doc-profile-switch__track" aria-hidden="true">
+                    <span class="doc-profile-switch__thumb"></span>
+                  </span>
+                </span>
+              </label>
+
+              <label class="doc-profile-toggle">
+                <span class="doc-profile-toggle__copy">
+                  <span class="doc-profile-toggle__title-row">
+                    <span class="doc-profile-toggle__title">Modo oscuro (Beta)</span>
+                    <span class="doc-profile-beta-badge">Beta</span>
+                  </span>
+                  <span class="doc-profile-toggle__desc">Interfaz nocturna de bajo deslumbramiento en fase de prueba.</span>
+                </span>
+                <span class="doc-profile-switch">
+                  <input type="checkbox" class="doc-profile-switch__input" aria-label="Modo oscuro (Beta)">
+                  <span class="doc-profile-switch__track" aria-hidden="true">
+                    <span class="doc-profile-switch__thumb"></span>
+                  </span>
+                </span>
+              </label>
+            </div>
+          </article>
+        </div>
+
+        <div class="doc-profile-danger" role="region" aria-label="Zona de cierre de sesión">
+          <div class="doc-profile-danger__copy">
+            <span class="doc-profile-danger__title">Sesión de docente activa</span>
+            <p class="doc-profile-danger__desc">Cierra tu sesión de forma segura al finalizar en equipos compartidos.</p>
+          </div>
+          <a href="login.html" class="app-btn doc-profile-logout-btn" id="logoutDocente">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            <span>Cerrar sesión</span>
+          </a>
         </div>
       </section>
     </main>
@@ -1123,7 +1241,7 @@
         <p class="chart-card__sub" id="clusterModalSub">Transcripciones de notas de voz y texto libre (identidad protegida):</p>
         <ul class="cluster-modal-list" id="clusterModalList"></ul>
         <div class="create-actions">
-          <button type="button" class="app-btn app-btn--sm app-btn--primary" data-close-modal>Cerrar</button>
+          <button type="button" class="app-btn app-btn--sm app-btn--outline" data-close-modal>Cerrar</button>
         </div>
       </div>
     </div>
