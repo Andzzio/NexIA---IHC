@@ -1713,6 +1713,244 @@
     return results;
   }
 
+  function getCourseQuizQuestions(courseId) {
+    const bundle = getCourseBundle(courseId);
+    const primary = bundle.quiz || {};
+    const extraByCourse = {
+      poo: [
+        {
+          skill: 'Polimorfismo',
+          question: '¿Qué ventaja aporta el polimorfismo al invocar moverse() sobre distintos vehículos?',
+          options: [
+            { text: 'Cada subclase responde con su propio comportamiento sin cambiar la llamada', correct: true },
+            { text: 'Impide crear subclases adicionales', correct: false },
+            { text: 'Duplica el código de la clase base', correct: false }
+          ],
+          explain: 'El polimorfismo permite usar una misma interfaz para distintas implementaciones.'
+        },
+        {
+          skill: 'Encapsulamiento',
+          question: '¿Para qué sirve encapsular atributos internos de una clase?',
+          options: [
+            { text: 'Para proteger el estado interno y validar cambios mediante métodos', correct: true },
+            { text: 'Para eliminar la herencia entre clases', correct: false },
+            { text: 'Para ejecutar bucles más rápido', correct: false }
+          ],
+          explain: 'Encapsular oculta detalles internos y evita modificaciones inválidas directas.'
+        }
+      ],
+      fisica: [
+        {
+          skill: 'Flujo magnético',
+          question: '¿Cuándo es máximo el flujo magnético sobre una espira plana?',
+          options: [
+            { text: 'Cuando el campo B es perpendicular a la superficie (paralelo al vector área)', correct: true },
+            { text: 'Cuando el campo B es paralelo al plano de la espira', correct: false },
+            { text: 'Cuando el área de la espira es cero', correct: false }
+          ],
+          explain: 'Φ = B · A · cos(θ) alcanza su máximo cuando θ = 0° entre B y el vector normal.'
+        },
+        {
+          skill: 'Ley de Faraday',
+          question: '¿Qué origina una fuerza electromotriz inducida según Faraday?',
+          options: [
+            { text: 'La variación del flujo magnético en el tiempo', correct: true },
+            { text: 'Un campo magnético constante y espira inmóvil', correct: false },
+            { text: 'La ausencia total de corriente', correct: false }
+          ],
+          explain: 'Solo cuando cambia el flujo magnético respecto al tiempo se induce fem.'
+        }
+      ],
+      mate: [
+        {
+          skill: 'Condiciones iniciales',
+          question: '¿Por qué necesitamos condiciones iniciales en una recurrencia de orden 2?',
+          options: [
+            { text: 'Para determinar de forma única las constantes de la solución general', correct: true },
+            { text: 'Para convertirla en una función constante', correct: false },
+            { text: 'Para evitar calcular raíces características', correct: false }
+          ],
+          explain: 'Cada orden adicional introduce una constante arbitraria que requiere una condición inicial.'
+        },
+        {
+          skill: 'Ecuación característica',
+          question: '¿Qué tipo de raíces genera a_n = A·r₁ⁿ + B·r₂ⁿ?',
+          options: [
+            { text: 'Dos raíces reales distintas r₁ ≠ r₂', correct: true },
+            { text: 'Una raíz nula únicamente', correct: false },
+            { text: 'Ninguna raíz real ni compleja', correct: false }
+          ],
+          explain: 'Raíces distintas producen combinaciones lineales de potencias independientes.'
+        }
+      ]
+    };
+
+    const first = {
+      skill: bundle.title || 'Concepto base',
+      question: primary.question,
+      options: (primary.options || []).map((o) => ({ text: o.text, correct: Boolean(o.correct) })),
+      explain: primary.correctExplain || 'Concepto clave del material preclase.'
+    };
+    return [first, ...(extraByCourse[bundle.id] || extraByCourse.poo)];
+  }
+
+  function evaluateQuizResults(courseId, answersCorrect) {
+    const qs = getCourseQuizQuestions(courseId);
+    const list = Array.isArray(answersCorrect) ? answersCorrect : [];
+    const total = Math.max(1, Math.min(qs.length, list.length || qs.length));
+    let correct = 0;
+    const achievedSkills = [];
+    const reinforceSkills = [];
+
+    for (let i = 0; i < total; i += 1) {
+      const skill = qs[i] ? qs[i].skill : `Habilidad ${i + 1}`;
+      if (list[i]) {
+        correct += 1;
+        achievedSkills.push(skill);
+      } else {
+        reinforceSkills.push(skill);
+      }
+    }
+    const percent = Math.round((correct / total) * 100);
+    return {
+      correct,
+      total,
+      percent,
+      achievedSkills: achievedSkills.length ? achievedSkills : ['Lectura base completada'],
+      reinforceSkills: reinforceSkills.length ? reinforceSkills : ['Consolidación avanzada (sin brechas)']
+    };
+  }
+
+  function updateWeeklyStreak(action, storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const current = readStorageJson(store, 'nexia_weekly_streak', { weeks: 4 });
+    let weeks = Number(current && current.weeks);
+    if (!Number.isFinite(weeks) || weeks < 0) weeks = 4;
+    let celebrate = false;
+
+    if (action === 'complete_preclass') {
+      weeks += 1;
+      celebrate = true;
+    } else if (action === 'miss_deadline') {
+      weeks = 0;
+    }
+
+    if (store && typeof store.setItem === 'function') {
+      store.setItem('nexia_weekly_streak', JSON.stringify({ weeks, updatedAt: new Date().toISOString() }));
+    }
+    return { weeks, celebrate };
+  }
+
+  function checkVideoCheckpoint(currentSec, answeredCheckpoints) {
+    const answered = answeredCheckpoints instanceof Set ? answeredCheckpoints : new Set(answeredCheckpoints || []);
+    const sec = Number(currentSec) || 0;
+    const checkpointSec = 20;
+    const cpId = 'cp1';
+    const hasAnswered = answered.has(cpId);
+    const shouldPause = sec >= checkpointSec && !hasAnswered;
+    return {
+      checkpointId: cpId,
+      checkpointSec,
+      shouldPause,
+      seekBlocked: shouldPause,
+      isVideoCompleted: sec >= 95 && hasAnswered
+    };
+  }
+
+  function evaluateSimulationDecision(optionId) {
+    const key = String(optionId || '').toLowerCase();
+    if (key === 'a') {
+      return {
+        isOptimal: true,
+        consequence: 'Éxito: Al usar una clase base común con métodos polimórficos, el módulo acepta nuevos medios de pago sin duplicar condicionales.',
+        explanation: 'El polimorfismo desacopla el flujo principal de las implementaciones concretas.',
+        hint: ''
+      };
+    }
+    if (key === 'b') {
+      return {
+        isOptimal: false,
+        consequence: 'Consecuencia negativa: Copiar y pegar la lógica en cada clase genera duplicación y errores al actualizar tarifas.',
+        explanation: 'Sin herencia ni polimorfismo, cada cambio obliga a editar múltiples archivos.',
+        hint: 'Pista teórica: ¿Cómo puedes definir el método cobrar() una sola vez en una clase padre y redefinirlo solo donde cambie?'
+      };
+    }
+    return {
+      isOptimal: false,
+      consequence: 'Consecuencia negativa: Un bloque if/else gigante se vuelve frágil cuando se agregan nuevos tipos de usuario.',
+      explanation: 'Las condicionales rígidas rompen el principio abierto/cerrado.',
+      hint: 'Pista teórica: Recuerda cómo Auto y Moto heredan de Vehículo y sobreescriben moverse().'
+    };
+  }
+
+  function computeCompetencyRadar(storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const thresholds = readStorageJson(store, 'nexia_cognitive_thresholds', {
+      comprension: 65,
+      aplicacion: 65,
+      analisis: 60,
+      recuerdo: 60
+    });
+    const scores = readStorageJson(store, 'nexia_quiz_scores', {
+      comprension: 78,
+      aplicacion: 72,
+      analisis: 68,
+      sintesis: 82,
+      razonamiento: 74
+    });
+
+    const cx = 180;
+    const cy = 148;
+    const maxR = 96;
+    const angles = [-90, -18, 54, 126, 198].map((deg) => (deg * Math.PI) / 180);
+    const vals = [
+      Number(scores.comprension) || 75,
+      Number(scores.aplicacion) || 70,
+      Number(scores.analisis) || 68,
+      Number(scores.sintesis) || 80,
+      Number(scores.razonamiento) || 74
+    ];
+    const thVals = [
+      Number(thresholds.comprension) || 65,
+      Number(thresholds.aplicacion) || 65,
+      Number(thresholds.analisis) || 60,
+      Number(thresholds.recuerdo) || 60,
+      Number(thresholds.comprension) || 65
+    ];
+
+    const toPoints = (arr) => arr
+      .map((pct, i) => {
+        const r = (Math.max(10, Math.min(100, pct)) / 100) * maxR;
+        return `${Math.round(cx + r * Math.cos(angles[i]))},${Math.round(cy + r * Math.sin(angles[i]))}`;
+      })
+      .join(' ');
+
+    return {
+      scores: vals,
+      thresholds: thVals,
+      studentPoints: toPoints(vals),
+      thresholdPoints: toPoints(thVals)
+    };
+  }
+
+  function scheduleSpacedRepetitionSessions(topic, baseDay, storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const startDay = Number(baseDay) || 5;
+    const offsets = [3, 7, 14];
+    const sessions = offsets.map((offsetDays) => ({
+      topic: topic || 'Repaso focalizado',
+      offsetDays,
+      day: Math.min(30, startDay + offsetDays),
+      durationMin: 5,
+      type: 'scheduled',
+      tag: '5m'
+    }));
+    if (store && typeof store.setItem === 'function') {
+      store.setItem('nexia_spaced_sessions', JSON.stringify(sessions));
+    }
+    return sessions;
+  }
+
   return {
     LESSON_CONCEPTS,
     COURSES_CATALOG,
@@ -1759,6 +1997,13 @@
     buildProcrastinationNotifications,
     getSupportedPlaybackSpeeds,
     recordLessonCardProgress,
-    searchCourseConcepts
+    searchCourseConcepts,
+    getCourseQuizQuestions,
+    evaluateQuizResults,
+    updateWeeklyStreak,
+    checkVideoCheckpoint,
+    evaluateSimulationDecision,
+    computeCompetencyRadar,
+    scheduleSpacedRepetitionSessions
   };
 }));
