@@ -4356,6 +4356,7 @@ function startDocJoinedSpace(found) {
   if (docJoinedQuizPanel) docJoinedQuizPanel.hidden = false;
   if (docJoinedQuizTitle) docJoinedQuizTitle.textContent = found.title;
   if (docJoinedQuizCodeBadge) docJoinedQuizCodeBadge.textContent = found.code;
+  navigateToView('doc-espacio-ejercicio');
   renderDocJoinedQuestion();
   showToast(`Te uniste al espacio «${found.title}» (código ${found.code}).`);
 }
