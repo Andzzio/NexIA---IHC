@@ -38,7 +38,7 @@
   border: none;
   background-color: transparent;
   color: var(--color-primary);
-  display: inline-flex;
+  display: none;
   align-items: center;
   justify-content: center;
   cursor: pointer;
@@ -102,7 +102,7 @@
   background-color: var(--color-primary);
   color: var(--color-text-on-primary);
   padding: 22px 16px 20px;
-  display: flex;
+  display: none;
   flex-direction: column;
   justify-content: space-between;
   z-index: 110;
@@ -4064,9 +4064,9 @@
   background-color: var(--color-surface);
   border-top: 1px solid var(--color-border);
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   z-index: 115;
-  padding: 6px 8px;
+  padding: 6px 4px;
 }
 
 .bottom-nav__btn {
@@ -4082,8 +4082,8 @@
 }
 
 .bottom-nav__icon {
-  width: 44px;
-  height: 30px;
+  width: 38px;
+  height: 28px;
   border-radius: 10px;
   display: inline-flex;
   align-items: center;
@@ -4091,7 +4091,7 @@
 }
 
 .bottom-nav__label {
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 500;
 }
 
@@ -4215,6 +4215,7 @@
   }
 
   .app-sidebar {
+    display: flex;
     position: sticky;
     top: 64px;
     height: calc(100vh - 64px);
