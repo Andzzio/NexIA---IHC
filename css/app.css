@@ -5113,13 +5113,39 @@ body.mobility-mode .app-main {
 }
 
 body.dark-mode {
-  --color-bg-main: #11131C;
-  --color-surface: #1A1D2B;
-  --color-surface-muted: #24283B;
-  --color-text-main: #F3F4F6;
-  --color-text-muted: #A1A8BD;
-  --color-border: #2C3147;
-  --color-input-border: #3E4563;
+  --color-bg-main: #0F1322;
+  --color-surface: #171C30;
+  --color-surface-muted: #212842;
+  --color-text-main: #F1F5F9;
+  --color-text-muted: #9AA5C4;
+  --color-border: #2B3454;
+  --color-input-border: #3E4B75;
+  --color-primary: #6366F1;
+  --color-primary-dark: #4F46E5;
+  --color-primary-soft: #232B4D;
+  --color-primary-text: #C7D2FE;
+  --color-mint-bg: #142D32;
+  --color-mint-row: #173338;
+  --color-mint-badge: #1B3F46;
+  --color-mint-text: #5EEAD4;
+  --color-amber-bg: #312515;
+  --color-amber-badge: #3F2F18;
+  --color-amber-text: #FCD34D;
+}
+
+body.dark-mode .app-sidebar {
+  background-color: #141933;
+  border-right: 1px solid var(--color-border);
+}
+
+body.dark-mode .sidebar-promo {
+  background-color: #1D2447;
+  border: 1px solid var(--color-border);
+}
+
+body.dark-mode .sidebar-nav__btn.is-active {
+  background-color: #2A3566;
+  color: #FFFFFF;
 }
 
 body.dark-mode .app-topbar,
@@ -5140,9 +5166,78 @@ body.dark-mode .profile-settings-card,
 body.dark-mode .profile-security-card,
 body.dark-mode .notif-popover,
 body.dark-mode .ai-summary-card,
-body.dark-mode .draft-q-card {
+body.dark-mode .draft-q-card,
+body.dark-mode .saved-card {
   background-color: var(--color-surface);
   color: var(--color-text-main);
+  border-color: var(--color-border);
+}
+
+body.dark-mode .saved-preview {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-main);
+  border: 1px solid var(--color-border);
+}
+
+body.dark-mode .saved-preview__quote,
+body.dark-mode .saved-preview__text,
+body.dark-mode .saved-preview__note {
+  color: var(--color-text-main);
+}
+
+body.dark-mode .saved-preview--formula {
+  background-color: var(--color-mint-bg);
+  color: var(--color-mint-text);
+  border: 1px solid var(--color-mint-badge);
+}
+
+body.dark-mode .saved-filter-chip,
+body.dark-mode .filter-chip {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-main);
+  border: 1px solid var(--color-border);
+}
+
+body.dark-mode .saved-filter-chip.is-active,
+body.dark-mode .filter-chip.is-active {
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+  border-color: var(--color-primary);
+}
+
+body.dark-mode .status-chip--white {
+  background-color: var(--color-surface);
+  color: var(--color-text-main);
+  border: 1px solid var(--color-border);
+}
+
+body.dark-mode .class-diagram,
+body.dark-mode .schedule-pill,
+body.dark-mode .search-field,
+body.dark-mode .form-input,
+body.dark-mode .proposal-textarea,
+body.dark-mode .quiz-option,
+body.dark-mode .chat-bubble--ai {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-main);
+  border-color: var(--color-border);
+}
+
+body.dark-mode .doubt-topic-btn.is-selected,
+body.dark-mode .quiz-option.is-selected {
+  background-color: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-text-main);
+}
+
+body.dark-mode .app-btn--outline {
+  background-color: transparent;
+  border-color: var(--color-primary-text);
+  color: var(--color-primary-text);
+}
+
+body.dark-mode .app-btn--outline:hover {
+  background-color: var(--color-primary-soft);
 }
 
 .notif-wrap {
