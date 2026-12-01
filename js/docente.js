@@ -2400,6 +2400,21 @@ function renderMediaClicks() {
   if (badge) {
     badge.textContent = `${mediaState.clicks} ${mediaState.clicks === 1 ? 'clic simulado registrado' : 'clics simulados registrados'}`;
   }
+  const summary = document.getElementById('docMediaAnalyticsSummary');
+  if (summary) {
+    const label = mediaState.platform ? ` (${mediaState.platform})` : '';
+    summary.textContent = `Multimedia externa${label}: ${mediaState.clicks} ${mediaState.clicks === 1 ? 'clic registrado' : 'clics registrados'}`;
+  }
+}
+
+function loadMediaState() {
+  const stored = readStoredJson(MICROMODULES_STORAGE_KEYS.media);
+  if (stored && typeof stored === 'object') {
+    mediaState.url = stored.url || '';
+    mediaState.platform = stored.platform || '';
+    mediaState.clicks = Number(stored.clicks) || 0;
+  }
+  renderMediaClicks();
 }
 
 function registerSimulatedMediaClick() {
@@ -4348,6 +4363,7 @@ if (docJoinedQuizNextBtn) {
 }
 
 renderDocDifficultySummary();
+loadMediaState();
 activateContentTab(getStoredValueOrDefault(MICROMODULES_STORAGE_KEYS.contentTab, 'crear'), { persist: false });
 activateAnaliticaTab(getStoredValueOrDefault(ANALITICA_TAB_STORAGE_KEY, 'respuestas'), { persist: false });
 renderCriticalPrioritizationCard();
