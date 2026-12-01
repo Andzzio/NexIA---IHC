@@ -645,9 +645,46 @@
     return Object.values(SHARED_SPACES_DIRECTORY);
   }
 
-  function lookupSpaceByCode(rawCode) {
+  function readStorageJson(storage, key, fallback) {
+    try {
+      if (!storage || typeof storage.getItem !== 'function') return fallback;
+      const raw = storage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function lookupSpaceByCode(rawCode, storage) {
     const normalized = String(rawCode || '').trim().toUpperCase();
-    return SHARED_SPACES_DIRECTORY[normalized] || null;
+    if (!normalized) return null;
+    if (SHARED_SPACES_DIRECTORY[normalized]) return SHARED_SPACES_DIRECTORY[normalized];
+
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const sharedList = readStorageJson(store, 'nexia_shared_spaces', []);
+    if (Array.isArray(sharedList)) {
+      const match = sharedList.find((s) => String(s && s.code ? s.code : '').trim().toUpperCase() === normalized);
+      if (match) {
+        return {
+          code: String(match.code).trim().toUpperCase(),
+          title: match.title || 'Espacio compartido',
+          course: match.course || 'Programación orientada a objetos',
+          questions: Number(match.questions) || 3,
+          participants: Number(match.participants) || 12,
+          accuracy: Number(match.accuracy) || 75,
+          avgTime: match.avgTime || '5m',
+          masteredPct: Number(match.masteredPct) || 50,
+          partialPct: Number(match.partialPct) || 30,
+          needsHelpPct: Number(match.needsHelpPct) || 20,
+          exerciseTitle: match.title || 'Espacio compartido',
+          exercisePrompt: match.prompt || 'Analiza el caso planteado en este espacio y selecciona la mejor respuesta.',
+          exerciseQuestions: Array.isArray(match.exerciseQuestions) && match.exerciseQuestions.length
+            ? match.exerciseQuestions
+            : SHARED_SPACES_DIRECTORY.NX4821.exerciseQuestions
+        };
+      }
+    }
+    return null;
   }
 
   const PRACTICE_EXERCISES = {
@@ -1254,6 +1291,698 @@
     };
   }
 
+  function createFlashcardDeck(cards) {
+    const baseCards = Array.isArray(cards) ? cards : [];
+    const queue = baseCards.map((card, idx) => ({
+      card,
+      key: card && card.id ? card.id : `card-${idx}`,
+      isRetry: false
+    }));
+    const masteredKeys = new Set();
+    const pendingRetryKeys = new Set();
+    let position = 0;
+
+    function getState() {
+      const current = position < queue.length ? queue[position] : null;
+      return {
+        position,
+        totalInQueue: queue.length,
+        totalRemaining: Math.max(0, queue.length - position),
+        uniqueTotal: baseCards.length,
+        masteredCount: masteredKeys.size,
+        pendingRetryCount: pendingRetryKeys.size,
+        isComplete: queue.length > 0 && position >= queue.length,
+        isRetry: current ? Boolean(current.isRetry) : false
+      };
+    }
+
+    function getCurrent() {
+      if (position < 0 || position >= queue.length) return null;
+      return queue[position];
+    }
+
+    function rateCurrent(rating) {
+      const current = getCurrent();
+      if (!current) return getState();
+
+      if (rating === 'forgot') {
+        pendingRetryKeys.add(current.key);
+        masteredKeys.delete(current.key);
+        queue.push({ card: current.card, key: current.key, isRetry: true });
+      } else {
+        pendingRetryKeys.delete(current.key);
+        masteredKeys.add(current.key);
+      }
+
+      position += 1;
+      return getState();
+    }
+
+    function move(delta) {
+      if (queue.length === 0) return getState();
+      const nextPos = Math.max(0, Math.min(queue.length - 1, position + delta));
+      position = nextPos;
+      return getState();
+    }
+
+    function reset() {
+      queue.length = 0;
+      baseCards.forEach((card, idx) => {
+        queue.push({
+          card,
+          key: card && card.id ? card.id : `card-${idx}`,
+          isRetry: false
+        });
+      });
+      masteredKeys.clear();
+      pendingRetryKeys.clear();
+      position = 0;
+      return getState();
+    }
+
+    return {
+      getCurrent,
+      getState,
+      rateCurrent,
+      move,
+      reset
+    };
+  }
+
+  function generateContextualTutorReply(courseId, concept, rawMessage, tutorStyle) {
+    const bundle = getCourseBundle(courseId);
+    const courseTitle = bundle ? bundle.title : 'el curso actual';
+    const cardTitle = concept && concept.title ? concept.title : 'esta tarjeta';
+    const cardLead = concept && concept.lead ? concept.lead : '';
+    const cardText = concept && concept.text ? concept.text : '';
+    const cardCaption = concept && concept.caption ? concept.caption : '';
+    const message = String(rawMessage || '').trim();
+    const lower = message.toLowerCase();
+    const rawStoredStyle = typeof localStorage !== 'undefined' ? localStorage.getItem('nexia_tutor_style') : '';
+    let parsedStoredStyle = rawStoredStyle || '';
+    if (parsedStoredStyle.startsWith('{')) {
+      try {
+        const obj = JSON.parse(parsedStoredStyle);
+        parsedStoredStyle = obj && obj.style ? obj.style : '';
+      } catch (_) {
+        parsedStoredStyle = '';
+      }
+    }
+    const activeStyle = String(tutorStyle || parsedStoredStyle || 'directo').toLowerCase();
+
+    if (!message) {
+      return {
+        status: 'answered',
+        reply: `Estoy enfocado en «${cardTitle}» (${courseTitle}). ${cardLead} ${cardText}`.trim()
+      };
+    }
+
+    const homeworkPattern = /(hazme|redacta|red[aá]ctame|ensayo|monograf[ií]a|otro curso|otra materia|resuelve|resuelveme|resu[eé]lveme|completa|escribe todo|dame las respuestas|examen|evaluaci[oó]n completa|tarea completa|entregable|proyecto final)/i;
+    if (homeworkPattern.test(lower)) {
+      return {
+        status: 'blocked_homework',
+        reply: `No puedo resolver tareas ni exámenes por ti, solo puedo guiarte sobre «${cardTitle}». En esta tarjeta la idea clave es: ${cardText} ¿Qué parte específica quieres que analicemos paso a paso?`
+      };
+    }
+
+    const otherCourseTerms = {
+      poo: /(campo magn[eé]tico|lorentz|faraday|inducci[oó]n|biot|recurrencia|fibonacci|ecuaci[oó]n en diferencia)/i,
+      fisica: /(herencia|polimorfismo|encapsulamiento|subclase|superclase|recurrencia|fibonacci|ecuaci[oó]n en diferencia)/i,
+      mate: /(herencia|polimorfismo|encapsulamiento|campo magn[eé]tico|lorentz|faraday)/i
+    };
+    const offTopicPattern = /(receta|ceviche|f[uú]tbol|partido|clima|tiempo de hoy|chiste|pol[ií]tica|pel[ií]cula|m[uú]sica|hor[oó]scopo|novela|videojuego)/i;
+    const crossCourseRegex = otherCourseTerms[bundle.id];
+
+    if (offTopicPattern.test(lower) || (crossCourseRegex && crossCourseRegex.test(lower))) {
+      return {
+        status: 'blocked_offtopic',
+        reply: `Esta consulta está fuera del contexto de la tarjeta actual («${cardTitle}» · ${courseTitle}). Solo respondo dudas sobre este concepto. ¿Quieres que repasemos «${cardLead || cardTitle}»?`
+      };
+    }
+
+    if (activeStyle === 'socratico') {
+      return {
+        status: 'answered',
+        style: 'socratico',
+        reply: `[Método Socrático] Pensemos juntos sobre «${cardTitle}»: si partes de «${cardLead || cardTitle}», ¿qué pasaría si aplicamos esa regla en «${cardCaption || 'un ejemplo del material'}»? ¿Qué elemento crees que cambia y cuál se conserva?`
+      };
+    }
+
+    if (activeStyle === 'minerva') {
+      return {
+        status: 'answered',
+        style: 'minerva',
+        reply: `[Enfoque Minerva] Llevemos «${cardTitle}» a un escenario práctico: ${cardText} Ahora intenta aplicar este caso en tu proyecto: ${cardCaption || cardLead}. ¿Qué decisión tomarías primero?`
+      };
+    }
+
+    return {
+      status: 'answered',
+      style: 'directo',
+      reply: `Sobre «${cardTitle}»: ${cardLead} En otras palabras, ${cardText} ${cardCaption ? `Por ejemplo: ${cardCaption}` : ''}`.trim()
+    };
+  }
+
+  function getPreclaseLockState(storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!store || typeof store.getItem !== 'function') {
+      return { isLocked: false, message: '' };
+    }
+    const disabledFlag = store.getItem('nexia_eval_submit_disabled') === 'true';
+    const lockObj = readStorageJson(store, 'nexia_preclase_lock', null);
+    const isLocked = disabledFlag || Boolean(lockObj && lockObj.isLocked);
+    return {
+      isLocked,
+      message: isLocked
+        ? 'El tiempo preclase ha concluido: el docente bloqueó el envío de la autoevaluación hasta otorgar tiempo adicional.'
+        : ''
+    };
+  }
+
+  function getCriticalCardReviewState(conceptId, studentScores, storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const thresholds = readStorageJson(store, 'nexia_cognitive_thresholds', {
+      comprension: 60,
+      aplicacion: 60,
+      analisis: 60,
+      recuerdo: 60
+    });
+    const policy = readStorageJson(store, 'nexia_critical_cards_policy', null);
+    const minThreshold = Math.max(
+      Number(thresholds.comprension) || 60,
+      Number(thresholds.aplicacion) || 60
+    );
+    const scores = studentScores || { comprension: 55, aplicacion: 60 };
+    const compScore = Number(scores.comprension);
+    const belowThreshold = !Number.isNaN(compScore) && compScore < minThreshold;
+    const listedInPolicy = Boolean(
+      policy && Array.isArray(policy.criticalConcepts) && policy.criticalConcepts.some((c) => c === conceptId)
+    );
+    const isCritical = belowThreshold || listedInPolicy;
+    return {
+      isCritical,
+      minThreshold,
+      label: isCritical ? `Revisión prioritaria (umbral docente ${minThreshold}%)` : ''
+    };
+  }
+
+  function recordModuleDifficulty(courseId, rating, comment, storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const list = readStorageJson(store, 'nexia_module_difficulty', []);
+    const weightMap = { 'Fácil': 1, 'Regular': 2, 'Difícil': 3 };
+    const entry = {
+      courseId: courseId || 'poo',
+      rating: rating || 'Regular',
+      score: weightMap[rating] || 2,
+      comment: String(comment || '').trim(),
+      createdAt: new Date().toISOString()
+    };
+    const next = Array.isArray(list) ? [...list, entry] : [entry];
+    if (store && typeof store.setItem === 'function') {
+      store.setItem('nexia_module_difficulty', JSON.stringify(next));
+    }
+    return entry;
+  }
+
+  function getModuleDifficultySummary(courseId, storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const list = readStorageJson(store, 'nexia_module_difficulty', []);
+    const filtered = Array.isArray(list)
+      ? list.filter((item) => !courseId || item.courseId === courseId)
+      : [];
+    if (filtered.length === 0) {
+      return { count: 0, averageScore: 0, averageLabel: 'Sin registros' };
+    }
+    const avg = filtered.reduce((acc, cur) => acc + (Number(cur.score) || 2), 0) / filtered.length;
+    let averageLabel = 'Regular';
+    if (avg <= 1.4) averageLabel = 'Fácil';
+    else if (avg <= 2.2) averageLabel = 'Regular';
+    else if (avg <= 2.6) averageLabel = 'Regular–Difícil';
+    else averageLabel = 'Difícil';
+    return {
+      count: filtered.length,
+      averageScore: Number(avg.toFixed(2)),
+      averageLabel
+    };
+  }
+
+  function getJoinedSpaces(storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const list = readStorageJson(store, 'nexia_joined_spaces', []);
+    return Array.isArray(list) ? list : [];
+  }
+
+  function recordJoinedSpace(space, storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!space || !space.code) return getJoinedSpaces(store);
+    const current = getJoinedSpaces(store);
+    const normalizedCode = String(space.code).trim().toUpperCase();
+    const exists = current.some((s) => String(s.code).trim().toUpperCase() === normalizedCode);
+    const next = exists
+      ? current
+      : [
+          ...current,
+          {
+            code: normalizedCode,
+            title: space.title || 'Espacio compartido',
+            course: space.course || 'Programación orientada a objetos',
+            questions: Number(space.questions) || 3,
+            joinedAt: new Date().toISOString()
+          }
+        ];
+    if (store && typeof store.setItem === 'function') {
+      store.setItem('nexia_joined_spaces', JSON.stringify(next));
+    }
+    return next;
+  }
+
+  function evaluateSpaceResults(spaceCode, answers) {
+    const space = lookupSpaceByCode(spaceCode) || SHARED_SPACES_DIRECTORY.NX4821;
+    const questions = Array.isArray(space.exerciseQuestions) ? space.exerciseQuestions : [];
+    const ansList = Array.isArray(answers) ? answers : [];
+    let correct = 0;
+    const areaErrors = { Comprensión: 0, Aplicación: 0, Análisis: 0 };
+    const areaKeys = ['Comprensión', 'Aplicación', 'Análisis'];
+
+    questions.forEach((q, idx) => {
+      const chosen = ansList[idx];
+      if (chosen === q.correctIndex) {
+        correct += 1;
+      } else {
+        const area = areaKeys[idx % areaKeys.length];
+        areaErrors[area] += 1;
+      }
+    });
+
+    const total = Math.max(1, questions.length);
+    const pct = Math.round((correct / total) * 100);
+    const weakAreas = Object.entries(areaErrors)
+      .filter(([, errs]) => errs > 0)
+      .map(([area]) => area);
+    if (weakAreas.length === 0) {
+      weakAreas.push('Síntesis avanzada (consolidación)');
+    }
+
+    return {
+      code: space.code,
+      title: space.title,
+      correct,
+      total,
+      accuracyPct: pct,
+      weakAreas
+    };
+  }
+
+  const ROUTINE_DAY_KEYS = ['dom', 'lun', 'mar', 'mie', 'jue', 'vie', 'sab'];
+
+  function parseMinutes(hhmm) {
+    const [h, m] = String(hhmm || '19:00').split(':').map((n) => Number(n));
+    return (Number.isFinite(h) ? h : 19) * 60 + (Number.isFinite(m) ? m : 0);
+  }
+
+  function evaluateRoutineNotificationPolicy(routine, nowDate, progressPct) {
+    const cfg = routine || { days: ['lun', 'mie', 'vie'], startTime: '19:00', endTime: '21:00', silenceOutside: true };
+    const date = nowDate instanceof Date ? nowDate : new Date();
+    const dayKey = ROUTINE_DAY_KEYS[date.getDay()];
+    const nowMin = date.getHours() * 60 + date.getMinutes();
+    const startMin = parseMinutes(cfg.startTime);
+    const endMin = parseMinutes(cfg.endTime);
+    const isDaySelected = Array.isArray(cfg.days) && cfg.days.includes(dayKey);
+    const isInsideWindow = isDaySelected && nowMin >= startMin && nowMin <= endMin;
+    const isSilenced = Boolean(cfg.silenceOutside) && !isInsideWindow;
+    const diffToStart = startMin - nowMin;
+    const pct = Number(progressPct) || 0;
+    const shouldSendFiveMinReminder = isDaySelected && pct < 100 && diffToStart >= 0 && diffToStart <= 5;
+
+    return {
+      dayKey,
+      isInsideWindow,
+      isSilenced,
+      shouldSendFiveMinReminder,
+      reminderMessage: shouldSendFiveMinReminder
+        ? `Tu bloque de estudio (${cfg.startTime}–${cfg.endTime}) inicia en ${diffToStart} min.`
+        : ''
+    };
+  }
+
+  function buildProcrastinationNotifications(progressPct, hoursRemaining, lastCardRef, routinePolicy) {
+    const pct = Number(progressPct) || 0;
+    if (pct >= 100) return [];
+    if (routinePolicy && routinePolicy.isSilenced) return [];
+
+    const hrs = Number(hoursRemaining);
+    const card = lastCardRef || { courseId: 'poo', conceptIndex: 1, title: 'Herencia y polimorfismo' };
+    const statusLabel = pct === 0 ? 'Sin iniciar' : `En proceso (${pct} %)`;
+    const alerts = [];
+
+    if (hrs <= 2) {
+      alerts.push({
+        id: 'notif-2h',
+        urgency: '2h',
+        courseId: card.courseId || 'poo',
+        conceptIndex: Number.isFinite(Number(card.conceptIndex)) ? Number(card.conceptIndex) : 0,
+        title: `Faltan 2 horas para la sesión · ${statusLabel}`,
+        text: `Aún tienes tiempo antes de clase (2 h): retoma «${card.title || 'tu lectura'}».`
+      });
+    }
+    if (hrs <= 24) {
+      alerts.push({
+        id: 'notif-24h',
+        urgency: '24h',
+        courseId: card.courseId || 'poo',
+        conceptIndex: Number.isFinite(Number(card.conceptIndex)) ? Number(card.conceptIndex) : 0,
+        title: `Recordatorio 24 horas antes · ${statusLabel}`,
+        text: `Tienes material preclase pendiente (24 h antes): continúa en «${card.title || 'tu lectura'}».`
+      });
+    }
+    return alerts;
+  }
+
+  function getSupportedPlaybackSpeeds() {
+    return [0.75, 1, 1.25, 1.5, 2];
+  }
+
+  function recordLessonCardProgress(courseId, conceptIndex, totalConcepts, storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const all = readStorageJson(store, 'nexia_reading_progress', {});
+    const cid = courseId || 'poo';
+    const total = Math.max(1, Number(totalConcepts) || 5);
+    const idx = Math.max(0, Math.min(total - 1, Number(conceptIndex) || 0));
+    const currentSet = new Set(Array.isArray(all[cid]) ? all[cid] : []);
+    currentSet.add(idx);
+    all[cid] = [...currentSet].sort((a, b) => a - b);
+    if (store && typeof store.setItem === 'function') {
+      store.setItem('nexia_reading_progress', JSON.stringify(all));
+    }
+    const isLast = idx >= total - 1;
+    const percent = isLast ? 100 : Math.min(100, Math.round((currentSet.size / total) * 100));
+    return {
+      courseId: cid,
+      visitedCount: currentSet.size,
+      total,
+      percent,
+      isComplete: percent >= 100 || isLast
+    };
+  }
+
+  function searchCourseConcepts(rawQuery) {
+    const q = String(rawQuery || '').trim().toLowerCase();
+    if (!q) return [];
+    const results = [];
+    Object.values(COURSES_CATALOG).forEach((course) => {
+      (course.concepts || []).forEach((concept, idx) => {
+        const haystack = [
+          course.title,
+          concept.title,
+          concept.lead,
+          concept.text,
+          concept.caption
+        ].join(' ').toLowerCase();
+        if (haystack.includes(q)) {
+          results.push({
+            courseId: course.id,
+            courseTitle: course.title,
+            conceptIndex: idx,
+            conceptId: concept.id,
+            title: concept.title,
+            lead: concept.lead
+          });
+        }
+      });
+    });
+    return results;
+  }
+
+  function getCourseQuizQuestions(courseId) {
+    const bundle = getCourseBundle(courseId);
+    const primary = bundle.quiz || {};
+    const extraByCourse = {
+      poo: [
+        {
+          skill: 'Polimorfismo',
+          question: '¿Qué ventaja aporta el polimorfismo al invocar moverse() sobre distintos vehículos?',
+          options: [
+            { text: 'Cada subclase responde con su propio comportamiento sin cambiar la llamada', correct: true },
+            { text: 'Impide crear subclases adicionales', correct: false },
+            { text: 'Duplica el código de la clase base', correct: false }
+          ],
+          explain: 'El polimorfismo permite usar una misma interfaz para distintas implementaciones.'
+        },
+        {
+          skill: 'Encapsulamiento',
+          question: '¿Para qué sirve encapsular atributos internos de una clase?',
+          options: [
+            { text: 'Para proteger el estado interno y validar cambios mediante métodos', correct: true },
+            { text: 'Para eliminar la herencia entre clases', correct: false },
+            { text: 'Para ejecutar bucles más rápido', correct: false }
+          ],
+          explain: 'Encapsular oculta detalles internos y evita modificaciones inválidas directas.'
+        }
+      ],
+      fisica: [
+        {
+          skill: 'Flujo magnético',
+          question: '¿Cuándo es máximo el flujo magnético sobre una espira plana?',
+          options: [
+            { text: 'Cuando el campo B es perpendicular a la superficie (paralelo al vector área)', correct: true },
+            { text: 'Cuando el campo B es paralelo al plano de la espira', correct: false },
+            { text: 'Cuando el área de la espira es cero', correct: false }
+          ],
+          explain: 'Φ = B · A · cos(θ) alcanza su máximo cuando θ = 0° entre B y el vector normal.'
+        },
+        {
+          skill: 'Ley de Faraday',
+          question: '¿Qué origina una fuerza electromotriz inducida según Faraday?',
+          options: [
+            { text: 'La variación del flujo magnético en el tiempo', correct: true },
+            { text: 'Un campo magnético constante y espira inmóvil', correct: false },
+            { text: 'La ausencia total de corriente', correct: false }
+          ],
+          explain: 'Solo cuando cambia el flujo magnético respecto al tiempo se induce fem.'
+        }
+      ],
+      mate: [
+        {
+          skill: 'Condiciones iniciales',
+          question: '¿Por qué necesitamos condiciones iniciales en una recurrencia de orden 2?',
+          options: [
+            { text: 'Para determinar de forma única las constantes de la solución general', correct: true },
+            { text: 'Para convertirla en una función constante', correct: false },
+            { text: 'Para evitar calcular raíces características', correct: false }
+          ],
+          explain: 'Cada orden adicional introduce una constante arbitraria que requiere una condición inicial.'
+        },
+        {
+          skill: 'Ecuación característica',
+          question: '¿Qué tipo de raíces genera a_n = A·r₁ⁿ + B·r₂ⁿ?',
+          options: [
+            { text: 'Dos raíces reales distintas r₁ ≠ r₂', correct: true },
+            { text: 'Una raíz nula únicamente', correct: false },
+            { text: 'Ninguna raíz real ni compleja', correct: false }
+          ],
+          explain: 'Raíces distintas producen combinaciones lineales de potencias independientes.'
+        }
+      ]
+    };
+
+    const first = {
+      skill: bundle.title || 'Concepto base',
+      question: primary.question,
+      options: (primary.options || []).map((o) => ({ text: o.text, correct: Boolean(o.correct) })),
+      explain: primary.correctExplain || 'Concepto clave del material preclase.'
+    };
+    return [first, ...(extraByCourse[bundle.id] || extraByCourse.poo)];
+  }
+
+  function evaluateQuizResults(courseId, answersCorrect) {
+    const qs = getCourseQuizQuestions(courseId);
+    const list = Array.isArray(answersCorrect) ? answersCorrect : [];
+    const total = Math.max(1, Math.min(qs.length, list.length || qs.length));
+    let correct = 0;
+    const achievedSkills = [];
+    const reinforceSkills = [];
+
+    for (let i = 0; i < total; i += 1) {
+      const skill = qs[i] ? qs[i].skill : `Habilidad ${i + 1}`;
+      if (list[i]) {
+        correct += 1;
+        achievedSkills.push(skill);
+      } else {
+        reinforceSkills.push(skill);
+      }
+    }
+    const percent = Math.round((correct / total) * 100);
+    return {
+      correct,
+      total,
+      percent,
+      achievedSkills: achievedSkills.length ? achievedSkills : ['Lectura base completada'],
+      reinforceSkills: reinforceSkills.length ? reinforceSkills : ['Consolidación avanzada (sin brechas)']
+    };
+  }
+
+  function updateWeeklyStreak(action, storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const current = readStorageJson(store, 'nexia_weekly_streak', { weeks: 4 });
+    let weeks = Number(current && current.weeks);
+    if (!Number.isFinite(weeks) || weeks < 0) weeks = 4;
+    let celebrate = false;
+
+    if (action === 'complete_preclass') {
+      weeks += 1;
+      celebrate = true;
+    } else if (action === 'miss_deadline') {
+      weeks = 0;
+    }
+
+    if (store && typeof store.setItem === 'function') {
+      store.setItem('nexia_weekly_streak', JSON.stringify({ weeks, updatedAt: new Date().toISOString() }));
+    }
+    return { weeks, celebrate };
+  }
+
+  function checkVideoCheckpoint(currentSec, answeredCheckpoints) {
+    const answered = answeredCheckpoints instanceof Set ? answeredCheckpoints : new Set(answeredCheckpoints || []);
+    const sec = Number(currentSec) || 0;
+    const checkpointSec = 20;
+    const cpId = 'cp1';
+    const hasAnswered = answered.has(cpId);
+    const shouldPause = sec >= checkpointSec && !hasAnswered;
+    return {
+      checkpointId: cpId,
+      checkpointSec,
+      shouldPause,
+      seekBlocked: shouldPause,
+      isVideoCompleted: sec >= 95 && hasAnswered
+    };
+  }
+
+  function evaluateSimulationDecision(optionId) {
+    const key = String(optionId || '').toLowerCase();
+    if (key === 'a') {
+      return {
+        isOptimal: true,
+        consequence: 'Éxito: Al usar una clase base común con métodos polimórficos, el módulo acepta nuevos medios de pago sin duplicar condicionales.',
+        explanation: 'El polimorfismo desacopla el flujo principal de las implementaciones concretas.',
+        hint: ''
+      };
+    }
+    if (key === 'b') {
+      return {
+        isOptimal: false,
+        consequence: 'Consecuencia negativa: Copiar y pegar la lógica en cada clase genera duplicación y errores al actualizar tarifas.',
+        explanation: 'Sin herencia ni polimorfismo, cada cambio obliga a editar múltiples archivos.',
+        hint: 'Pista teórica: ¿Cómo puedes definir el método cobrar() una sola vez en una clase padre y redefinirlo solo donde cambie?'
+      };
+    }
+    return {
+      isOptimal: false,
+      consequence: 'Consecuencia negativa: Un bloque if/else gigante se vuelve frágil cuando se agregan nuevos tipos de usuario.',
+      explanation: 'Las condicionales rígidas rompen el principio abierto/cerrado.',
+      hint: 'Pista teórica: Recuerda cómo Auto y Moto heredan de Vehículo y sobreescriben moverse().'
+    };
+  }
+
+  function computeCompetencyRadar(storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const thresholds = readStorageJson(store, 'nexia_cognitive_thresholds', {
+      comprension: 65,
+      aplicacion: 65,
+      analisis: 60,
+      recuerdo: 60
+    });
+    const scores = readStorageJson(store, 'nexia_quiz_scores', {
+      comprension: 78,
+      aplicacion: 72,
+      analisis: 68,
+      sintesis: 82,
+      razonamiento: 74
+    });
+
+    const cx = 180;
+    const cy = 148;
+    const maxR = 96;
+    const angles = [-90, -18, 54, 126, 198].map((deg) => (deg * Math.PI) / 180);
+    const vals = [
+      Number(scores.comprension) || 75,
+      Number(scores.aplicacion) || 70,
+      Number(scores.analisis) || 68,
+      Number(scores.sintesis) || 80,
+      Number(scores.razonamiento) || 74
+    ];
+    const thVals = [
+      Number(thresholds.comprension) || 65,
+      Number(thresholds.aplicacion) || 65,
+      Number(thresholds.analisis) || 60,
+      Number(thresholds.recuerdo) || 60,
+      Number(thresholds.comprension) || 65
+    ];
+
+    const toPoints = (arr) => arr
+      .map((pct, i) => {
+        const r = (Math.max(10, Math.min(100, pct)) / 100) * maxR;
+        return `${Math.round(cx + r * Math.cos(angles[i]))},${Math.round(cy + r * Math.sin(angles[i]))}`;
+      })
+      .join(' ');
+
+    return {
+      scores: vals,
+      thresholds: thVals,
+      studentPoints: toPoints(vals),
+      thresholdPoints: toPoints(thVals)
+    };
+  }
+
+  function scheduleSpacedRepetitionSessions(topic, baseDay, storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const startDay = Number(baseDay) || 5;
+    const offsets = [3, 7, 14];
+    const sessions = offsets.map((offsetDays) => ({
+      topic: topic || 'Repaso focalizado',
+      offsetDays,
+      day: Math.min(30, startDay + offsetDays),
+      durationMin: 5,
+      type: 'scheduled',
+      tag: '5m'
+    }));
+    if (store && typeof store.setItem === 'function') {
+      store.setItem('nexia_spaced_sessions', JSON.stringify(sessions));
+    }
+    return sessions;
+  }
+
+  function isDuringClassSchedule(storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!store || typeof store.getItem !== 'function') return false;
+    if (store.getItem('nexia_class_in_session') === 'true') return true;
+    const lockObj = readStorageJson(store, 'nexia_preclase_lock', null);
+    return Boolean(lockObj && lockObj.isLocked);
+  }
+
+  function computeHoursToDeadline(storage, nowDate) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const lockObj = readStorageJson(store, 'nexia_preclase_lock', null);
+    const now = nowDate instanceof Date ? nowDate : new Date();
+    if (lockObj && lockObj.deadlineIso) {
+      const target = new Date(lockObj.deadlineIso);
+      if (!Number.isNaN(target.getTime())) {
+        return Math.max(0, (target.getTime() - now.getTime()) / 3600000);
+      }
+    }
+    return 18;
+  }
+
+  function isPostclassUnlocked(storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!store || typeof store.getItem !== 'function') return true;
+    const flag = store.getItem('nexia_postclass_unlocked');
+    if (flag === 'false') return false;
+    if (flag === 'true') return true;
+    const lockObj = readStorageJson(store, 'nexia_preclase_lock', null);
+    if (lockObj && lockObj.isLocked && !lockObj.classEnded) return false;
+    return true;
+  }
+
   return {
     LESSON_CONCEPTS,
     COURSES_CATALOG,
@@ -1286,6 +2015,30 @@
     cyclePlaybackSpeed,
     seekMediaTime,
     formatMediaTime,
-    getVoicePromptSample
+    getVoicePromptSample,
+    createFlashcardDeck,
+    generateContextualTutorReply,
+    getPreclaseLockState,
+    getCriticalCardReviewState,
+    recordModuleDifficulty,
+    getModuleDifficultySummary,
+    getJoinedSpaces,
+    recordJoinedSpace,
+    evaluateSpaceResults,
+    evaluateRoutineNotificationPolicy,
+    buildProcrastinationNotifications,
+    getSupportedPlaybackSpeeds,
+    recordLessonCardProgress,
+    searchCourseConcepts,
+    getCourseQuizQuestions,
+    evaluateQuizResults,
+    updateWeeklyStreak,
+    checkVideoCheckpoint,
+    evaluateSimulationDecision,
+    computeCompetencyRadar,
+    scheduleSpacedRepetitionSessions,
+    isDuringClassSchedule,
+    isPostclassUnlocked,
+    computeHoursToDeadline
   };
 }));

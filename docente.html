@@ -203,6 +203,7 @@
           >
             Estudiantes y lectura base
           </button>
+          <button type="button" class="app-btn app-btn--outline app-btn--sm" id="endClassSessionBtn" style="margin-left: auto;">Finalizar clase presencial</button>
         </div>
 
         <!-- Pestaña 1: Diagnóstico del grupo -->
@@ -243,6 +244,7 @@
           </div>
 
           <article class="exec-card" id="executiveCard">
+            <p class="upload-error" id="lowParticipationAlert" role="status" hidden>Muestra aún insuficiente: menos del 10 % del grupo ha completado el módulo.</p>
             <p class="exec-card__eyebrow">PRIORIDAD EN CLASE</p>
             <h2 class="exec-card__title">3 puntos teóricos a aclarar hoy</h2>
             <ol class="exec-card__list" id="executivePoints">
@@ -250,6 +252,7 @@
               <li><strong>Sobreescritura de métodos:</strong> errores al identificar qué método se ejecuta.</li>
               <li><strong>Clases abstractas:</strong> duda sobre cuándo declarar un método abstracto.</li>
             </ol>
+            <p class="exec-card__eyebrow" id="docDifficultySummary" style="margin-top: 12px;">DIFICULTAD PERCIBIDA DEL GRUPO: Regular (sin valoraciones nuevas)</p>
           </article>
 
           <div class="doc-split-grid">
@@ -710,6 +713,35 @@
         </div>
       </section>
 
+      <section class="app-view" data-view="doc-espacio-ejercicio" data-group="contenido" data-title="Espacio compartido">
+        <div class="view-header view-header--row">
+          <div>
+            <p class="view-eyebrow">ESPACIO COMPARTIDO</p>
+            <h1 class="view-title" id="docJoinedQuizViewHeading">Responder espacio</h1>
+          </div>
+          <button type="button" class="app-btn app-btn--outline app-btn--sm" data-nav-target="crear-contenido">← Volver a Espacios</button>
+        </div>
+        <article class="chart-card" id="docJoinedQuizPanel" hidden style="margin-top: 18px;">
+          <div class="chart-card__head">
+            <div>
+              <h2 class="chart-card__title" id="docJoinedQuizTitle">Espacio unido</h2>
+              <p class="chart-card__sub" id="docJoinedQuizProgress">Pregunta 1 de 3</p>
+            </div>
+            <span class="status-chip status-chip--purple" id="docJoinedQuizCodeBadge">NX4821</span>
+          </div>
+          <div id="docJoinedQuizQuestionBox">
+            <p class="form-label" id="docJoinedQuizPrompt"></p>
+            <div class="quiz-options" id="docJoinedQuizOptions"></div>
+            <button type="button" class="app-btn app-btn--primary app-btn--sm" id="docJoinedQuizNextBtn" disabled style="margin-top: 12px;">Siguiente pregunta →</button>
+          </div>
+          <div id="docJoinedQuizResultBox" hidden>
+            <p class="form-label" id="docJoinedQuizScoreText"></p>
+            <p class="chart-card__sub">Áreas cognitivas a reforzar:</p>
+            <ul class="check-list" id="docJoinedQuizWeakAreas"></ul>
+          </div>
+        </article>
+      </section>
+
       <!-- Analítica y tendencia: Respuestas abiertas + Tendencia Histórica -->
       <section class="app-view" data-view="analitica" data-group="analitica" data-title="Analítica y tendencia">
         <div class="view-header view-header--row">
@@ -719,6 +751,7 @@
             <p class="view-subtitle">Explora las dudas abiertas del grupo, sigue su participación semanal y lleva los hallazgos a debate.</p>
           </div>
           <span class="status-chip status-chip--purple" id="analyticsTotalBadge">40 respuestas analizadas</span>
+          <span class="status-chip status-chip--mint" id="docMediaAnalyticsSummary">Multimedia externa: 0 clics registrados</span>
         </div>
 
         <div class="doc-subtabs" role="tablist" aria-label="Vistas de analítica y tendencia">

@@ -226,6 +226,8 @@ const materialCards = document.querySelectorAll('.material-card');
 const materialEmpty = document.getElementById('materialEmpty');
 let currentFilter = 'todos';
 
+const conceptSearchResults = document.getElementById('conceptSearchResults');
+
 function applyLibraryFilters() {
   const query = librarySearch ? librarySearch.value.trim().toLowerCase() : '';
   let visibleCount = 0;
@@ -240,8 +242,35 @@ function applyLibraryFilters() {
     if (shouldShow) visibleCount += 1;
   });
 
+  let conceptMatches = [];
+  if (query && conceptSearchResults && window.NexiaStudentLogic && typeof window.NexiaStudentLogic.searchCourseConcepts === 'function') {
+    conceptMatches = window.NexiaStudentLogic.searchCourseConcepts(query);
+    if (conceptMatches.length > 0) {
+      conceptSearchResults.hidden = false;
+      conceptSearchResults.innerHTML = conceptMatches
+        .map((m) => `
+          <article class="saved-card">
+            <div class="saved-card__head">
+              <span class="status-chip status-chip--purple">${m.courseTitle}</span>
+              <span class="space-code-text">Tarjeta ${m.conceptIndex + 1}</span>
+            </div>
+            <h3 class="saved-card__title">${m.title}</h3>
+            <p class="card__sub">${m.lead}</p>
+            <button type="button" class="app-btn app-btn--primary app-btn--sm" data-nav-target="leccion" data-course="${m.courseId}" data-concept-index="${m.conceptIndex}">Ir a tarjeta</button>
+          </article>
+        `)
+        .join('');
+    } else {
+      conceptSearchResults.hidden = true;
+      conceptSearchResults.innerHTML = '';
+    }
+  } else if (conceptSearchResults) {
+    conceptSearchResults.hidden = true;
+    conceptSearchResults.innerHTML = '';
+  }
+
   if (materialEmpty) {
-    materialEmpty.hidden = visibleCount > 0;
+    materialEmpty.hidden = visibleCount > 0 || conceptMatches.length > 0;
   }
 }
 
@@ -303,6 +332,77 @@ document.querySelectorAll('.toggle-btn:not(#lessonFavoriteBtn):not(#lessonHighli
 const chatForm = document.getElementById('chatForm');
 const chatInput = document.getElementById('chatInput');
 const chatLog = document.getElementById('chatLog');
+const tutorCard = document.getElementById('tutorCard');
+const tutorCardContext = document.getElementById('tutorCardContext');
+const tutorCloseBtn = document.getElementById('tutorCloseBtn');
+const lessonExplainMoreBtn = document.getElementById('lessonExplainMoreBtn');
+const cardChatHistories = {};
+
+function getActiveTutorContext() {
+  const courseId = typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo';
+  const conceptIdx = typeof currentConceptIndex !== 'undefined' ? currentConceptIndex : 1;
+  if (window.NexiaStudentLogic && typeof window.NexiaStudentLogic.getCourseConceptStep === 'function') {
+    const step = window.NexiaStudentLogic.getCourseConceptStep(courseId, conceptIdx, 0);
+    return { courseId: step.courseId, concept: step.concept, key: `${step.courseId}:${step.concept.id}` };
+  }
+  return { courseId, concept: { id: 'default', title: 'Herencia y polimorfismo', lead: '', text: '' }, key: `${courseId}:default` };
+}
+
+function renderCardChatHistory(ctx) {
+  if (!chatLog) return;
+  const saved = cardChatHistories[ctx.key];
+  if (saved && saved.length > 0) {
+    chatLog.innerHTML = saved
+      .map((m) => `<p class="${m.cls}">${m.text}</p>`)
+      .join('');
+  } else {
+    const intro = `Estoy enfocado en «${ctx.concept.title}». Pregúntame lo que no quede claro de esta tarjeta.`;
+    cardChatHistories[ctx.key] = [{ cls: 'chat-bubble chat-bubble--ai', text: intro }];
+    chatLog.innerHTML = `<p class="chat-bubble chat-bubble--ai">${intro}</p>`;
+  }
+  if (tutorCardContext) {
+    const activeStyle = typeof localStorage !== 'undefined' ? (localStorage.getItem('nexia_tutor_style') || 'directo') : 'directo';
+    tutorCardContext.textContent = `Contexto: ${ctx.concept.title} · Estilo ${activeStyle}`;
+  }
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+function setTutorCardOpen(isOpen) {
+  if (tutorCard) tutorCard.hidden = !isOpen;
+  if (lessonExplainMoreBtn) lessonExplainMoreBtn.setAttribute('aria-expanded', String(Boolean(isOpen)));
+  if (isOpen) {
+    const ctx = getActiveTutorContext();
+    renderCardChatHistory(ctx);
+    if (chatInput) chatInput.focus();
+  }
+}
+
+if (lessonExplainMoreBtn) {
+  lessonExplainMoreBtn.addEventListener('click', () => {
+    const currentlyOpen = tutorCard ? !tutorCard.hidden : false;
+    setTutorCardOpen(!currentlyOpen);
+  });
+}
+
+if (tutorCloseBtn) {
+  tutorCloseBtn.addEventListener('click', () => setTutorCardOpen(false));
+}
+
+const tutorFloatingBtn = document.getElementById('tutorFloatingBtn');
+if (tutorFloatingBtn) {
+  tutorFloatingBtn.addEventListener('click', () => {
+    navigateToView('leccion');
+    setTutorCardOpen(true);
+  });
+}
+
+document.querySelectorAll('.tutor-prompt-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (!chatInput || !chatForm) return;
+    chatInput.value = btn.dataset.tutorPrompt || btn.textContent.trim();
+    chatForm.dispatchEvent(new Event('submit', { cancelable: true }));
+  });
+});
 
 if (chatForm && chatInput && chatLog) {
   chatForm.addEventListener('submit', (event) => {
@@ -310,21 +410,32 @@ if (chatForm && chatInput && chatLog) {
     const message = chatInput.value.trim();
     if (!message) return;
 
+    const ctx = getActiveTutorContext();
+    if (!cardChatHistories[ctx.key]) {
+      renderCardChatHistory(ctx);
+    }
+
+    const userMsg = { cls: 'chat-bubble chat-bubble--user', text: message };
+    cardChatHistories[ctx.key].push(userMsg);
     const userBubble = document.createElement('p');
-    userBubble.className = 'chat-bubble chat-bubble--user';
+    userBubble.className = userMsg.cls;
     userBubble.textContent = message;
     chatLog.appendChild(userBubble);
 
     chatInput.value = '';
 
+    let replyText = 'Buena pregunta. En POO, la clase hija hereda los métodos de la clase base.';
+    if (window.NexiaStudentLogic && typeof window.NexiaStudentLogic.generateContextualTutorReply === 'function') {
+      const tutorStyle = typeof localStorage !== 'undefined' ? localStorage.getItem('nexia_tutor_style') : null;
+      const result = window.NexiaStudentLogic.generateContextualTutorReply(ctx.courseId, ctx.concept, message, tutorStyle);
+      replyText = result.reply;
+    }
+
+    const aiMsg = { cls: 'chat-bubble chat-bubble--ai chat-bubble--mint', text: replyText };
+    cardChatHistories[ctx.key].push(aiMsg);
     const replyBubble = document.createElement('p');
-    replyBubble.className = 'chat-bubble chat-bubble--ai chat-bubble--mint';
-    const activeBundle = window.NexiaStudentLogic
-      ? window.NexiaStudentLogic.getCourseBundle(typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo')
-      : null;
-    replyBubble.textContent = activeBundle
-      ? activeBundle.chat.reply
-      : 'Buena pregunta. En POO, la clase hija hereda los métodos de la clase base y además puede sobrescribirlos para especializar su comportamiento.';
+    replyBubble.className = aiMsg.cls;
+    replyBubble.textContent = replyText;
     chatLog.appendChild(replyBubble);
 
     chatLog.scrollTop = chatLog.scrollHeight;
@@ -416,8 +527,34 @@ quizOptions.forEach((opt) => {
   });
 });
 
+const quizLockBanner = document.getElementById('quizLockBanner');
+
+function syncPreclaseLockUI() {
+  if (!window.NexiaStudentLogic || typeof window.NexiaStudentLogic.getPreclaseLockState !== 'function') {
+    return { isLocked: false, message: '' };
+  }
+  const lockState = window.NexiaStudentLogic.getPreclaseLockState(typeof localStorage !== 'undefined' ? localStorage : null);
+  if (quizLockBanner) {
+    quizLockBanner.hidden = !lockState.isLocked;
+    if (lockState.message) quizLockBanner.textContent = lockState.message;
+  }
+  if (quizCheckBtn) {
+    quizCheckBtn.disabled = lockState.isLocked || !selectedOption;
+  }
+  return lockState;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', syncPreclaseLockUI);
+}
+
 if (quizCheckBtn) {
   quizCheckBtn.addEventListener('click', () => {
+    const lockState = syncPreclaseLockUI();
+    if (lockState.isLocked) {
+      showStudentToast(lockState.message);
+      return;
+    }
     if (!selectedOption || quizEvaluated) return;
     quizEvaluated = true;
 
@@ -498,9 +635,131 @@ if (quizCheckBtn) {
       }
     }
 
+let quizQuestionIdx = 0;
+let quizAnswersHistory = [];
+
+function renderQuizQuestion(idx) {
+  if (!window.NexiaStudentLogic || typeof window.NexiaStudentLogic.getCourseQuizQuestions !== 'function') return;
+  const courseId = typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo';
+  const qs = window.NexiaStudentLogic.getCourseQuizQuestions(courseId);
+  if (!qs || qs.length === 0) return;
+  quizQuestionIdx = Math.max(0, Math.min(qs.length - 1, idx));
+  const q = qs[quizQuestionIdx];
+  const qTitle = document.querySelector('[data-view="autoevaluacion"] .quiz-card__question');
+  const qOptsWrap = document.getElementById('quizOptions');
+  const qPill = document.querySelector('[data-view="autoevaluacion"] .quiz-progress__pill');
+  const qBars = document.querySelectorAll('[data-view="autoevaluacion"] .quiz-progress__bars span');
+
+  if (qTitle) qTitle.textContent = q.question;
+  if (qPill) qPill.textContent = `Pregunta ${quizQuestionIdx + 1} de ${qs.length}`;
+  qBars.forEach((b, i) => b.classList.toggle('is-filled', i <= quizQuestionIdx));
+  if (qOptsWrap) {
+    qOptsWrap.innerHTML = q.options
+      .map((opt) => `
+        <button type="button" class="quiz-option" role="radio" aria-checked="false" data-correct="${opt.correct ? 'true' : 'false'}">
+          <span class="quiz-option__mark" aria-hidden="true"></span>
+          <span class="quiz-option__text">${opt.text}</span>
+        </button>
+      `)
+      .join('');
+    qOptsWrap.querySelectorAll('.quiz-option').forEach((opt) => {
+      opt.addEventListener('click', () => {
+        if (quizEvaluated) return;
+        quizClickTimestamps.push(Date.now());
+        qOptsWrap.querySelectorAll('.quiz-option').forEach((o) => {
+          o.classList.remove('is-selected');
+          o.setAttribute('aria-checked', 'false');
+        });
+        opt.classList.add('is-selected');
+        opt.setAttribute('aria-checked', 'true');
+        selectedOption = opt;
+        if (quizCheckBtn) quizCheckBtn.disabled = false;
+      });
+    });
+  }
+  resetQuizState();
+}
+
+if (quizNextBtn) {
+  quizNextBtn.addEventListener('click', (event) => {
+    if (!window.NexiaStudentLogic || typeof window.NexiaStudentLogic.getCourseQuizQuestions !== 'function') return;
+    const courseId = typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo';
+    const qs = window.NexiaStudentLogic.getCourseQuizQuestions(courseId);
+    if (quizQuestionIdx < qs.length - 1) {
+      event.stopImmediatePropagation();
+      renderQuizQuestion(quizQuestionIdx + 1);
+    }
+  });
+}
+
     quizCheckBtn.hidden = true;
     if (quizResetBtn) quizResetBtn.hidden = false;
-    if (quizNextBtn) quizNextBtn.hidden = false;
+    if (quizNextBtn) {
+      quizNextBtn.hidden = false;
+      const totalQs = window.NexiaStudentLogic && typeof window.NexiaStudentLogic.getCourseQuizQuestions === 'function'
+        ? window.NexiaStudentLogic.getCourseQuizQuestions(typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo').length
+        : 1;
+      quizNextBtn.textContent = quizQuestionIdx < totalQs - 1 ? 'Siguiente pregunta →' : 'Ver resultados →';
+    }
+
+    quizAnswersHistory[quizQuestionIdx] = isCorrect;
+
+    if (window.NexiaStudentLogic) {
+      const courseId = typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo';
+      if (typeof window.NexiaStudentLogic.evaluateQuizResults === 'function') {
+        const res = window.NexiaStudentLogic.evaluateQuizResults(courseId, quizAnswersHistory);
+        const scoreTitle = document.querySelector('[data-view="resultados"] .results-score-title');
+        const scorePct = document.querySelector('[data-view="resultados"] .donut__value');
+        const resultsStrengthsList = document.getElementById('resultsStrengthsList');
+        const resultsReinforceList = document.getElementById('resultsReinforceList');
+        if (scoreTitle) scoreTitle.textContent = `${res.correct} de ${res.total} respuestas correctas`;
+        if (scorePct) scorePct.textContent = `${res.percent} %`;
+        if (resultsStrengthsList) {
+          resultsStrengthsList.innerHTML = res.achievedSkills
+            .map((s) => `<li><span class="check-circle" aria-hidden="true">✓</span><span>${s}</span></li>`)
+            .join('');
+        }
+        if (resultsReinforceList) {
+          resultsReinforceList.innerHTML = res.reinforceSkills
+            .map((s) => `<li><span class="check-circle" aria-hidden="true">!</span><span>${s}</span></li>`)
+            .join('');
+        }
+        if (typeof localStorage !== 'undefined') {
+          try {
+            localStorage.setItem('nexia_quiz_scores', JSON.stringify({
+              comprension: Math.max(40, res.percent),
+              aplicacion: Math.max(35, res.percent - 5),
+              analisis: Math.max(35, res.percent - 8),
+              sintesis: Math.max(45, res.percent + 4),
+              razonamiento: Math.max(40, res.percent)
+            }));
+          } catch (_) {}
+        }
+      }
+      if (typeof window.NexiaStudentLogic.updateWeeklyStreak === 'function') {
+        const lockState = typeof window.NexiaStudentLogic.getPreclaseLockState === 'function'
+          ? window.NexiaStudentLogic.getPreclaseLockState(typeof localStorage !== 'undefined' ? localStorage : null)
+          : { isLocked: false };
+        const st = lockState.isLocked
+          ? window.NexiaStudentLogic.updateWeeklyStreak('miss_deadline', typeof localStorage !== 'undefined' ? localStorage : null)
+          : window.NexiaStudentLogic.updateWeeklyStreak('complete_preclass', typeof localStorage !== 'undefined' ? localStorage : null);
+        const streakEl = document.getElementById('streakWeeksCount');
+        if (streakEl) {
+          streakEl.textContent = `${st.weeks} semanas`;
+          streakEl.classList.toggle('is-celebrating', Boolean(st.celebrate));
+        }
+      }
+      if (!isCorrect && typeof window.NexiaStudentLogic.scheduleSpacedRepetitionSessions === 'function') {
+        window.NexiaStudentLogic.scheduleSpacedRepetitionSessions('Concepto por reforzar', 5, typeof localStorage !== 'undefined' ? localStorage : null);
+      }
+      if (typeof window.NexiaStudentLogic.computeCompetencyRadar === 'function') {
+        const radar = window.NexiaStudentLogic.computeCompetencyRadar(typeof localStorage !== 'undefined' ? localStorage : null);
+        const studentPoly = document.getElementById('radarStudentPolygon');
+        const thPoly = document.getElementById('radarThresholdPolygon');
+        if (studentPoly) studentPoly.setAttribute('points', radar.studentPoints);
+        if (thPoly) thPoly.setAttribute('points', radar.thresholdPoints);
+      }
+    }
   });
 }
 
@@ -540,6 +799,9 @@ const flashcardsData = [
 
 let flashcardIndex = 0;
 let flashcardFlipped = false;
+const flashcardDeck = window.NexiaStudentLogic && typeof window.NexiaStudentLogic.createFlashcardDeck === 'function'
+  ? window.NexiaStudentLogic.createFlashcardDeck(flashcardsData)
+  : null;
 
 const flashcardCard = document.getElementById('flashcardCard');
 const flashcardText = document.getElementById('flashcardText');
@@ -551,43 +813,122 @@ const flashcardPill = document.getElementById('flashcardPill');
 const flashcardBars = document.querySelectorAll('#flashcardBars span');
 const flashcardPrevBtn = document.getElementById('flashcardPrevBtn');
 const flashcardNextBtn = document.getElementById('flashcardNextBtn');
+const flashcardRatingGroup = document.getElementById('flashcardRatingGroup');
+const flashcardRetryBadge = document.getElementById('flashcardRetryBadge');
+const flashcardRateKnewBtn = document.getElementById('flashcardRateKnewBtn');
+const flashcardRateDoubtedBtn = document.getElementById('flashcardRateDoubtedBtn');
+const flashcardRateForgotBtn = document.getElementById('flashcardRateForgotBtn');
 
 function renderFlashcard() {
-  const item = flashcardsData[flashcardIndex];
+  const deckState = flashcardDeck ? flashcardDeck.getState() : null;
+  const currentEntry = flashcardDeck ? flashcardDeck.getCurrent() : null;
+  const item = currentEntry ? currentEntry.card : flashcardsData[flashcardIndex];
   if (!item || !flashcardText) return;
 
+  const activePos = deckState ? deckState.position : flashcardIndex;
+  const totalQueue = deckState ? deckState.totalInQueue : flashcardsData.length;
+
   flashcardCard.classList.toggle('is-flipped', flashcardFlipped);
+  if (flashcardRetryBadge) {
+    flashcardRetryBadge.hidden = !(currentEntry && currentEntry.isRetry);
+  }
+  if (flashcardRatingGroup) {
+    flashcardRatingGroup.hidden = !flashcardFlipped;
+  }
+
   flashcardText.textContent = flashcardFlipped ? item.answer : item.question;
   flashcardHint.textContent = flashcardFlipped ? 'Respuesta clave del concepto.' : item.hint;
   flashcardFlipBtn.textContent = flashcardFlipped ? 'Ver pregunta' : 'Ver respuesta';
-  flashcardCaption.textContent = flashcardFlipped ? 'Haz clic para volver a la pregunta' : 'Haz clic para ver la respuesta';
-  flashcardCounter.textContent = `0${flashcardIndex + 1} / 0${flashcardsData.length}`;
-  flashcardPill.textContent = `Tarjeta ${flashcardIndex + 1} de ${flashcardsData.length}`;
+  flashcardCaption.textContent = flashcardFlipped ? 'Clasifica tu dominio abajo o toca para volver' : 'Toca la tarjeta para ver la respuesta';
+
+  const pad = (n) => (n < 10 ? `0${n}` : String(n));
+  flashcardCounter.textContent = `${pad(activePos + 1)} / ${pad(totalQueue)}`;
+  flashcardPill.textContent = currentEntry && currentEntry.isRetry
+    ? `Repetición ${activePos + 1} de ${totalQueue}`
+    : `Tarjeta ${activePos + 1} de ${totalQueue}`;
 
   flashcardBars.forEach((bar, i) => {
-    bar.classList.toggle('is-filled', i <= flashcardIndex);
+    bar.classList.toggle('is-filled', i <= Math.min(activePos, flashcardBars.length - 1));
   });
 }
 
+function toggleFlashcardFlip() {
+  flashcardFlipped = !flashcardFlipped;
+  renderFlashcard();
+}
+
 if (flashcardFlipBtn) {
-  flashcardFlipBtn.addEventListener('click', () => {
-    flashcardFlipped = !flashcardFlipped;
-    renderFlashcard();
+  flashcardFlipBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    toggleFlashcardFlip();
   });
+}
+
+if (flashcardCard) {
+  flashcardCard.addEventListener('click', (event) => {
+    if (event.target.closest('button')) return;
+    toggleFlashcardFlip();
+  });
+  flashcardCard.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      toggleFlashcardFlip();
+    }
+  });
+}
+
+function handleFlashcardRating(rating) {
+  if (!flashcardDeck) return;
+  const state = flashcardDeck.rateCurrent(rating);
+  flashcardFlipped = false;
+  if (rating === 'forgot') {
+    showStudentToast('Tarjeta enviada al final del mazo para repetir hasta dominarla.');
+  }
+  if (state.isComplete) {
+    showStudentToast('¡Dominaste todas las tarjetas del mazo!');
+    flashcardDeck.reset();
+    renderFlashcard();
+    navigateToView('repaso-simulacion');
+    return;
+  }
+  renderFlashcard();
+}
+
+if (flashcardRateKnewBtn) {
+  flashcardRateKnewBtn.addEventListener('click', () => handleFlashcardRating('knew'));
+}
+if (flashcardRateDoubtedBtn) {
+  flashcardRateDoubtedBtn.addEventListener('click', () => handleFlashcardRating('doubted'));
+}
+if (flashcardRateForgotBtn) {
+  flashcardRateForgotBtn.addEventListener('click', () => handleFlashcardRating('forgot'));
 }
 
 if (flashcardPrevBtn) {
   flashcardPrevBtn.addEventListener('click', () => {
-    if (flashcardIndex > 0) {
+    if (flashcardDeck) {
+      flashcardDeck.move(-1);
+    } else if (flashcardIndex > 0) {
       flashcardIndex -= 1;
-      flashcardFlipped = false;
-      renderFlashcard();
     }
+    flashcardFlipped = false;
+    renderFlashcard();
   });
 }
 
 if (flashcardNextBtn) {
   flashcardNextBtn.addEventListener('click', () => {
+    const state = flashcardDeck ? flashcardDeck.getState() : null;
+    if (flashcardDeck && state) {
+      if (state.position < state.totalInQueue - 1) {
+        flashcardDeck.move(1);
+        flashcardFlipped = false;
+        renderFlashcard();
+      } else {
+        navigateToView('repaso-simulacion');
+      }
+      return;
+    }
     if (flashcardIndex < flashcardsData.length - 1) {
       flashcardIndex += 1;
       flashcardFlipped = false;
@@ -907,6 +1248,16 @@ difficultyBtns.forEach((btn) => {
 if (difficultySubmitBtn) {
   difficultySubmitBtn.addEventListener('click', () => {
     if (!chosenDifficulty) return;
+    const commentInput = document.getElementById('difficultyComment');
+    const comment = commentInput ? commentInput.value : '';
+    if (studentLogic && typeof studentLogic.recordModuleDifficulty === 'function') {
+      studentLogic.recordModuleDifficulty(
+        currentCourseId,
+        chosenDifficulty,
+        comment,
+        typeof localStorage !== 'undefined' ? localStorage : null
+      );
+    }
     if (difficultyScale) difficultyScale.hidden = true;
     if (difficultyCommentWrap) difficultyCommentWrap.hidden = true;
     if (difficultySkipBtn) difficultySkipBtn.hidden = true;
@@ -935,6 +1286,42 @@ const mobilityPlayBtn = document.getElementById('mobilityPlayBtn');
 const mobilityExitBtn = document.getElementById('mobilityExitBtn');
 let mobilityAudioPlaying = true;
 
+let mobilityWakeLock = null;
+
+async function syncMobilityBackgroundApis(enabled) {
+  if (typeof navigator === 'undefined') return;
+  if (enabled) {
+    if (navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+      try {
+        mobilityWakeLock = await navigator.wakeLock.request('screen');
+      } catch (_) {}
+    }
+    if ('mediaSession' in navigator && navigator.mediaSession) {
+      try {
+        if (typeof MediaMetadata === 'function') {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: 'NexIA — Audio en segundo plano',
+            artist: 'Modo Movilidad'
+          });
+        }
+        navigator.mediaSession.setActionHandler('play', () => {
+          mobilityAudioPlaying = true;
+          if (mobilityPlayBtn) mobilityPlayBtn.textContent = 'Pausar audio';
+        });
+        navigator.mediaSession.setActionHandler('pause', () => {
+          mobilityAudioPlaying = false;
+          if (mobilityPlayBtn) mobilityPlayBtn.textContent = 'Reanudar audio';
+        });
+      } catch (_) {}
+    }
+  } else if (mobilityWakeLock && typeof mobilityWakeLock.release === 'function') {
+    try {
+      await mobilityWakeLock.release();
+    } catch (_) {}
+    mobilityWakeLock = null;
+  }
+}
+
 function setMobilityMode(enabled) {
   document.body.classList.toggle('mobility-mode', enabled);
   if (mobilityToggleBtn) {
@@ -943,6 +1330,7 @@ function setMobilityMode(enabled) {
   if (mobilityAudioBar) {
     mobilityAudioBar.hidden = !enabled;
   }
+  syncMobilityBackgroundApis(enabled);
 }
 
 if (mobilityToggleBtn) {
@@ -1121,6 +1509,29 @@ function getCurrentTimeLabel() {
   return `${hh}:${mm}`;
 }
 
+const postclassLockNotice = document.getElementById('postclassLockNotice');
+
+function syncClassAndPostclassVisibility() {
+  if (!window.NexiaStudentLogic) return;
+  const store = typeof localStorage !== 'undefined' ? localStorage : null;
+  if (markDoubtFab && typeof window.NexiaStudentLogic.isDuringClassSchedule === 'function') {
+    markDoubtFab.hidden = !window.NexiaStudentLogic.isDuringClassSchedule(store);
+  }
+  const unlocked = typeof window.NexiaStudentLogic.isPostclassUnlocked === 'function'
+    ? window.NexiaStudentLogic.isPostclassUnlocked(store)
+    : true;
+  if (postclassLockNotice) {
+    postclassLockNotice.hidden = unlocked;
+  }
+  const postclassChallengeBtn = document.getElementById('postclassChallengeCheckBtn');
+  if (postclassChallengeBtn) postclassChallengeBtn.disabled = !unlocked;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', syncClassAndPostclassVisibility);
+}
+syncClassAndPostclassVisibility();
+
 function renderRecordedDoubts() {
   if (!postclassDoubtsList) return;
   if (doubtsCountTag) {
@@ -1191,10 +1602,31 @@ if (goPostclassBtn && doubtModal) {
 }
 
 const darkModeToggle = document.getElementById('darkModeToggle');
+const lessonDarkModeToggleBtn = document.getElementById('lessonDarkModeToggleBtn');
+
+function applyDarkMode(enabled, persist = true) {
+  const isDark = Boolean(enabled);
+  document.body.classList.toggle('dark-mode', isDark);
+  if (darkModeToggle) darkModeToggle.checked = isDark;
+  if (lessonDarkModeToggleBtn) lessonDarkModeToggleBtn.setAttribute('aria-pressed', String(isDark));
+  if (persist && typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem('nexia_dark_mode', String(isDark));
+    } catch (_) {}
+  }
+}
+
 if (darkModeToggle) {
-  darkModeToggle.addEventListener('change', () => {
-    document.body.classList.toggle('dark-mode', darkModeToggle.checked);
+  darkModeToggle.addEventListener('change', () => applyDarkMode(darkModeToggle.checked, true));
+}
+if (lessonDarkModeToggleBtn) {
+  lessonDarkModeToggleBtn.addEventListener('click', () => {
+    applyDarkMode(!document.body.classList.contains('dark-mode'), true);
   });
+}
+
+if (typeof localStorage !== 'undefined' && localStorage.getItem('nexia_dark_mode') === 'true') {
+  applyDarkMode(true, false);
 }
 
 const notifBtn = document.getElementById('notifBtn');
@@ -1202,10 +1634,99 @@ const notifDot = document.getElementById('notifDot');
 const notifPopover = document.getElementById('notifPopover');
 const notifMarkReadBtn = document.getElementById('notifMarkReadBtn');
 
+function readWeeklyRoutine() {
+  const fallback = { days: ['lun', 'mie', 'vie'], startTime: '19:00', endTime: '21:00', silenceOutside: true };
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('nexia_weekly_routine') : null;
+    return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function renderDynamicNotifications() {
+  if (!notifPopover || !window.NexiaStudentLogic || typeof window.NexiaStudentLogic.buildProcrastinationNotifications !== 'function') {
+    return;
+  }
+  let lastCard = { courseId: 'poo', conceptIndex: 1, title: 'Herencia y polimorfismo' };
+  try {
+    const rawCard = typeof localStorage !== 'undefined' ? localStorage.getItem('nexia_last_reading_card') : null;
+    if (rawCard) lastCard = JSON.parse(rawCard);
+  } catch (_) {}
+
+  const routine = readWeeklyRoutine();
+  const policy = typeof window.NexiaStudentLogic.evaluateRoutineNotificationPolicy === 'function'
+    ? window.NexiaStudentLogic.evaluateRoutineNotificationPolicy(routine, new Date(), 40)
+    : { isSilenced: false, shouldSendFiveMinReminder: false };
+  const hoursRemaining = typeof window.NexiaStudentLogic.computeHoursToDeadline === 'function'
+    ? window.NexiaStudentLogic.computeHoursToDeadline(typeof localStorage !== 'undefined' ? localStorage : null, new Date())
+    : 18;
+  const alerts = window.NexiaStudentLogic.buildProcrastinationNotifications(40, hoursRemaining, lastCard, policy);
+
+  if (policy.shouldSendFiveMinReminder && policy.reminderMessage) {
+    alerts.unshift({
+      id: 'notif-5min',
+      courseId: lastCard.courseId || 'poo',
+      conceptIndex: lastCard.conceptIndex || 0,
+      title: 'Tu rutina de estudio inicia en breve',
+      text: policy.reminderMessage
+    });
+  }
+
+  const listWrap = notifPopover.querySelector('.notif-list') || notifPopover;
+  if (alerts.length === 0) {
+    if (notifDot) notifDot.hidden = true;
+    notifPopover.querySelectorAll('.notif-item').forEach((el) => el.remove());
+    let emptyNote = notifPopover.querySelector('.notif-empty-note');
+    if (!emptyNote) {
+      emptyNote = document.createElement('p');
+      emptyNote.className = 'card__sub notif-empty-note';
+      listWrap.appendChild(emptyNote);
+    }
+    emptyNote.textContent = policy.isSilenced
+      ? 'Recordatorios silenciados fuera de tu horario semanal.'
+      : 'No tienes pendientes urgentes. ¡Buen ritmo!';
+    return;
+  }
+
+  const existingEmpty = notifPopover.querySelector('.notif-empty-note');
+  if (existingEmpty) existingEmpty.remove();
+  notifPopover.querySelectorAll('.notif-item').forEach((el) => el.remove());
+  alerts.forEach((al) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'notif-item';
+    btn.dataset.navTarget = 'leccion';
+    btn.dataset.course = al.courseId;
+    btn.dataset.conceptIndex = String(al.conceptIndex);
+    btn.innerHTML = `<strong>${al.title}</strong><span>${al.text}</span>`;
+    btn.addEventListener('click', () => {
+      currentCourseId = al.courseId;
+      currentConceptIndex = Number(al.conceptIndex) || 0;
+      renderLessonConcept(0);
+      navigateToView('leccion');
+      notifPopover.hidden = true;
+      if (notifBtn) notifBtn.setAttribute('aria-expanded', 'false');
+    });
+    listWrap.appendChild(btn);
+  });
+  if (notifDot) notifDot.hidden = false;
+  if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && alerts[0]) {
+    try {
+      new Notification(alerts[0].title, { body: alerts[0].text });
+    } catch (_) {}
+  }
+}
+
 if (notifBtn && notifPopover) {
+  renderDynamicNotifications();
   notifBtn.addEventListener('click', (event) => {
     event.stopPropagation();
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default' && typeof Notification.requestPermission === 'function') {
+      Notification.requestPermission().catch(() => {});
+    }
     const opening = notifPopover.hidden;
+    if (opening) renderDynamicNotifications();
     notifPopover.hidden = !opening;
     notifBtn.setAttribute('aria-expanded', String(opening));
   });
@@ -1215,13 +1736,6 @@ if (notifBtn && notifPopover) {
       notifPopover.hidden = true;
       notifBtn.setAttribute('aria-expanded', 'false');
     }
-  });
-
-  notifPopover.querySelectorAll('.notif-item').forEach((item) => {
-    item.addEventListener('click', () => {
-      notifPopover.hidden = true;
-      notifBtn.setAttribute('aria-expanded', 'false');
-    });
   });
 }
 
@@ -1590,6 +2104,53 @@ function renderLessonConcept(delta) {
   if (lessonHighlightBtn) {
     lessonHighlightBtn.setAttribute('aria-pressed', String(highlightedConcepts.has(concept.id)));
   }
+  const lessonCriticalBadge = document.getElementById('lessonCriticalBadge');
+  const lessonCardEl = document.querySelector('[data-view="leccion"] .lesson-card');
+  if (studentLogic && typeof studentLogic.getCriticalCardReviewState === 'function') {
+    const crit = studentLogic.getCriticalCardReviewState(
+      concept.id,
+      null,
+      typeof localStorage !== 'undefined' ? localStorage : null
+    );
+    if (lessonCriticalBadge) {
+      lessonCriticalBadge.hidden = !crit.isCritical;
+      if (crit.label) lessonCriticalBadge.textContent = crit.label;
+    }
+    if (lessonCardEl) {
+      lessonCardEl.classList.toggle('is-critical-priority', crit.isCritical);
+    }
+  }
+  setTutorCardOpen(false);
+  const lessonCompletionChip = document.getElementById('lessonCompletionChip');
+  const aiSummaryCard = document.getElementById('aiSummaryCard');
+  if (studentLogic && typeof studentLogic.recordLessonCardProgress === 'function') {
+    const prog = studentLogic.recordLessonCardProgress(
+      step.courseId,
+      step.index,
+      step.total,
+      typeof localStorage !== 'undefined' ? localStorage : null
+    );
+    if (lessonCompletionChip) {
+      lessonCompletionChip.hidden = !prog.isComplete;
+    }
+    if (aiSummaryCard) {
+      aiSummaryCard.hidden = !prog.isComplete;
+    }
+  }
+  const audioPanelTitle = document.getElementById('audioPanelTitle');
+  const videoPanelTitle = document.getElementById('videoPanelTitle');
+  if (audioPanelTitle) audioPanelTitle.textContent = `${concept.title} · Audio explicativo`;
+  if (videoPanelTitle) videoPanelTitle.textContent = `${concept.title} · Micro-video`;
+
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem('nexia_last_reading_card', JSON.stringify({
+        courseId: step.courseId,
+        conceptIndex: step.index,
+        title: concept.title
+      }));
+    } catch (_) {}
+  }
 }
 
 document.addEventListener('click', (event) => {
@@ -1627,9 +2188,11 @@ if (lessonFavoriteBtn && studentLogic) {
         card.innerHTML = `
           <div class="saved-card__head">
             <span class="status-chip status-chip--purple">Conceptos</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-            </svg>
+            <button type="button" class="saved-bookmark-btn" aria-label="Quitar de favoritos" title="Quitar de favoritos">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </button>
           </div>
           <h3 class="saved-card__title">${concept.title}</h3>
           <p class="saved-card__course">${concept.course}</p>
@@ -1649,6 +2212,152 @@ if (lessonFavoriteBtn && studentLogic) {
   });
 }
 
+if (savedGrid) {
+  savedGrid.addEventListener('click', (event) => {
+    const bookmarkBtn = event.target.closest('.saved-bookmark-btn');
+    if (!bookmarkBtn) return;
+    const card = bookmarkBtn.closest('.saved-card');
+    if (!card) return;
+    const cid = card.dataset.bookmarkId;
+    if (cid) {
+      bookmarkedConcepts.delete(cid);
+      if (lessonFavoriteBtn) lessonFavoriteBtn.setAttribute('aria-pressed', 'false');
+    }
+    card.remove();
+    applySavedFilters();
+    showStudentToast('Tarjeta eliminada de tu glosario.');
+  });
+}
+
+const myNotesList = document.getElementById('myNotesList');
+const copyNotesBtn = document.getElementById('copyNotesBtn');
+const exportNotesTxtBtn = document.getElementById('exportNotesTxtBtn');
+const exportNotesPdfBtn = document.getElementById('exportNotesPdfBtn');
+const highlightSelectionBtn = document.getElementById('highlightSelectionBtn');
+
+function readMyNotes() {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('nexia_my_notes') : null;
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveNoteFragment(title, quote) {
+  const cleanQuote = String(quote || '').trim();
+  if (!cleanQuote) return;
+  const current = readMyNotes();
+  if (!current.some((n) => n.quote === cleanQuote)) {
+    current.unshift({ title: title || 'Apunte', quote: cleanQuote });
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem('nexia_my_notes', JSON.stringify(current));
+      } catch (_) {}
+    }
+  }
+  renderMyNotesBloc();
+}
+
+function renderMyNotesBloc() {
+  if (!myNotesList) return;
+  const notes = readMyNotes();
+  if (notes.length === 0) {
+    myNotesList.innerHTML = '<li><span class="check-circle" aria-hidden="true">✓</span><span>Aún no has subrayado fragmentos. Usa «Subrayar» o selecciona texto en la lectura.</span></li>';
+    return;
+  }
+  myNotesList.innerHTML = notes
+    .map((n) => `<li><span class="check-circle" aria-hidden="true">✓</span><span><strong>${n.title}:</strong> «${n.quote}»</span></li>`)
+    .join('');
+}
+
+if (lessonText && highlightSelectionBtn) {
+  lessonText.addEventListener('mouseup', () => {
+    const sel = window.getSelection ? window.getSelection().toString().trim() : '';
+    highlightSelectionBtn.hidden = sel.length < 3;
+    highlightSelectionBtn.dataset.selectedQuote = sel;
+  });
+  highlightSelectionBtn.addEventListener('click', () => {
+    const quote = highlightSelectionBtn.dataset.selectedQuote || lessonText.textContent;
+    const title = lessonTitle ? lessonTitle.textContent : 'Lectura';
+    saveNoteFragment(title, quote);
+    lessonText.classList.add('is-highlighted');
+    highlightSelectionBtn.hidden = true;
+    showStudentToast('Fragmento guardado en Mis Apuntes.');
+  });
+}
+
+if (copyNotesBtn) {
+  copyNotesBtn.addEventListener('click', async () => {
+    const notes = readMyNotes();
+    const text = notes.length > 0
+      ? notes.map((n) => `- ${n.title}: "${n.quote}"`).join('\n')
+      : 'Sin apuntes subrayados aún.';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try { await navigator.clipboard.writeText(text); } catch (_) {}
+    }
+    showStudentToast('Apuntes copiados al portapapeles.');
+  });
+}
+
+if (exportNotesTxtBtn) {
+  exportNotesTxtBtn.addEventListener('click', () => {
+    const notes = readMyNotes();
+    const text = notes.length > 0
+      ? notes.map((n) => `- ${n.title}: "${n.quote}"`).join('\n')
+      : 'Sin apuntes subrayados aún.';
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'mis-apuntes-nexia.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+    showStudentToast('Apuntes exportados en TXT.');
+  });
+}
+
+if (exportNotesPdfBtn) {
+  exportNotesPdfBtn.addEventListener('click', () => {
+    const notes = readMyNotes();
+    const lines = notes.length > 0
+      ? notes.map((n) => `${n.title}: ${n.quote}`)
+      : ['Sin apuntes subrayados aun.'];
+    const safe = (t) => String(t || '').replace(/[()\\]/g, '\\$&').replace(/[^\x20-\x7E]/g, ' ');
+    const ops = [
+      'BT', '/F1 14 Tf', '50 760 Td', '(NexIA - Mis Apuntes) Tj', '/F1 10 Tf',
+      ...lines.slice(0, 20).map((l, i) => `0 ${i === 0 ? -24 : -16} Td (${safe(l)}) Tj`),
+      'ET'
+    ].join('\n');
+    const objs = [
+      '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+      '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+      '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj',
+      '4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
+      `5 0 obj << /Length ${ops.length} >> stream\n${ops}\nendstream endobj`
+    ];
+    let pdf = '%PDF-1.4\n';
+    const offs = [0];
+    objs.forEach((o) => { offs.push(pdf.length); pdf += `${o}\n`; });
+    const xref = pdf.length;
+    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+    offs.slice(1).forEach((off) => { pdf += `${String(off).padStart(10, '0')} 00000 n \n`; });
+    pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+
+    const blob = new Blob([pdf], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'mis-apuntes-nexia.pdf';
+    a.click();
+    URL.revokeObjectURL(url);
+    showStudentToast('Apuntes exportados en PDF.');
+  });
+}
+
+renderMyNotesBloc();
+
 if (lessonHighlightBtn && studentLogic) {
   lessonHighlightBtn.addEventListener('click', () => {
     const step = studentLogic.getCourseConceptStep(currentCourseId, currentConceptIndex, 0);
@@ -1657,12 +2366,21 @@ if (lessonHighlightBtn && studentLogic) {
     const active = studentLogic.toggleConceptState(highlightedConcepts, concept.id);
     lessonHighlightBtn.setAttribute('aria-pressed', String(active));
     if (lessonText) lessonText.classList.toggle('is-highlighted', active);
-    showStudentToast(active ? 'Idea clave subrayada en la lectura.' : 'Subrayado quitado.');
+    if (active) {
+      saveNoteFragment(concept.title, concept.text);
+    }
+    showStudentToast(active ? 'Idea clave subrayada y guardada en Mis Apuntes.' : 'Subrayado quitado.');
   });
 }
 
 if (studentLogic) {
   renderLessonConcept(0);
+  syncPreclaseLockUI();
+  if (typeof studentLogic.getJoinedSpaces === 'function') {
+    studentLogic.getJoinedSpaces(typeof localStorage !== 'undefined' ? localStorage : null).forEach((sp) => {
+      prependSpaceToStudentList(sp, 'Unido');
+    });
+  }
 }
 
 const calendarMonthTitle = document.getElementById('calendarMonthTitle');
@@ -1711,10 +2429,21 @@ function renderCalendarMonth(delta) {
     cells.push(`<div class="cal-cell ${isWeekend ? 'cal-cell--weekend ' : ''}cal-cell--muted"><span>${d}</span></div>`);
   });
 
+  const spacedSessionsByDay = {};
+  try {
+    const rawSpaced = typeof localStorage !== 'undefined' ? localStorage.getItem('nexia_spaced_sessions') : null;
+    const spacedArr = rawSpaced ? JSON.parse(rawSpaced) : [];
+    if (Array.isArray(spacedArr)) {
+      spacedArr.forEach((s) => {
+        if (s && Number.isFinite(Number(s.day))) spacedSessionsByDay[Number(s.day)] = s;
+      });
+    }
+  } catch (_) {}
+
   for (let day = 1; day <= month.daysInMonth; day += 1) {
     const col = (month.leadingMuted.length + day - 1) % 7;
     const isWeekend = col >= 5;
-    const session = month.sessions[day];
+    const session = month.sessions[day] || spacedSessionsByDay[day];
     const classes = ['cal-cell'];
     if (isWeekend) classes.push('cal-cell--weekend');
     if (month.today === day) classes.push('cal-cell--today');
@@ -1902,9 +2631,56 @@ if (savePasswordBtn && studentLogic) {
 
 const silenceRemindersToggle = document.getElementById('silenceRemindersToggle');
 const studyRemindersToggle = document.getElementById('studyRemindersToggle');
+const weeklyRoutineGrid = document.getElementById('weeklyRoutineGrid');
+const routineStartTime = document.getElementById('routineStartTime');
+const routineEndTime = document.getElementById('routineEndTime');
+
+function saveWeeklyRoutine() {
+  const days = weeklyRoutineGrid
+    ? [...weeklyRoutineGrid.querySelectorAll('[data-routine-day].is-active')].map((b) => b.dataset.routineDay)
+    : ['lun', 'mie', 'vie'];
+  const startTime = routineStartTime ? routineStartTime.value || '19:00' : '19:00';
+  const endTime = routineEndTime ? routineEndTime.value || '21:00' : '21:00';
+  const silenceOutside = silenceRemindersToggle ? silenceRemindersToggle.checked : true;
+  const payload = { days, startTime, endTime, silenceOutside };
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem('nexia_weekly_routine', JSON.stringify(payload));
+    } catch (_) {}
+  }
+  const disp = document.getElementById('profileScheduleDisplay');
+  if (disp) disp.textContent = `${startTime} – ${endTime}`;
+  renderDynamicNotifications();
+  return payload;
+}
+
+if (weeklyRoutineGrid) {
+  const savedRoutine = readWeeklyRoutine();
+  weeklyRoutineGrid.querySelectorAll('[data-routine-day]').forEach((btn) => {
+    const active = savedRoutine.days.includes(btn.dataset.routineDay);
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+    btn.addEventListener('click', () => {
+      const next = !btn.classList.contains('is-active');
+      btn.classList.toggle('is-active', next);
+      btn.setAttribute('aria-pressed', String(next));
+      saveWeeklyRoutine();
+    });
+  });
+  if (routineStartTime) {
+    routineStartTime.value = savedRoutine.startTime;
+    routineStartTime.addEventListener('change', saveWeeklyRoutine);
+  }
+  if (routineEndTime) {
+    routineEndTime.value = savedRoutine.endTime;
+    routineEndTime.addEventListener('change', saveWeeklyRoutine);
+  }
+}
 
 if (silenceRemindersToggle) {
+  silenceRemindersToggle.checked = readWeeklyRoutine().silenceOutside;
   silenceRemindersToggle.addEventListener('change', () => {
+    saveWeeklyRoutine();
     showStudentToast(silenceRemindersToggle.checked
       ? 'Recordatorios silenciados fuera de tu horario.'
       : 'Recordatorios permitidos en cualquier horario.');
@@ -1919,12 +2695,68 @@ if (studyRemindersToggle) {
   });
 }
 
+function applyPreferredLessonFormat(pref) {
+  const target = pref === 'audio' || pref === 'video' ? pref : 'lectura';
+  const tabBtn = document.querySelector(`[data-lesson-tab="${target}"]`);
+  if (tabBtn) tabBtn.click();
+}
+
+function saveStudyPreference(pref, notify = true) {
+  const clean = pref === 'audio' || pref === 'video' ? pref : 'lectura';
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem('nexia_study_pref', clean);
+    } catch (_) {}
+  }
+  document.querySelectorAll('input[name="studyPref"]').forEach((r) => {
+    r.checked = r.value === clean;
+  });
+  applyPreferredLessonFormat(clean);
+  if (notify) {
+    showStudentToast(`Preferencia guardada: ${clean}.`);
+  }
+}
+
 document.querySelectorAll('input[name="studyPref"]').forEach((radio) => {
   radio.addEventListener('change', () => {
-    const label = radio.closest('label')?.textContent?.trim() || radio.value;
-    showStudentToast(`Preferencia guardada: ${label}.`);
+    saveStudyPreference(radio.value, true);
   });
 });
+
+const onboardingModal = document.getElementById('onboardingModal');
+const onboardingCloseBtn = document.getElementById('onboardingCloseBtn');
+const onboardingConfirmBtn = document.getElementById('onboardingConfirmBtn');
+let selectedOnboardPref = 'lectura';
+
+if (onboardingModal) {
+  onboardingModal.querySelectorAll('[data-onboard-pref]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedOnboardPref = btn.dataset.onboardPref || 'lectura';
+      onboardingModal.querySelectorAll('[data-onboard-pref]').forEach((b) => {
+        b.classList.toggle('is-selected', b === btn);
+      });
+    });
+  });
+
+  if (onboardingCloseBtn) {
+    onboardingCloseBtn.addEventListener('click', () => {
+      onboardingModal.hidden = true;
+    });
+  }
+  if (onboardingConfirmBtn) {
+    onboardingConfirmBtn.addEventListener('click', () => {
+      saveStudyPreference(selectedOnboardPref, true);
+      onboardingModal.hidden = true;
+    });
+  }
+
+  const savedPref = typeof localStorage !== 'undefined' ? localStorage.getItem('nexia_study_pref') : null;
+  if (savedPref) {
+    saveStudyPreference(savedPref, false);
+  } else {
+    onboardingModal.hidden = false;
+  }
+}
 
 function bindDropzone(dropzoneEl, onFile) {
   if (!dropzoneEl) return;
@@ -2015,10 +2847,35 @@ function updateSpaceLookup() {
 if (spaceCodeInput) {
   spaceCodeInput.addEventListener('input', updateSpaceLookup);
 }
+function prependSpaceToStudentList(space, badgeLabel) {
+  if (!spacesListContainer || !space) return;
+  if (spacesListContainer.querySelector(`[data-space-code="${space.code}"]`)) return;
+  const card = document.createElement('article');
+  card.className = 'space-list-card';
+  card.innerHTML = `
+    <div class="space-list-card__main">
+      <div class="space-list-card__head">
+        <span class="status-chip status-chip--purple">${space.course || 'Espacio compartido'}</span>
+        <span class="space-code-text">${space.code} · ${badgeLabel}</span>
+      </div>
+      <h2 class="space-list-card__title">${space.title}</h2>
+      <p class="space-list-card__meta">${space.questions} preguntas</p>
+    </div>
+    <div class="space-list-card__actions">
+      <button type="button" class="app-btn app-btn--primary app-btn--sm" data-space-code="${space.code}" data-nav-target="espacios-ejercicio">Participar →</button>
+    </div>
+  `;
+  spacesListContainer.prepend(card);
+}
+
 if (spaceJoinContinueBtn) {
   spaceJoinContinueBtn.addEventListener('click', () => {
     const found = updateSpaceLookup();
     if (found) {
+      if (studentLogic && typeof studentLogic.recordJoinedSpace === 'function') {
+        studentLogic.recordJoinedSpace(found, typeof localStorage !== 'undefined' ? localStorage : null);
+      }
+      prependSpaceToStudentList(found, 'Unido');
       renderActiveSpaceViews(found.code);
       navigateToView('espacios-ejercicio');
     } else {
@@ -2079,6 +2936,17 @@ if (audioPlayBtn && studentLogic) {
   });
 }
 
+document.querySelectorAll('[data-audio-speed]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const val = Number(btn.dataset.audioSpeed);
+    if (Number.isFinite(val) && val > 0) {
+      audioSpeed = val;
+      if (audioSpeedBtn) audioSpeedBtn.textContent = `${audioSpeed}×`;
+      showStudentToast(`Velocidad de audio: ${audioSpeed}×`);
+    }
+  });
+});
+
 if (audioSpeedBtn && studentLogic) {
   audioSpeedBtn.addEventListener('click', () => {
     audioSpeed = studentLogic.cyclePlaybackSpeed(audioSpeed);
@@ -2129,6 +2997,27 @@ function stopVideoTimer() {
   }
 }
 
+const videoCheckpointModal = document.getElementById('videoCheckpointModal');
+const videoCheckpointCorrectBtn = document.getElementById('videoCheckpointCorrectBtn');
+const videoCheckpointWrongBtn = document.getElementById('videoCheckpointWrongBtn');
+const videoCompletedBadge = document.getElementById('videoCompletedBadge');
+const answeredVideoCheckpoints = new Set();
+
+if (videoCheckpointCorrectBtn) {
+  videoCheckpointCorrectBtn.addEventListener('click', () => {
+    answeredVideoCheckpoints.add('cp1');
+    if (videoCheckpointModal) videoCheckpointModal.hidden = true;
+    if (videoCompletedBadge) videoCompletedBadge.hidden = false;
+    showStudentToast('¡Correcto! Video desbloqueado para continuar.');
+  });
+}
+
+if (videoCheckpointWrongBtn) {
+  videoCheckpointWrongBtn.addEventListener('click', () => {
+    showStudentToast('Pista: la clase hija reutiliza métodos de la clase base sin eliminarla.');
+  });
+}
+
 if (videoPlayBtn && studentLogic) {
   videoPlayBtn.addEventListener('click', () => {
     if (videoPlaying) {
@@ -2139,7 +3028,19 @@ if (videoPlayBtn && studentLogic) {
     videoPlayBtn.classList.remove('is-paused');
     videoPlayBtn.setAttribute('aria-label', 'Pausar');
     videoTimer = window.setInterval(() => {
-      videoSeconds = studentLogic.seekMediaTime(videoSeconds, 1, MEDIA_DURATION_SEC);
+      const nextSec = studentLogic.seekMediaTime(videoSeconds, 1, MEDIA_DURATION_SEC);
+      if (typeof studentLogic.checkVideoCheckpoint === 'function') {
+        const cp = studentLogic.checkVideoCheckpoint(nextSec, answeredVideoCheckpoints);
+        if (cp.shouldPause) {
+          stopVideoTimer();
+          if (videoCheckpointModal) videoCheckpointModal.hidden = false;
+          return;
+        }
+        if (cp.isVideoCompleted && videoCompletedBadge) {
+          videoCompletedBadge.hidden = false;
+        }
+      }
+      videoSeconds = nextSec;
       renderVideoState();
       if (videoSeconds >= MEDIA_DURATION_SEC) stopVideoTimer();
     }, 1000);
@@ -2191,13 +3092,22 @@ const spaceExercisePercent = document.getElementById('spaceExercisePercent');
 const spaceExerciseProgressFill = document.getElementById('spaceExerciseProgressFill');
 const spaceExercisePrevBtn = document.getElementById('spaceExercisePrevBtn');
 const spaceExerciseNextBtn = document.getElementById('spaceExerciseNextBtn');
+const spaceCompletedReinforceList = document.getElementById('spaceCompletedReinforceList');
 let currentSpaceQuestionIndex = 0;
+let spaceExerciseAnswers = [];
 
 function renderSpaceExerciseQuestion(space, delta) {
   if (!studentLogic || !space) return;
   const step = studentLogic.getSpaceExerciseStep(space, currentSpaceQuestionIndex, delta);
   if (step.finished) {
+    if (typeof studentLogic.evaluateSpaceResults === 'function' && spaceCompletedReinforceList) {
+      const evalRes = studentLogic.evaluateSpaceResults(space.code, spaceExerciseAnswers);
+      spaceCompletedReinforceList.innerHTML = evalRes.weakAreas
+        .map((area) => `<li><span class="check-circle" aria-hidden="true">!</span><span>${area}</span></li>`)
+        .join('');
+    }
     currentSpaceQuestionIndex = 0;
+    spaceExerciseAnswers = [];
     navigateToView('espacios-completado');
     return;
   }
@@ -2231,6 +3141,20 @@ function renderSpaceExerciseQuestion(space, delta) {
       `)
       .join('');
   }
+}
+
+if (spaceExerciseOptionsWrap) {
+  spaceExerciseOptionsWrap.addEventListener('click', (event) => {
+    const optBtn = event.target.closest('.quiz-option');
+    if (!optBtn) return;
+    const allOpts = [...spaceExerciseOptionsWrap.querySelectorAll('.quiz-option')];
+    const chosenIdx = allOpts.indexOf(optBtn);
+    allOpts.forEach((o, i) => {
+      o.classList.toggle('is-selected', i === chosenIdx);
+      o.setAttribute('aria-checked', String(i === chosenIdx));
+    });
+    if (chosenIdx >= 0) spaceExerciseAnswers[currentSpaceQuestionIndex] = chosenIdx;
+  });
 }
 
 if (spaceExercisePrevBtn && studentLogic) {
@@ -2482,7 +3406,192 @@ document.addEventListener('click', (event) => {
   renderPracticeExercise(practiceTrigger.dataset.practiceTopic);
 });
 
+const practiceCheckBtn = document.getElementById('practiceCheckBtn');
+const practiceFeedback = document.getElementById('practiceFeedback');
+const practiceFeedbackTitle = document.getElementById('practiceFeedbackTitle');
+const practiceFeedbackText = document.getElementById('practiceFeedbackText');
+
+if (practiceCheckBtn && practiceOptionsWrap) {
+  practiceCheckBtn.addEventListener('click', () => {
+    const selected = practiceOptionsWrap.querySelector('.quiz-option.is-selected');
+    if (!selected) {
+      showStudentToast('Selecciona una opción para comprobar tu práctica.');
+      return;
+    }
+    const opts = [...practiceOptionsWrap.querySelectorAll('.quiz-option')];
+    const isCorrect = opts.indexOf(selected) === 0;
+    if (practiceFeedback && practiceFeedbackTitle && practiceFeedbackText) {
+      practiceFeedback.hidden = false;
+      practiceFeedback.classList.toggle('quiz-feedback--success', isCorrect);
+      practiceFeedback.classList.toggle('quiz-feedback--error', !isCorrect);
+      practiceFeedbackTitle.textContent = isCorrect ? '✓ Práctica correcta (sin nota oficial)' : 'ⓘ Revisa este punto';
+      practiceFeedbackText.textContent = isCorrect
+        ? 'Bien: este ejercicio opcional valida el concepto sin afectar tu calificación oficial.'
+        : 'Pista: la subclase reutiliza el método de la clase base sin eliminarla ni perder su identidad.';
+    }
+  });
+}
+
+const simDecisionOptions = document.getElementById('simDecisionOptions');
+const simDecisionOutcome = document.getElementById('simDecisionOutcome');
+const simDecisionOutcomeTitle = document.getElementById('simDecisionOutcomeTitle');
+const simDecisionOutcomeText = document.getElementById('simDecisionOutcomeText');
+const simRetryHintBtn = document.getElementById('simRetryHintBtn');
+
+if (simDecisionOptions && studentLogic) {
+  simDecisionOptions.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-sim-decision]');
+    if (!btn) return;
+    simDecisionOptions.querySelectorAll('[data-sim-decision]').forEach((el) => {
+      el.classList.toggle('is-selected', el === btn);
+      el.setAttribute('aria-checked', String(el === btn));
+    });
+    if (typeof studentLogic.evaluateSimulationDecision === 'function' && simDecisionOutcome) {
+      const outcome = studentLogic.evaluateSimulationDecision(btn.dataset.simDecision);
+      simDecisionOutcome.hidden = false;
+      simDecisionOutcome.classList.toggle('quiz-feedback--success', outcome.isOptimal);
+      simDecisionOutcome.classList.toggle('quiz-feedback--error', !outcome.isOptimal);
+      if (simDecisionOutcomeTitle) simDecisionOutcomeTitle.textContent = outcome.consequence;
+      if (simDecisionOutcomeText) simDecisionOutcomeText.textContent = outcome.explanation;
+      if (simRetryHintBtn) {
+        simRetryHintBtn.hidden = outcome.isOptimal;
+        simRetryHintBtn.dataset.hintText = outcome.hint;
+      }
+    }
+  });
+}
+
+if (simRetryHintBtn) {
+  simRetryHintBtn.addEventListener('click', () => {
+    showStudentToast(simRetryHintBtn.dataset.hintText || 'Revisa la teoría base e inténtalo de nuevo.');
+  });
+}
+
+const lessonConceptSearch = document.getElementById('lessonConceptSearch');
+const lessonSearchResults = document.getElementById('lessonSearchResults');
+if (lessonConceptSearch && lessonSearchResults && studentLogic) {
+  lessonConceptSearch.addEventListener('input', () => {
+    const q = lessonConceptSearch.value.trim();
+    if (!q || typeof studentLogic.searchCourseConcepts !== 'function') {
+      lessonSearchResults.hidden = true;
+      lessonSearchResults.innerHTML = '';
+      return;
+    }
+    const matches = studentLogic.searchCourseConcepts(q);
+    lessonSearchResults.hidden = false;
+    lessonSearchResults.innerHTML = matches.length > 0
+      ? matches.map((m) => `
+          <button type="button" class="saved-card" data-course="${m.courseId}" data-concept-index="${m.conceptIndex}" style="text-align:left;cursor:pointer;">
+            <strong>${m.title}</strong>
+            <span class="card__sub">${m.courseTitle} · Tarjeta ${m.conceptIndex + 1}</span>
+          </button>
+        `).join('')
+      : '<p class="card__sub">No se encontraron tarjetas con ese término.</p>';
+  });
+}
+
+const studentExternalMediaCard = document.getElementById('studentExternalMediaCard');
+const studentExternalMediaUrl = document.getElementById('studentExternalMediaUrl');
+const studentExternalMediaPlatform = document.getElementById('studentExternalMediaPlatform');
+const studentExternalMediaOpenBtn = document.getElementById('studentExternalMediaOpenBtn');
+
+function syncStudentExternalMedia() {
+  if (!studentExternalMediaCard) return;
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('nexia_media_resource') : null;
+    const media = raw ? JSON.parse(raw) : null;
+    if (media && media.url) {
+      studentExternalMediaCard.hidden = false;
+      if (studentExternalMediaUrl) studentExternalMediaUrl.textContent = media.url;
+      if (studentExternalMediaPlatform) studentExternalMediaPlatform.textContent = `Recurso externo · ${media.platform || 'Web'}`;
+    }
+  } catch (_) {}
+}
+
+if (studentExternalMediaOpenBtn) {
+  studentExternalMediaOpenBtn.addEventListener('click', () => {
+    try {
+      const raw = localStorage.getItem('nexia_media_resource');
+      const media = raw ? JSON.parse(raw) : null;
+      if (media) {
+        media.clicks = (Number(media.clicks) || 0) + 1;
+        localStorage.setItem('nexia_media_resource', JSON.stringify(media));
+        showStudentToast('Clic en recurso externo registrado para analítica docente.');
+      }
+    } catch (_) {}
+  });
+}
+syncStudentExternalMedia();
+
+const postclassChallengeOptions = document.getElementById('postclassChallengeOptions');
+const postclassChallengeCheckBtn = document.getElementById('postclassChallengeCheckBtn');
+const postclassChallengeFeedback = document.getElementById('postclassChallengeFeedback');
+const postclassChallengeFeedbackTitle = document.getElementById('postclassChallengeFeedbackTitle');
+const postclassChallengeFeedbackText = document.getElementById('postclassChallengeFeedbackText');
+const consolidationBadge = document.getElementById('consolidationBadge');
+let selectedPostclassOpt = null;
+
+if (postclassChallengeOptions) {
+  postclassChallengeOptions.addEventListener('click', (event) => {
+    const opt = event.target.closest('[data-postclass-opt]');
+    if (!opt) return;
+    selectedPostclassOpt = opt.dataset.postclassOpt;
+    postclassChallengeOptions.querySelectorAll('[data-postclass-opt]').forEach((el) => {
+      el.classList.toggle('is-selected', el === opt);
+      el.setAttribute('aria-checked', String(el === opt));
+    });
+  });
+}
+
+if (postclassChallengeCheckBtn) {
+  postclassChallengeCheckBtn.addEventListener('click', () => {
+    if (selectedPostclassOpt === null) {
+      showStudentToast('Selecciona una alternativa del desafío postclase.');
+      return;
+    }
+    const isCorrect = selectedPostclassOpt === '0';
+    if (postclassChallengeFeedback && postclassChallengeFeedbackTitle && postclassChallengeFeedbackText) {
+      postclassChallengeFeedback.hidden = false;
+      postclassChallengeFeedback.classList.toggle('quiz-feedback--success', isCorrect);
+      postclassChallengeFeedback.classList.toggle('quiz-feedback--error', !isCorrect);
+      postclassChallengeFeedbackTitle.textContent = isCorrect ? '✓ ¡Desafío consolidado!' : 'ⓘ Revisa el razonamiento';
+      postclassChallengeFeedbackText.textContent = isCorrect
+        ? 'Excelente: sobreescribir el método mantiene la jerarquía limpia mediante polimorfismo.'
+        : 'Duplicar código rompe el principio de reutilización; usa polimorfismo.';
+    }
+    if (isCorrect && consolidationBadge) consolidationBadge.hidden = false;
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem('nexia_quiz_scores', JSON.stringify({
+          comprension: isCorrect ? 88 : 65,
+          aplicacion: isCorrect ? 85 : 60,
+          analisis: isCorrect ? 82 : 58,
+          sintesis: isCorrect ? 90 : 68,
+          razonamiento: isCorrect ? 84 : 62
+        }));
+      } catch (_) {}
+    }
+    if (studentLogic && typeof studentLogic.computeCompetencyRadar === 'function') {
+      const radar = studentLogic.computeCompetencyRadar(typeof localStorage !== 'undefined' ? localStorage : null);
+      const studentPoly = document.getElementById('radarStudentPolygon');
+      if (studentPoly) studentPoly.setAttribute('points', radar.studentPoints);
+    }
+  });
+}
+
 if (studentLogic) {
+  if (typeof studentLogic.updateWeeklyStreak === 'function') {
+    const st = studentLogic.updateWeeklyStreak('get', typeof localStorage !== 'undefined' ? localStorage : null);
+    const streakEl = document.getElementById('streakWeeksCount');
+    if (streakEl) streakEl.textContent = `${st.weeks} semanas`;
+  }
+  if (typeof studentLogic.computeCompetencyRadar === 'function') {
+    const radar = studentLogic.computeCompetencyRadar(typeof localStorage !== 'undefined' ? localStorage : null);
+    const studentPoly = document.getElementById('radarStudentPolygon');
+    const thPoly = document.getElementById('radarThresholdPolygon');
+    if (studentPoly) studentPoly.setAttribute('points', radar.studentPoints);
+    if (thPoly) thPoly.setAttribute('points', radar.thresholdPoints);
+  }
   const initialStudentName = studentLogic.resolveStudentDisplayName(localStorage.getItem('nexia_user'));
   applyStudentName(initialStudentName);
 }
