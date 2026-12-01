@@ -645,9 +645,46 @@
     return Object.values(SHARED_SPACES_DIRECTORY);
   }
 
-  function lookupSpaceByCode(rawCode) {
+  function readStorageJson(storage, key, fallback) {
+    try {
+      if (!storage || typeof storage.getItem !== 'function') return fallback;
+      const raw = storage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function lookupSpaceByCode(rawCode, storage) {
     const normalized = String(rawCode || '').trim().toUpperCase();
-    return SHARED_SPACES_DIRECTORY[normalized] || null;
+    if (!normalized) return null;
+    if (SHARED_SPACES_DIRECTORY[normalized]) return SHARED_SPACES_DIRECTORY[normalized];
+
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const sharedList = readStorageJson(store, 'nexia_shared_spaces', []);
+    if (Array.isArray(sharedList)) {
+      const match = sharedList.find((s) => String(s && s.code ? s.code : '').trim().toUpperCase() === normalized);
+      if (match) {
+        return {
+          code: String(match.code).trim().toUpperCase(),
+          title: match.title || 'Espacio compartido',
+          course: match.course || 'Programación orientada a objetos',
+          questions: Number(match.questions) || 3,
+          participants: Number(match.participants) || 12,
+          accuracy: Number(match.accuracy) || 75,
+          avgTime: match.avgTime || '5m',
+          masteredPct: Number(match.masteredPct) || 50,
+          partialPct: Number(match.partialPct) || 30,
+          needsHelpPct: Number(match.needsHelpPct) || 20,
+          exerciseTitle: match.title || 'Espacio compartido',
+          exercisePrompt: match.prompt || 'Analiza el caso planteado en este espacio y selecciona la mejor respuesta.',
+          exerciseQuestions: Array.isArray(match.exerciseQuestions) && match.exerciseQuestions.length
+            ? match.exerciseQuestions
+            : SHARED_SPACES_DIRECTORY.NX4821.exerciseQuestions
+        };
+      }
+    }
+    return null;
   }
 
   const PRACTICE_EXERCISES = {
@@ -1332,7 +1369,7 @@
     };
   }
 
-  function generateContextualTutorReply(courseId, concept, rawMessage) {
+  function generateContextualTutorReply(courseId, concept, rawMessage, tutorStyle) {
     const bundle = getCourseBundle(courseId);
     const courseTitle = bundle ? bundle.title : 'el curso actual';
     const cardTitle = concept && concept.title ? concept.title : 'esta tarjeta';
@@ -1341,6 +1378,17 @@
     const cardCaption = concept && concept.caption ? concept.caption : '';
     const message = String(rawMessage || '').trim();
     const lower = message.toLowerCase();
+    const rawStoredStyle = typeof localStorage !== 'undefined' ? localStorage.getItem('nexia_tutor_style') : '';
+    let parsedStoredStyle = rawStoredStyle || '';
+    if (parsedStoredStyle.startsWith('{')) {
+      try {
+        const obj = JSON.parse(parsedStoredStyle);
+        parsedStoredStyle = obj && obj.style ? obj.style : '';
+      } catch (_) {
+        parsedStoredStyle = '';
+      }
+    }
+    const activeStyle = String(tutorStyle || parsedStoredStyle || 'directo').toLowerCase();
 
     if (!message) {
       return {
@@ -1372,9 +1420,176 @@
       };
     }
 
+    if (activeStyle === 'socratico') {
+      return {
+        status: 'answered',
+        style: 'socratico',
+        reply: `[Método Socrático] Pensemos juntos sobre «${cardTitle}»: si partes de «${cardLead || cardTitle}», ¿qué pasaría si aplicamos esa regla en «${cardCaption || 'un ejemplo del material'}»? ¿Qué elemento crees que cambia y cuál se conserva?`
+      };
+    }
+
+    if (activeStyle === 'minerva') {
+      return {
+        status: 'answered',
+        style: 'minerva',
+        reply: `[Enfoque Minerva] Llevemos «${cardTitle}» a un escenario práctico: ${cardText} Ahora intenta aplicar este caso en tu proyecto: ${cardCaption || cardLead}. ¿Qué decisión tomarías primero?`
+      };
+    }
+
     return {
       status: 'answered',
+      style: 'directo',
       reply: `Sobre «${cardTitle}»: ${cardLead} En otras palabras, ${cardText} ${cardCaption ? `Por ejemplo: ${cardCaption}` : ''}`.trim()
+    };
+  }
+
+  function getPreclaseLockState(storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!store || typeof store.getItem !== 'function') {
+      return { isLocked: false, message: '' };
+    }
+    const disabledFlag = store.getItem('nexia_eval_submit_disabled') === 'true';
+    const lockObj = readStorageJson(store, 'nexia_preclase_lock', null);
+    const isLocked = disabledFlag || Boolean(lockObj && lockObj.isLocked);
+    return {
+      isLocked,
+      message: isLocked
+        ? 'El tiempo preclase ha concluido: el docente bloqueó el envío de la autoevaluación hasta otorgar tiempo adicional.'
+        : ''
+    };
+  }
+
+  function getCriticalCardReviewState(conceptId, studentScores, storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const thresholds = readStorageJson(store, 'nexia_cognitive_thresholds', {
+      comprension: 60,
+      aplicacion: 60,
+      analisis: 60,
+      recuerdo: 60
+    });
+    const policy = readStorageJson(store, 'nexia_critical_cards_policy', null);
+    const minThreshold = Math.max(
+      Number(thresholds.comprension) || 60,
+      Number(thresholds.aplicacion) || 60
+    );
+    const scores = studentScores || { comprension: 55, aplicacion: 60 };
+    const compScore = Number(scores.comprension);
+    const belowThreshold = !Number.isNaN(compScore) && compScore < minThreshold;
+    const listedInPolicy = Boolean(
+      policy && Array.isArray(policy.criticalConcepts) && policy.criticalConcepts.some((c) => c === conceptId)
+    );
+    const isCritical = belowThreshold || listedInPolicy;
+    return {
+      isCritical,
+      minThreshold,
+      label: isCritical ? `Revisión prioritaria (umbral docente ${minThreshold}%)` : ''
+    };
+  }
+
+  function recordModuleDifficulty(courseId, rating, comment, storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const list = readStorageJson(store, 'nexia_module_difficulty', []);
+    const weightMap = { 'Fácil': 1, 'Regular': 2, 'Difícil': 3 };
+    const entry = {
+      courseId: courseId || 'poo',
+      rating: rating || 'Regular',
+      score: weightMap[rating] || 2,
+      comment: String(comment || '').trim(),
+      createdAt: new Date().toISOString()
+    };
+    const next = Array.isArray(list) ? [...list, entry] : [entry];
+    if (store && typeof store.setItem === 'function') {
+      store.setItem('nexia_module_difficulty', JSON.stringify(next));
+    }
+    return entry;
+  }
+
+  function getModuleDifficultySummary(courseId, storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const list = readStorageJson(store, 'nexia_module_difficulty', []);
+    const filtered = Array.isArray(list)
+      ? list.filter((item) => !courseId || item.courseId === courseId)
+      : [];
+    if (filtered.length === 0) {
+      return { count: 0, averageScore: 0, averageLabel: 'Sin registros' };
+    }
+    const avg = filtered.reduce((acc, cur) => acc + (Number(cur.score) || 2), 0) / filtered.length;
+    let averageLabel = 'Regular';
+    if (avg <= 1.4) averageLabel = 'Fácil';
+    else if (avg <= 2.2) averageLabel = 'Regular';
+    else if (avg <= 2.6) averageLabel = 'Regular–Difícil';
+    else averageLabel = 'Difícil';
+    return {
+      count: filtered.length,
+      averageScore: Number(avg.toFixed(2)),
+      averageLabel
+    };
+  }
+
+  function getJoinedSpaces(storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const list = readStorageJson(store, 'nexia_joined_spaces', []);
+    return Array.isArray(list) ? list : [];
+  }
+
+  function recordJoinedSpace(space, storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!space || !space.code) return getJoinedSpaces(store);
+    const current = getJoinedSpaces(store);
+    const normalizedCode = String(space.code).trim().toUpperCase();
+    const exists = current.some((s) => String(s.code).trim().toUpperCase() === normalizedCode);
+    const next = exists
+      ? current
+      : [
+          ...current,
+          {
+            code: normalizedCode,
+            title: space.title || 'Espacio compartido',
+            course: space.course || 'Programación orientada a objetos',
+            questions: Number(space.questions) || 3,
+            joinedAt: new Date().toISOString()
+          }
+        ];
+    if (store && typeof store.setItem === 'function') {
+      store.setItem('nexia_joined_spaces', JSON.stringify(next));
+    }
+    return next;
+  }
+
+  function evaluateSpaceResults(spaceCode, answers) {
+    const space = lookupSpaceByCode(spaceCode) || SHARED_SPACES_DIRECTORY.NX4821;
+    const questions = Array.isArray(space.exerciseQuestions) ? space.exerciseQuestions : [];
+    const ansList = Array.isArray(answers) ? answers : [];
+    let correct = 0;
+    const areaErrors = { Comprensión: 0, Aplicación: 0, Análisis: 0 };
+    const areaKeys = ['Comprensión', 'Aplicación', 'Análisis'];
+
+    questions.forEach((q, idx) => {
+      const chosen = ansList[idx];
+      if (chosen === q.correctIndex) {
+        correct += 1;
+      } else {
+        const area = areaKeys[idx % areaKeys.length];
+        areaErrors[area] += 1;
+      }
+    });
+
+    const total = Math.max(1, questions.length);
+    const pct = Math.round((correct / total) * 100);
+    const weakAreas = Object.entries(areaErrors)
+      .filter(([, errs]) => errs > 0)
+      .map(([area]) => area);
+    if (weakAreas.length === 0) {
+      weakAreas.push('Síntesis avanzada (consolidación)');
+    }
+
+    return {
+      code: space.code,
+      title: space.title,
+      correct,
+      total,
+      accuracyPct: pct,
+      weakAreas
     };
   }
 
@@ -1412,6 +1627,13 @@
     formatMediaTime,
     getVoicePromptSample,
     createFlashcardDeck,
-    generateContextualTutorReply
+    generateContextualTutorReply,
+    getPreclaseLockState,
+    getCriticalCardReviewState,
+    recordModuleDifficulty,
+    getModuleDifficultySummary,
+    getJoinedSpaces,
+    recordJoinedSpace,
+    evaluateSpaceResults
   };
 }));

@@ -716,6 +716,7 @@
               <div class="lesson-panel is-active" data-lesson-panel="lectura">
                 <div class="lesson-card__head">
                   <h2 class="lesson-card__title" id="lessonTitle">Herencia y polimorfismo</h2>
+                  <span class="status-chip status-chip--amber" id="lessonCriticalBadge" hidden>Revisión prioritaria</span>
                   <span class="status-chip status-chip--purple" id="lessonReadingTime">6 min de lectura</span>
                 </div>
                 <h3 class="lesson-card__lead" id="lessonLead">Aprender una vez. Reutilizar muchas.</h3>
@@ -1097,6 +1098,7 @@
             </div>
 
             <p class="quiz-card__note" id="quizNote">Tu respuesta te ayudará a encontrar qué conceptos reforzar.</p>
+            <p class="upload-error" id="quizLockBanner" role="alert" hidden>El tiempo preclase ha concluido: el docente bloqueó el envío de la autoevaluación.</p>
 
             <div class="quiz-card__actions">
               <button type="button" class="app-btn app-btn--muted app-btn--wide" id="quizResetBtn" hidden>Reiniciar ejemplo</button>
@@ -2619,6 +2621,13 @@ class Perro extends Animal {
                 <p class="stat-card__label">Tiempo total</p>
               </div>
             </div>
+          </div>
+
+          <div class="space-done-reinforce">
+            <p class="form-label">Áreas cognitivas a reforzar</p>
+            <ul class="check-list" id="spaceCompletedReinforceList">
+              <li><span class="check-circle" aria-hidden="true">!</span><span>Comprensión y Aplicación conceptual</span></li>
+            </ul>
           </div>
 
           <div class="space-done-actions">

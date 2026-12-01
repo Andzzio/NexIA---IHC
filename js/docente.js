@@ -3210,9 +3210,11 @@ function renderCreatedSpaces() {
   const grid = document.getElementById('createdSpacesGrid');
   if (!grid) return;
   const rawSpaces = readStoredJson(EVAL_STORAGE_KEYS.spaces);
-  const spacesList = rawSpaces && typeof rawSpaces === 'object' ? Object.values(rawSpaces) : [];
+  const createdList = rawSpaces && typeof rawSpaces === 'object' ? Object.values(rawSpaces) : [];
+  const joinedList = readStoredJson('nexia_joined_spaces');
+  const joinedSpaces = Array.isArray(joinedList) ? joinedList : [];
 
-  if (spacesList.length === 0) {
+  if (createdList.length === 0 && joinedSpaces.length === 0) {
     grid.innerHTML = `
       <div class="draft-empty-state">
         <h3>Aún no has publicado espacios</h3>
@@ -3223,7 +3225,7 @@ function renderCreatedSpaces() {
     return;
   }
 
-  grid.innerHTML = spacesList
+  const createdHtml = createdList
     .sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')))
     .map((sp) => {
       const qCount = Array.isArray(sp.questions) ? sp.questions.length : 0;
@@ -3233,7 +3235,7 @@ function renderCreatedSpaces() {
           <div class="space-card__head">
             <div>
               <h3 class="space-card__title">${escapeHtml(sp.topic || 'Espacio preclase')}</h3>
-              <p class="space-card__meta">${qCount} ${qCount === 1 ? 'pregunta' : 'preguntas'}</p>
+              <p class="space-card__meta">${qCount} ${qCount === 1 ? 'pregunta' : 'preguntas'} · Creado</p>
             </div>
             <span class="status-chip ${isActive ? 'status-chip--mint' : 'status-chip--gray'}">${isActive ? 'Activo' : 'Oculto'}</span>
           </div>
@@ -3244,6 +3246,25 @@ function renderCreatedSpaces() {
         </article>
       `;
     }).join('');
+
+  const joinedHtml = joinedSpaces
+    .map((sp) => `
+      <article class="space-card">
+        <div class="space-card__head">
+          <div>
+            <h3 class="space-card__title">${escapeHtml(sp.title || 'Espacio compartido')}</h3>
+            <p class="space-card__meta">${Number(sp.questions) || 3} preguntas · Unido</p>
+          </div>
+          <span class="status-chip status-chip--purple">Unido</span>
+        </div>
+        <div class="space-card__footer">
+          <span class="space-card__code">${escapeHtml(sp.code)}</span>
+          <button type="button" class="app-btn app-btn--sm app-btn--outline" data-copy-space-code="${escapeHtml(sp.code)}">Copiar código</button>
+        </div>
+      </article>
+    `).join('');
+
+  grid.innerHTML = createdHtml + joinedHtml;
 }
 
 document.getElementById('createdSpacesGrid')?.addEventListener('click', (event) => {
@@ -3543,6 +3564,12 @@ function applyTutorStyleUI(styleId) {
 document.querySelectorAll('.tutor-style').forEach((btn) => {
   btn.addEventListener('click', () => {
     applyTutorStyleUI(btn.dataset.tutor);
+    try {
+      localStorage.setItem(CONFIG_STORAGE_KEYS.tutor, JSON.stringify({
+        style: selectedTutorStyle,
+        savedAt: new Date().toISOString()
+      }));
+    } catch (_) {}
     const alertBox = document.getElementById('configSaveAlert');
     if (alertBox) alertBox.hidden = true;
   });
@@ -4169,6 +4196,158 @@ saveThresholdPersistence();
 renderStudents();
 renderModule(getStoredValueOrDefault(PRECLASE_UI_STORAGE_KEYS.module, 'todos'));
 activatePreclaseTab(getStoredValueOrDefault(PRECLASE_UI_STORAGE_KEYS.tab, 'diagnostico'), { persist: false });
+function renderDocDifficultySummary() {
+  const el = document.getElementById('docDifficultySummary');
+  if (!el) return;
+  const raw = readStoredJson('nexia_module_difficulty');
+  const list = Array.isArray(raw) ? raw : [];
+  if (list.length === 0) {
+    el.textContent = 'DIFICULTAD PERCIBIDA DEL GRUPO: Regular (sin valoraciones nuevas)';
+    return;
+  }
+  const avg = list.reduce((sum, item) => sum + (Number(item.score) || 2), 0) / list.length;
+  let label = 'Regular';
+  if (avg <= 1.4) label = 'Fácil';
+  else if (avg <= 2.2) label = 'Regular';
+  else if (avg <= 2.6) label = 'Regular–Difícil';
+  else label = 'Difícil';
+  el.textContent = `DIFICULTAD PERCIBIDA DEL GRUPO: ${label} (${list.length} ${list.length === 1 ? 'valoración' : 'valoraciones'})`;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === 'nexia_module_difficulty') renderDocDifficultySummary();
+  });
+}
+
+/* ── Espacios compartidos › Unirse con código (HU-049 completo) ── */
+const docStudentLogic = window.NexiaStudentLogic || null;
+const spaceCodeInput = document.getElementById('spaceCodeInput');
+const spaceFoundCard = document.getElementById('spaceFoundCard');
+const spaceCodeNotFound = document.getElementById('spaceCodeNotFound');
+const spaceFoundTitle = document.getElementById('spaceFoundTitle');
+const spaceFoundCourse = document.getElementById('spaceFoundCourse');
+const spaceFoundMeta = document.getElementById('spaceFoundMeta');
+const spaceJoinContinueBtn = document.getElementById('spaceJoinContinueBtn');
+const spaceFoundJoinBtn = document.getElementById('spaceFoundJoinBtn');
+const docJoinedQuizPanel = document.getElementById('docJoinedQuizPanel');
+const docJoinedQuizTitle = document.getElementById('docJoinedQuizTitle');
+const docJoinedQuizProgress = document.getElementById('docJoinedQuizProgress');
+const docJoinedQuizCodeBadge = document.getElementById('docJoinedQuizCodeBadge');
+const docJoinedQuizQuestionBox = document.getElementById('docJoinedQuizQuestionBox');
+const docJoinedQuizPrompt = document.getElementById('docJoinedQuizPrompt');
+const docJoinedQuizOptions = document.getElementById('docJoinedQuizOptions');
+const docJoinedQuizNextBtn = document.getElementById('docJoinedQuizNextBtn');
+const docJoinedQuizResultBox = document.getElementById('docJoinedQuizResultBox');
+const docJoinedQuizScoreText = document.getElementById('docJoinedQuizScoreText');
+const docJoinedQuizWeakAreas = document.getElementById('docJoinedQuizWeakAreas');
+
+let docJoinedSpace = null;
+let docJoinedQIndex = 0;
+let docJoinedAnswers = [];
+
+function updateDocSpaceLookup() {
+  if (!docStudentLogic || !spaceCodeInput) return null;
+  const found = docStudentLogic.lookupSpaceByCode(spaceCodeInput.value, typeof localStorage !== 'undefined' ? localStorage : null);
+  if (found) {
+    if (spaceFoundCard) spaceFoundCard.hidden = false;
+    if (spaceCodeNotFound) spaceCodeNotFound.hidden = true;
+    if (spaceFoundTitle) spaceFoundTitle.textContent = found.title;
+    if (spaceFoundCourse) spaceFoundCourse.textContent = found.course;
+    if (spaceFoundMeta) spaceFoundMeta.textContent = `Código ${found.code} · ${found.questions} preguntas`;
+  } else {
+    if (spaceFoundCard) spaceFoundCard.hidden = true;
+    if (spaceCodeNotFound) spaceCodeNotFound.hidden = false;
+  }
+  return found;
+}
+
+function renderDocJoinedQuestion() {
+  if (!docJoinedSpace || !docJoinedQuizPanel) return;
+  const questions = Array.isArray(docJoinedSpace.exerciseQuestions) ? docJoinedSpace.exerciseQuestions : [];
+  if (docJoinedQIndex >= questions.length) {
+    const res = docStudentLogic && typeof docStudentLogic.evaluateSpaceResults === 'function'
+      ? docStudentLogic.evaluateSpaceResults(docJoinedSpace.code, docJoinedAnswers)
+      : { correct: docJoinedAnswers.length, total: Math.max(1, questions.length), accuracyPct: 80, weakAreas: ['Comprensión'] };
+    if (docJoinedQuizQuestionBox) docJoinedQuizQuestionBox.hidden = true;
+    if (docJoinedQuizResultBox) docJoinedQuizResultBox.hidden = false;
+    if (docJoinedQuizScoreText) docJoinedQuizScoreText.textContent = `Resultado: ${res.correct} de ${res.total} (${res.accuracyPct} %)`;
+    if (docJoinedQuizWeakAreas) {
+      docJoinedQuizWeakAreas.innerHTML = res.weakAreas
+        .map((a) => `<li><span class="check-circle" aria-hidden="true">!</span><span>${escapeHtml(a)}</span></li>`)
+        .join('');
+    }
+    return;
+  }
+
+  const q = questions[docJoinedQIndex];
+  if (docJoinedQuizQuestionBox) docJoinedQuizQuestionBox.hidden = false;
+  if (docJoinedQuizResultBox) docJoinedQuizResultBox.hidden = true;
+  if (docJoinedQuizProgress) docJoinedQuizProgress.textContent = `Pregunta ${docJoinedQIndex + 1} de ${questions.length}`;
+  if (docJoinedQuizPrompt) docJoinedQuizPrompt.textContent = q.question;
+  if (docJoinedQuizNextBtn) {
+    docJoinedQuizNextBtn.disabled = true;
+    docJoinedQuizNextBtn.textContent = docJoinedQIndex === questions.length - 1 ? 'Finalizar →' : 'Siguiente pregunta →';
+  }
+  if (docJoinedQuizOptions) {
+    docJoinedQuizOptions.innerHTML = q.options
+      .map((opt, idx) => `<button type="button" class="quiz-option" data-doc-q-opt="${idx}">${escapeHtml(opt)}</button>`)
+      .join('');
+  }
+}
+
+function startDocJoinedSpace(found) {
+  if (!found) return;
+  if (docStudentLogic && typeof docStudentLogic.recordJoinedSpace === 'function') {
+    docStudentLogic.recordJoinedSpace(found, typeof localStorage !== 'undefined' ? localStorage : null);
+  }
+  renderCreatedSpaces();
+  docJoinedSpace = found;
+  docJoinedQIndex = 0;
+  docJoinedAnswers = [];
+  if (docJoinedQuizPanel) docJoinedQuizPanel.hidden = false;
+  if (docJoinedQuizTitle) docJoinedQuizTitle.textContent = found.title;
+  if (docJoinedQuizCodeBadge) docJoinedQuizCodeBadge.textContent = found.code;
+  renderDocJoinedQuestion();
+  showToast(`Te uniste al espacio «${found.title}» (código ${found.code}).`);
+}
+
+if (spaceCodeInput) {
+  spaceCodeInput.addEventListener('input', updateDocSpaceLookup);
+}
+if (spaceJoinContinueBtn) {
+  spaceJoinContinueBtn.addEventListener('click', () => {
+    const found = updateDocSpaceLookup();
+    if (found) startDocJoinedSpace(found);
+    else showToast('Ingresa un código válido (ej. NX4821 o NX7392).');
+  });
+}
+if (spaceFoundJoinBtn) {
+  spaceFoundJoinBtn.addEventListener('click', () => {
+    const found = updateDocSpaceLookup();
+    if (found) startDocJoinedSpace(found);
+  });
+}
+if (docJoinedQuizOptions) {
+  docJoinedQuizOptions.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-doc-q-opt]');
+    if (!btn) return;
+    const idx = Number(btn.dataset.docQOpt);
+    docJoinedAnswers[docJoinedQIndex] = idx;
+    docJoinedQuizOptions.querySelectorAll('[data-doc-q-opt]').forEach((el, i) => {
+      el.classList.toggle('is-selected', i === idx);
+    });
+    if (docJoinedQuizNextBtn) docJoinedQuizNextBtn.disabled = false;
+  });
+}
+if (docJoinedQuizNextBtn) {
+  docJoinedQuizNextBtn.addEventListener('click', () => {
+    docJoinedQIndex += 1;
+    renderDocJoinedQuestion();
+  });
+}
+
+renderDocDifficultySummary();
 activateContentTab(getStoredValueOrDefault(MICROMODULES_STORAGE_KEYS.contentTab, 'crear'), { persist: false });
 activateAnaliticaTab(getStoredValueOrDefault(ANALITICA_TAB_STORAGE_KEY, 'respuestas'), { persist: false });
 renderCriticalPrioritizationCard();

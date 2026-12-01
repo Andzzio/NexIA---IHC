@@ -229,6 +229,7 @@
               <li><strong>Sobreescritura de métodos:</strong> errores al identificar qué método se ejecuta.</li>
               <li><strong>Clases abstractas:</strong> duda sobre cuándo declarar un método abstracto.</li>
             </ol>
+            <p class="exec-card__eyebrow" id="docDifficultySummary" style="margin-top: 12px;">DIFICULTAD PERCIBIDA DEL GRUPO: Regular (sin valoraciones nuevas)</p>
           </article>
 
           <div class="doc-split-grid">
@@ -640,10 +641,66 @@
 
         <!-- Sub-pestaña 3: Unirse con código -->
         <div class="doc-subpanel" id="contentTabUnirse" role="tabpanel" aria-labelledby="tabUnirseCodigoBtn" data-content-panel="unirse" hidden>
-          <article class="chart-card empty-sync-card">
-            <div class="empty-sync-card__icon" aria-hidden="true">⇄</div>
-            <h2 class="chart-card__title">Unirse con código</h2>
-            <p class="chart-card__sub">Sección sincronizada con la vista de estudiante (próximamente)</p>
+          <div class="spaces-grid">
+            <article class="spaces-form-card">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+              </svg>
+              <h2 class="spaces-card__title">Unirse a un espacio</h2>
+              <p class="spaces-card__sub">Ingresa el código que te compartieron para acceder a las preguntas y aprender con tu grupo.</p>
+
+              <div class="form-group">
+                <label for="spaceCodeInput" class="form-label">Código del espacio</label>
+                <input type="text" id="spaceCodeInput" class="form-input" value="NX4821">
+              </div>
+
+              <button type="button" class="app-btn app-btn--primary app-btn--full" id="spaceJoinContinueBtn">Continuar</button>
+
+              <hr class="scheduled-divider">
+
+              <p class="view-eyebrow">ESPACIO ENCONTRADO</p>
+              <p class="upload-error" id="spaceCodeNotFound" role="alert" hidden>No encontramos un espacio con ese código. Prueba con NX4821 o NX7392.</p>
+              <div class="space-found-card" id="spaceFoundCard">
+                <div>
+                  <h3 class="space-found-card__title" id="spaceFoundTitle">Herencia y polimorfismo</h3>
+                  <p class="space-found-card__course" id="spaceFoundCourse">Programación orientada a objetos</p>
+                  <p class="space-found-card__meta" id="spaceFoundMeta">Código NX4821 · 10 preguntas</p>
+                </div>
+                <button type="button" class="app-btn app-btn--primary" id="spaceFoundJoinBtn">Unirse</button>
+              </div>
+            </article>
+
+            <aside class="spaces-promo-card">
+              <div>
+                <h2 class="spaces-promo-card__title">El conocimiento crece cuando se comparte.</h2>
+                <p class="spaces-promo-card__text">Conecta con tu grupo y pon a prueba lo que sabes, una pregunta a la vez.</p>
+              </div>
+              <ol class="spaces-promo-steps">
+                <li><strong>01</strong><span>Ingresa el código</span></li>
+                <li><strong>02</strong><span>Encuentra tu espacio</span></li>
+                <li><strong>03</strong><span>Responde a tu ritmo</span></li>
+              </ol>
+            </aside>
+          </div>
+
+          <article class="chart-card" id="docJoinedQuizPanel" hidden style="margin-top: 18px;">
+            <div class="chart-card__head">
+              <div>
+                <h2 class="chart-card__title" id="docJoinedQuizTitle">Espacio unido</h2>
+                <p class="chart-card__sub" id="docJoinedQuizProgress">Pregunta 1 de 3</p>
+              </div>
+              <span class="status-chip status-chip--purple" id="docJoinedQuizCodeBadge">NX4821</span>
+            </div>
+            <div id="docJoinedQuizQuestionBox">
+              <p class="form-label" id="docJoinedQuizPrompt"></p>
+              <div class="quiz-options" id="docJoinedQuizOptions"></div>
+              <button type="button" class="app-btn app-btn--primary app-btn--sm" id="docJoinedQuizNextBtn" disabled style="margin-top: 12px;">Siguiente pregunta →</button>
+            </div>
+            <div id="docJoinedQuizResultBox" hidden>
+              <p class="form-label" id="docJoinedQuizScoreText"></p>
+              <p class="chart-card__sub">Áreas cognitivas a reforzar:</p>
+              <ul class="check-list" id="docJoinedQuizWeakAreas"></ul>
+            </div>
           </article>
         </div>
       </section>
@@ -1253,6 +1310,7 @@
   <!-- Toast -->
   <div class="doc-toast" id="docToast" hidden role="status"></div>
 
+  <script src="js/student-logic.js?v=20261129"></script>
   <script src="js/docente.js?v=20261129"></script>
 </body>
 </html>

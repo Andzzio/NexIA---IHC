@@ -332,7 +332,8 @@ function renderCardChatHistory(ctx) {
     chatLog.innerHTML = `<p class="chat-bubble chat-bubble--ai">${intro}</p>`;
   }
   if (tutorCardContext) {
-    tutorCardContext.textContent = `Contexto: ${ctx.concept.title}`;
+    const activeStyle = typeof localStorage !== 'undefined' ? (localStorage.getItem('nexia_tutor_style') || 'directo') : 'directo';
+    tutorCardContext.textContent = `Contexto: ${ctx.concept.title} · Estilo ${activeStyle}`;
   }
   chatLog.scrollTop = chatLog.scrollHeight;
 }
@@ -380,7 +381,8 @@ if (chatForm && chatInput && chatLog) {
 
     let replyText = 'Buena pregunta. En POO, la clase hija hereda los métodos de la clase base.';
     if (window.NexiaStudentLogic && typeof window.NexiaStudentLogic.generateContextualTutorReply === 'function') {
-      const result = window.NexiaStudentLogic.generateContextualTutorReply(ctx.courseId, ctx.concept, message);
+      const tutorStyle = typeof localStorage !== 'undefined' ? localStorage.getItem('nexia_tutor_style') : null;
+      const result = window.NexiaStudentLogic.generateContextualTutorReply(ctx.courseId, ctx.concept, message, tutorStyle);
       replyText = result.reply;
     }
 
@@ -480,8 +482,34 @@ quizOptions.forEach((opt) => {
   });
 });
 
+const quizLockBanner = document.getElementById('quizLockBanner');
+
+function syncPreclaseLockUI() {
+  if (!window.NexiaStudentLogic || typeof window.NexiaStudentLogic.getPreclaseLockState !== 'function') {
+    return { isLocked: false, message: '' };
+  }
+  const lockState = window.NexiaStudentLogic.getPreclaseLockState(typeof localStorage !== 'undefined' ? localStorage : null);
+  if (quizLockBanner) {
+    quizLockBanner.hidden = !lockState.isLocked;
+    if (lockState.message) quizLockBanner.textContent = lockState.message;
+  }
+  if (quizCheckBtn) {
+    quizCheckBtn.disabled = lockState.isLocked || !selectedOption;
+  }
+  return lockState;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', syncPreclaseLockUI);
+}
+
 if (quizCheckBtn) {
   quizCheckBtn.addEventListener('click', () => {
+    const lockState = syncPreclaseLockUI();
+    if (lockState.isLocked) {
+      showStudentToast(lockState.message);
+      return;
+    }
     if (!selectedOption || quizEvaluated) return;
     quizEvaluated = true;
 
@@ -1053,6 +1081,16 @@ difficultyBtns.forEach((btn) => {
 if (difficultySubmitBtn) {
   difficultySubmitBtn.addEventListener('click', () => {
     if (!chosenDifficulty) return;
+    const commentInput = document.getElementById('difficultyComment');
+    const comment = commentInput ? commentInput.value : '';
+    if (studentLogic && typeof studentLogic.recordModuleDifficulty === 'function') {
+      studentLogic.recordModuleDifficulty(
+        currentCourseId,
+        chosenDifficulty,
+        comment,
+        typeof localStorage !== 'undefined' ? localStorage : null
+      );
+    }
     if (difficultyScale) difficultyScale.hidden = true;
     if (difficultyCommentWrap) difficultyCommentWrap.hidden = true;
     if (difficultySkipBtn) difficultySkipBtn.hidden = true;
@@ -1736,6 +1774,22 @@ function renderLessonConcept(delta) {
   if (lessonHighlightBtn) {
     lessonHighlightBtn.setAttribute('aria-pressed', String(highlightedConcepts.has(concept.id)));
   }
+  const lessonCriticalBadge = document.getElementById('lessonCriticalBadge');
+  const lessonCardEl = document.querySelector('[data-view="leccion"] .lesson-card');
+  if (studentLogic && typeof studentLogic.getCriticalCardReviewState === 'function') {
+    const crit = studentLogic.getCriticalCardReviewState(
+      concept.id,
+      null,
+      typeof localStorage !== 'undefined' ? localStorage : null
+    );
+    if (lessonCriticalBadge) {
+      lessonCriticalBadge.hidden = !crit.isCritical;
+      if (crit.label) lessonCriticalBadge.textContent = crit.label;
+    }
+    if (lessonCardEl) {
+      lessonCardEl.classList.toggle('is-critical-priority', crit.isCritical);
+    }
+  }
   setTutorCardOpen(false);
 }
 
@@ -1810,6 +1864,12 @@ if (lessonHighlightBtn && studentLogic) {
 
 if (studentLogic) {
   renderLessonConcept(0);
+  syncPreclaseLockUI();
+  if (typeof studentLogic.getJoinedSpaces === 'function') {
+    studentLogic.getJoinedSpaces(typeof localStorage !== 'undefined' ? localStorage : null).forEach((sp) => {
+      prependSpaceToStudentList(sp, 'Unido');
+    });
+  }
 }
 
 const calendarMonthTitle = document.getElementById('calendarMonthTitle');
@@ -2162,10 +2222,35 @@ function updateSpaceLookup() {
 if (spaceCodeInput) {
   spaceCodeInput.addEventListener('input', updateSpaceLookup);
 }
+function prependSpaceToStudentList(space, badgeLabel) {
+  if (!spacesListContainer || !space) return;
+  if (spacesListContainer.querySelector(`[data-space-code="${space.code}"]`)) return;
+  const card = document.createElement('article');
+  card.className = 'space-list-card';
+  card.innerHTML = `
+    <div class="space-list-card__main">
+      <div class="space-list-card__head">
+        <span class="status-chip status-chip--purple">${space.course || 'Espacio compartido'}</span>
+        <span class="space-code-text">${space.code} · ${badgeLabel}</span>
+      </div>
+      <h2 class="space-list-card__title">${space.title}</h2>
+      <p class="space-list-card__meta">${space.questions} preguntas</p>
+    </div>
+    <div class="space-list-card__actions">
+      <button type="button" class="app-btn app-btn--primary app-btn--sm" data-space-code="${space.code}" data-nav-target="espacios-ejercicio">Participar →</button>
+    </div>
+  `;
+  spacesListContainer.prepend(card);
+}
+
 if (spaceJoinContinueBtn) {
   spaceJoinContinueBtn.addEventListener('click', () => {
     const found = updateSpaceLookup();
     if (found) {
+      if (studentLogic && typeof studentLogic.recordJoinedSpace === 'function') {
+        studentLogic.recordJoinedSpace(found, typeof localStorage !== 'undefined' ? localStorage : null);
+      }
+      prependSpaceToStudentList(found, 'Unido');
       renderActiveSpaceViews(found.code);
       navigateToView('espacios-ejercicio');
     } else {
@@ -2338,13 +2423,22 @@ const spaceExercisePercent = document.getElementById('spaceExercisePercent');
 const spaceExerciseProgressFill = document.getElementById('spaceExerciseProgressFill');
 const spaceExercisePrevBtn = document.getElementById('spaceExercisePrevBtn');
 const spaceExerciseNextBtn = document.getElementById('spaceExerciseNextBtn');
+const spaceCompletedReinforceList = document.getElementById('spaceCompletedReinforceList');
 let currentSpaceQuestionIndex = 0;
+let spaceExerciseAnswers = [];
 
 function renderSpaceExerciseQuestion(space, delta) {
   if (!studentLogic || !space) return;
   const step = studentLogic.getSpaceExerciseStep(space, currentSpaceQuestionIndex, delta);
   if (step.finished) {
+    if (typeof studentLogic.evaluateSpaceResults === 'function' && spaceCompletedReinforceList) {
+      const evalRes = studentLogic.evaluateSpaceResults(space.code, spaceExerciseAnswers);
+      spaceCompletedReinforceList.innerHTML = evalRes.weakAreas
+        .map((area) => `<li><span class="check-circle" aria-hidden="true">!</span><span>${area}</span></li>`)
+        .join('');
+    }
     currentSpaceQuestionIndex = 0;
+    spaceExerciseAnswers = [];
     navigateToView('espacios-completado');
     return;
   }
@@ -2378,6 +2472,20 @@ function renderSpaceExerciseQuestion(space, delta) {
       `)
       .join('');
   }
+}
+
+if (spaceExerciseOptionsWrap) {
+  spaceExerciseOptionsWrap.addEventListener('click', (event) => {
+    const optBtn = event.target.closest('.quiz-option');
+    if (!optBtn) return;
+    const allOpts = [...spaceExerciseOptionsWrap.querySelectorAll('.quiz-option')];
+    const chosenIdx = allOpts.indexOf(optBtn);
+    allOpts.forEach((o, i) => {
+      o.classList.toggle('is-selected', i === chosenIdx);
+      o.setAttribute('aria-checked', String(i === chosenIdx));
+    });
+    if (chosenIdx >= 0) spaceExerciseAnswers[currentSpaceQuestionIndex] = chosenIdx;
+  });
 }
 
 if (spaceExercisePrevBtn && studentLogic) {
