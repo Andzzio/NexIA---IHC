@@ -2021,6 +2021,7 @@ function renderLessonConcept(delta) {
   }
   setTutorCardOpen(false);
   const lessonCompletionChip = document.getElementById('lessonCompletionChip');
+  const aiSummaryCard = document.getElementById('aiSummaryCard');
   if (studentLogic && typeof studentLogic.recordLessonCardProgress === 'function') {
     const prog = studentLogic.recordLessonCardProgress(
       step.courseId,
@@ -2030,6 +2031,9 @@ function renderLessonConcept(delta) {
     );
     if (lessonCompletionChip) {
       lessonCompletionChip.hidden = !prog.isComplete;
+    }
+    if (aiSummaryCard) {
+      aiSummaryCard.hidden = !prog.isComplete;
     }
   }
   const audioPanelTitle = document.getElementById('audioPanelTitle');
@@ -2127,6 +2131,7 @@ if (savedGrid) {
 const myNotesList = document.getElementById('myNotesList');
 const copyNotesBtn = document.getElementById('copyNotesBtn');
 const exportNotesTxtBtn = document.getElementById('exportNotesTxtBtn');
+const exportNotesPdfBtn = document.getElementById('exportNotesPdfBtn');
 const highlightSelectionBtn = document.getElementById('highlightSelectionBtn');
 
 function readMyNotes() {
@@ -2209,6 +2214,44 @@ if (exportNotesTxtBtn) {
     a.click();
     URL.revokeObjectURL(url);
     showStudentToast('Apuntes exportados en TXT.');
+  });
+}
+
+if (exportNotesPdfBtn) {
+  exportNotesPdfBtn.addEventListener('click', () => {
+    const notes = readMyNotes();
+    const lines = notes.length > 0
+      ? notes.map((n) => `${n.title}: ${n.quote}`)
+      : ['Sin apuntes subrayados aun.'];
+    const safe = (t) => String(t || '').replace(/[()\\]/g, '\\$&').replace(/[^\x20-\x7E]/g, ' ');
+    const ops = [
+      'BT', '/F1 14 Tf', '50 760 Td', '(NexIA - Mis Apuntes) Tj', '/F1 10 Tf',
+      ...lines.slice(0, 20).map((l, i) => `0 ${i === 0 ? -24 : -16} Td (${safe(l)}) Tj`),
+      'ET'
+    ].join('\n');
+    const objs = [
+      '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+      '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+      '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj',
+      '4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
+      `5 0 obj << /Length ${ops.length} >> stream\n${ops}\nendstream endobj`
+    ];
+    let pdf = '%PDF-1.4\n';
+    const offs = [0];
+    objs.forEach((o) => { offs.push(pdf.length); pdf += `${o}\n`; });
+    const xref = pdf.length;
+    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+    offs.slice(1).forEach((off) => { pdf += `${String(off).padStart(10, '0')} 00000 n \n`; });
+    pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+
+    const blob = new Blob([pdf], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'mis-apuntes-nexia.pdf';
+    a.click();
+    URL.revokeObjectURL(url);
+    showStudentToast('Apuntes exportados en PDF.');
   });
 }
 

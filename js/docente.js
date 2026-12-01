@@ -965,6 +965,14 @@ function renderModule(key) {
   const data = moduleData[currentModuleKey];
   document.getElementById('kpiParticipacion').textContent = data.participacion;
   document.getElementById('kpiParticipacionFoot').textContent = data.participacionFoot;
+  const lowAlert = document.getElementById('lowParticipationAlert');
+  if (lowAlert) {
+    const pct = parseFloat(String(data.participacion || '0'));
+    lowAlert.hidden = !(Number.isFinite(pct) && pct < 10);
+    if (!lowAlert.hidden) {
+      lowAlert.textContent = 'Muestra aún insuficiente: menos del 10 % del grupo ha completado el módulo.';
+    }
+  }
   document.getElementById('kpiComprension').textContent = data.comprension;
   document.getElementById('kpiCriticos').textContent = data.criticos;
   document.getElementById('chartModuleLabel').textContent = data.label;
