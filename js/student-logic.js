@@ -1959,12 +1959,27 @@
     return Boolean(lockObj && lockObj.isLocked);
   }
 
+  function computeHoursToDeadline(storage, nowDate) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const lockObj = readStorageJson(store, 'nexia_preclase_lock', null);
+    const now = nowDate instanceof Date ? nowDate : new Date();
+    if (lockObj && lockObj.deadlineIso) {
+      const target = new Date(lockObj.deadlineIso);
+      if (!Number.isNaN(target.getTime())) {
+        return Math.max(0, (target.getTime() - now.getTime()) / 3600000);
+      }
+    }
+    return 18;
+  }
+
   function isPostclassUnlocked(storage) {
     const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
     if (!store || typeof store.getItem !== 'function') return true;
     const flag = store.getItem('nexia_postclass_unlocked');
     if (flag === 'false') return false;
     if (flag === 'true') return true;
+    const lockObj = readStorageJson(store, 'nexia_preclase_lock', null);
+    if (lockObj && lockObj.isLocked && !lockObj.classEnded) return false;
     return true;
   }
 
@@ -2023,6 +2038,7 @@
     computeCompetencyRadar,
     scheduleSpacedRepetitionSessions,
     isDuringClassSchedule,
-    isPostclassUnlocked
+    isPostclassUnlocked,
+    computeHoursToDeadline
   };
 }));

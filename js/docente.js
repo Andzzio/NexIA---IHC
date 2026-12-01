@@ -4395,6 +4395,17 @@ if (docJoinedQuizNextBtn) {
   });
 }
 
+document.getElementById('endClassSessionBtn')?.addEventListener('click', () => {
+  try {
+    localStorage.setItem('nexia_postclass_unlocked', 'true');
+    const lockObj = readStoredJson(PRECLASE_LOCK_STORAGE_KEY) || {};
+    lockObj.classEnded = true;
+    lockObj.isLocked = false;
+    localStorage.setItem(PRECLASE_LOCK_STORAGE_KEY, JSON.stringify(lockObj));
+  } catch (_) {}
+  showToast('Clase presencial finalizada. Desafío Postclase habilitado para estudiantes.');
+});
+
 renderDocDifficultySummary();
 loadMediaState();
 activateContentTab(getStoredValueOrDefault(MICROMODULES_STORAGE_KEYS.contentTab, 'crear'), { persist: false });

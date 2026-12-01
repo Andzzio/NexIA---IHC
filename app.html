@@ -699,15 +699,32 @@
             <span class="status-chip status-chip--mint" id="lessonCompletionChip" hidden>Lectura completada 100 %</span>
           </div>
           <p class="view-subtitle" id="lessonSubtitle">Herencia y polimorfismo · Concepto 2 de 5</p>
+          <label class="search-field" style="margin-top: 12px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="search" id="lessonConceptSearch" class="search-field__input" placeholder="Buscar término clave en este material..." aria-label="Buscar términos clave en la lectura">
+          </label>
+          <div class="saved-grid" id="lessonSearchResults" hidden style="margin-top: 10px;"></div>
         </div>
 
         <div class="lesson-layout">
           <div class="lesson-main">
-            <div class="segmented-tabs segmented-tabs--4" role="tablist" aria-label="Formato de la lección">
-              <button type="button" class="segmented-tab is-active" role="tab" aria-selected="true" data-lesson-tab="lectura">Lectura</button>
-              <button type="button" class="segmented-tab" role="tab" aria-selected="false" data-lesson-tab="audio">Audio</button>
-              <button type="button" class="segmented-tab" role="tab" aria-selected="false" data-lesson-tab="video">Video</button>
-              <button type="button" class="segmented-tab" role="tab" aria-selected="false" data-lesson-tab="mapa">Mapa mental</button>
+            <div class="segmented-tabs segmented-tabs--3" role="tablist" aria-label="Formato de la lección">
+              <button type="button" class="segmented-tab is-active" role="tab" aria-selected="true" data-lesson-tab="lectura">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                <span>Texto</span>
+              </button>
+              <button type="button" class="segmented-tab" role="tab" aria-selected="false" data-lesson-tab="audio">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                <span>Audio</span>
+              </button>
+              <button type="button" class="segmented-tab" role="tab" aria-selected="false" data-lesson-tab="mapa">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="5" r="3"></circle><circle cx="5" cy="19" r="3"></circle><circle cx="19" cy="19" r="3"></circle><line x1="12" y1="8" x2="5" y2="16"></line><line x1="12" y1="8" x2="19" y2="16"></line></svg>
+                <span>Esquema</span>
+              </button>
+              <button type="button" class="segmented-tab" role="tab" aria-selected="false" data-lesson-tab="video" hidden>Video</button>
             </div>
 
             <div class="concept-nav">
@@ -844,6 +861,7 @@
                 </div>
 
                 <div class="video-frame">
+                  <video id="lessonVideoElement" class="video-native-player" controls preload="metadata" aria-label="Reproductor de micro-video educativo" style="width:100%;max-height:220px;border-radius:12px;margin-bottom:10px;background:#0f172a;"></video>
                   <p class="video-frame__crumb" id="videoCrumb">NexIA / PROGRAMACIÓN ORIENTADA A OBJETOS</p>
                   <h3 class="video-frame__title" id="videoFrameTitle">Herencia en acción</h3>
                   <div class="class-diagram class-diagram--dark">
@@ -988,6 +1006,14 @@
             </form>
           </aside>
         </div>
+
+        <article class="ai-summary-card" id="studentExternalMediaCard" hidden>
+          <div class="extra-card__head">
+            <span class="status-chip status-chip--purple" id="studentExternalMediaPlatform">Recurso externo</span>
+            <button type="button" class="app-btn app-btn--outline app-btn--sm" id="studentExternalMediaOpenBtn">Abrir y registrar clic</button>
+          </div>
+          <p class="card__sub" id="studentExternalMediaUrl">Recurso multimedia recomendado por tu docente.</p>
+        </article>
 
         <article class="ai-summary-card" id="aiSummaryCard" hidden>
           <div class="extra-card__head">
@@ -1360,6 +1386,30 @@
 
             <div class="doubts-list" id="postclassDoubtsList">
               <p class="extra-card__hint" id="doubtsEmptyHint">Aún no has marcado dudas durante la clase. Usa el botón flotante «Marcar Duda».</p>
+            </div>
+
+            <div class="profile-card" id="postclassChallengeCard" style="margin-top: 16px;">
+              <div class="extra-card__head">
+                <span class="status-chip status-chip--purple">DESAFÍO DE REFORZAMIENTO POSTCLASE</span>
+                <span class="status-chip status-chip--mint" id="consolidationBadge" hidden>Insignia de Consolidación 🏆</span>
+              </div>
+              <h4 class="extra-card__title">Desafío aplicado de cierre</h4>
+              <p class="card__sub">Si una subclase necesita especializar un método heredado de su clase padre, ¿qué estrategia mantiene limpio el diseño?</p>
+              <div class="quiz-options" id="postclassChallengeOptions" role="radiogroup" aria-label="Opciones del desafío postclase">
+                <button type="button" class="quiz-option quiz-option--left-radio" data-postclass-opt="0" role="radio" aria-checked="false">
+                  <span class="quiz-option__mark" aria-hidden="true"></span>
+                  <span class="quiz-option__text">Sobreescribir el método en la subclase usando polimorfismo</span>
+                </button>
+                <button type="button" class="quiz-option quiz-option--left-radio" data-postclass-opt="1" role="radio" aria-checked="false">
+                  <span class="quiz-option__mark" aria-hidden="true"></span>
+                  <span class="quiz-option__text">Eliminar la clase padre y duplicar los métodos</span>
+                </button>
+              </div>
+              <div class="quiz-feedback" id="postclassChallengeFeedback" hidden>
+                <p class="quiz-feedback__title" id="postclassChallengeFeedbackTitle"></p>
+                <p class="quiz-feedback__text" id="postclassChallengeFeedbackText"></p>
+              </div>
+              <button type="button" class="app-btn app-btn--primary app-btn--sm" id="postclassChallengeCheckBtn" style="margin-top: 10px;">Enviar desafío postclase</button>
             </div>
           </article>
         </div>

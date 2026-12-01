@@ -635,21 +635,114 @@ if (quizCheckBtn) {
       }
     }
 
+let quizQuestionIdx = 0;
+let quizAnswersHistory = [];
+
+function renderQuizQuestion(idx) {
+  if (!window.NexiaStudentLogic || typeof window.NexiaStudentLogic.getCourseQuizQuestions !== 'function') return;
+  const courseId = typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo';
+  const qs = window.NexiaStudentLogic.getCourseQuizQuestions(courseId);
+  if (!qs || qs.length === 0) return;
+  quizQuestionIdx = Math.max(0, Math.min(qs.length - 1, idx));
+  const q = qs[quizQuestionIdx];
+  const qTitle = document.querySelector('[data-view="autoevaluacion"] .quiz-card__question');
+  const qOptsWrap = document.getElementById('quizOptions');
+  const qPill = document.querySelector('[data-view="autoevaluacion"] .quiz-progress__pill');
+  const qBars = document.querySelectorAll('[data-view="autoevaluacion"] .quiz-progress__bars span');
+
+  if (qTitle) qTitle.textContent = q.question;
+  if (qPill) qPill.textContent = `Pregunta ${quizQuestionIdx + 1} de ${qs.length}`;
+  qBars.forEach((b, i) => b.classList.toggle('is-filled', i <= quizQuestionIdx));
+  if (qOptsWrap) {
+    qOptsWrap.innerHTML = q.options
+      .map((opt) => `
+        <button type="button" class="quiz-option" role="radio" aria-checked="false" data-correct="${opt.correct ? 'true' : 'false'}">
+          <span class="quiz-option__mark" aria-hidden="true"></span>
+          <span class="quiz-option__text">${opt.text}</span>
+        </button>
+      `)
+      .join('');
+    qOptsWrap.querySelectorAll('.quiz-option').forEach((opt) => {
+      opt.addEventListener('click', () => {
+        if (quizEvaluated) return;
+        quizClickTimestamps.push(Date.now());
+        qOptsWrap.querySelectorAll('.quiz-option').forEach((o) => {
+          o.classList.remove('is-selected');
+          o.setAttribute('aria-checked', 'false');
+        });
+        opt.classList.add('is-selected');
+        opt.setAttribute('aria-checked', 'true');
+        selectedOption = opt;
+        if (quizCheckBtn) quizCheckBtn.disabled = false;
+      });
+    });
+  }
+  resetQuizState();
+}
+
+if (quizNextBtn) {
+  quizNextBtn.addEventListener('click', (event) => {
+    if (!window.NexiaStudentLogic || typeof window.NexiaStudentLogic.getCourseQuizQuestions !== 'function') return;
+    const courseId = typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo';
+    const qs = window.NexiaStudentLogic.getCourseQuizQuestions(courseId);
+    if (quizQuestionIdx < qs.length - 1) {
+      event.stopImmediatePropagation();
+      renderQuizQuestion(quizQuestionIdx + 1);
+    }
+  });
+}
+
     quizCheckBtn.hidden = true;
     if (quizResetBtn) quizResetBtn.hidden = false;
-    if (quizNextBtn) quizNextBtn.hidden = false;
+    if (quizNextBtn) {
+      quizNextBtn.hidden = false;
+      const totalQs = window.NexiaStudentLogic && typeof window.NexiaStudentLogic.getCourseQuizQuestions === 'function'
+        ? window.NexiaStudentLogic.getCourseQuizQuestions(typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo').length
+        : 1;
+      quizNextBtn.textContent = quizQuestionIdx < totalQs - 1 ? 'Siguiente pregunta →' : 'Ver resultados →';
+    }
+
+    quizAnswersHistory[quizQuestionIdx] = isCorrect;
 
     if (window.NexiaStudentLogic) {
       const courseId = typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo';
       if (typeof window.NexiaStudentLogic.evaluateQuizResults === 'function') {
-        const res = window.NexiaStudentLogic.evaluateQuizResults(courseId, [isCorrect, true, isCorrect]);
+        const res = window.NexiaStudentLogic.evaluateQuizResults(courseId, quizAnswersHistory);
         const scoreTitle = document.querySelector('[data-view="resultados"] .results-score-title');
         const scorePct = document.querySelector('[data-view="resultados"] .donut__value');
+        const resultsStrengthsList = document.getElementById('resultsStrengthsList');
+        const resultsReinforceList = document.getElementById('resultsReinforceList');
         if (scoreTitle) scoreTitle.textContent = `${res.correct} de ${res.total} respuestas correctas`;
         if (scorePct) scorePct.textContent = `${res.percent} %`;
+        if (resultsStrengthsList) {
+          resultsStrengthsList.innerHTML = res.achievedSkills
+            .map((s) => `<li><span class="check-circle" aria-hidden="true">✓</span><span>${s}</span></li>`)
+            .join('');
+        }
+        if (resultsReinforceList) {
+          resultsReinforceList.innerHTML = res.reinforceSkills
+            .map((s) => `<li><span class="check-circle" aria-hidden="true">!</span><span>${s}</span></li>`)
+            .join('');
+        }
+        if (typeof localStorage !== 'undefined') {
+          try {
+            localStorage.setItem('nexia_quiz_scores', JSON.stringify({
+              comprension: Math.max(40, res.percent),
+              aplicacion: Math.max(35, res.percent - 5),
+              analisis: Math.max(35, res.percent - 8),
+              sintesis: Math.max(45, res.percent + 4),
+              razonamiento: Math.max(40, res.percent)
+            }));
+          } catch (_) {}
+        }
       }
       if (typeof window.NexiaStudentLogic.updateWeeklyStreak === 'function') {
-        const st = window.NexiaStudentLogic.updateWeeklyStreak('complete_preclass', typeof localStorage !== 'undefined' ? localStorage : null);
+        const lockState = typeof window.NexiaStudentLogic.getPreclaseLockState === 'function'
+          ? window.NexiaStudentLogic.getPreclaseLockState(typeof localStorage !== 'undefined' ? localStorage : null)
+          : { isLocked: false };
+        const st = lockState.isLocked
+          ? window.NexiaStudentLogic.updateWeeklyStreak('miss_deadline', typeof localStorage !== 'undefined' ? localStorage : null)
+          : window.NexiaStudentLogic.updateWeeklyStreak('complete_preclass', typeof localStorage !== 'undefined' ? localStorage : null);
         const streakEl = document.getElementById('streakWeeksCount');
         if (streakEl) {
           streakEl.textContent = `${st.weeks} semanas`;
@@ -1424,9 +1517,14 @@ function syncClassAndPostclassVisibility() {
   if (markDoubtFab && typeof window.NexiaStudentLogic.isDuringClassSchedule === 'function') {
     markDoubtFab.hidden = !window.NexiaStudentLogic.isDuringClassSchedule(store);
   }
-  if (postclassLockNotice && typeof window.NexiaStudentLogic.isPostclassUnlocked === 'function') {
-    postclassLockNotice.hidden = window.NexiaStudentLogic.isPostclassUnlocked(store);
+  const unlocked = typeof window.NexiaStudentLogic.isPostclassUnlocked === 'function'
+    ? window.NexiaStudentLogic.isPostclassUnlocked(store)
+    : true;
+  if (postclassLockNotice) {
+    postclassLockNotice.hidden = unlocked;
   }
+  const postclassChallengeBtn = document.getElementById('postclassChallengeCheckBtn');
+  if (postclassChallengeBtn) postclassChallengeBtn.disabled = !unlocked;
 }
 
 if (typeof window !== 'undefined') {
@@ -1560,7 +1658,10 @@ function renderDynamicNotifications() {
   const policy = typeof window.NexiaStudentLogic.evaluateRoutineNotificationPolicy === 'function'
     ? window.NexiaStudentLogic.evaluateRoutineNotificationPolicy(routine, new Date(), 40)
     : { isSilenced: false, shouldSendFiveMinReminder: false };
-  const alerts = window.NexiaStudentLogic.buildProcrastinationNotifications(40, 2, lastCard, policy);
+  const hoursRemaining = typeof window.NexiaStudentLogic.computeHoursToDeadline === 'function'
+    ? window.NexiaStudentLogic.computeHoursToDeadline(typeof localStorage !== 'undefined' ? localStorage : null, new Date())
+    : 18;
+  const alerts = window.NexiaStudentLogic.buildProcrastinationNotifications(40, hoursRemaining, lastCard, policy);
 
   if (policy.shouldSendFiveMinReminder && policy.reminderMessage) {
     alerts.unshift({
@@ -2328,10 +2429,21 @@ function renderCalendarMonth(delta) {
     cells.push(`<div class="cal-cell ${isWeekend ? 'cal-cell--weekend ' : ''}cal-cell--muted"><span>${d}</span></div>`);
   });
 
+  const spacedSessionsByDay = {};
+  try {
+    const rawSpaced = typeof localStorage !== 'undefined' ? localStorage.getItem('nexia_spaced_sessions') : null;
+    const spacedArr = rawSpaced ? JSON.parse(rawSpaced) : [];
+    if (Array.isArray(spacedArr)) {
+      spacedArr.forEach((s) => {
+        if (s && Number.isFinite(Number(s.day))) spacedSessionsByDay[Number(s.day)] = s;
+      });
+    }
+  } catch (_) {}
+
   for (let day = 1; day <= month.daysInMonth; day += 1) {
     const col = (month.leadingMuted.length + day - 1) % 7;
     const isWeekend = col >= 5;
-    const session = month.sessions[day];
+    const session = month.sessions[day] || spacedSessionsByDay[day];
     const classes = ['cal-cell'];
     if (isWeekend) classes.push('cal-cell--weekend');
     if (month.today === day) classes.push('cal-cell--today');
@@ -3355,7 +3467,124 @@ if (simRetryHintBtn) {
   });
 }
 
+const lessonConceptSearch = document.getElementById('lessonConceptSearch');
+const lessonSearchResults = document.getElementById('lessonSearchResults');
+if (lessonConceptSearch && lessonSearchResults && studentLogic) {
+  lessonConceptSearch.addEventListener('input', () => {
+    const q = lessonConceptSearch.value.trim();
+    if (!q || typeof studentLogic.searchCourseConcepts !== 'function') {
+      lessonSearchResults.hidden = true;
+      lessonSearchResults.innerHTML = '';
+      return;
+    }
+    const matches = studentLogic.searchCourseConcepts(q);
+    lessonSearchResults.hidden = false;
+    lessonSearchResults.innerHTML = matches.length > 0
+      ? matches.map((m) => `
+          <button type="button" class="saved-card" data-course="${m.courseId}" data-concept-index="${m.conceptIndex}" style="text-align:left;cursor:pointer;">
+            <strong>${m.title}</strong>
+            <span class="card__sub">${m.courseTitle} · Tarjeta ${m.conceptIndex + 1}</span>
+          </button>
+        `).join('')
+      : '<p class="card__sub">No se encontraron tarjetas con ese término.</p>';
+  });
+}
+
+const studentExternalMediaCard = document.getElementById('studentExternalMediaCard');
+const studentExternalMediaUrl = document.getElementById('studentExternalMediaUrl');
+const studentExternalMediaPlatform = document.getElementById('studentExternalMediaPlatform');
+const studentExternalMediaOpenBtn = document.getElementById('studentExternalMediaOpenBtn');
+
+function syncStudentExternalMedia() {
+  if (!studentExternalMediaCard) return;
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('nexia_media_resource') : null;
+    const media = raw ? JSON.parse(raw) : null;
+    if (media && media.url) {
+      studentExternalMediaCard.hidden = false;
+      if (studentExternalMediaUrl) studentExternalMediaUrl.textContent = media.url;
+      if (studentExternalMediaPlatform) studentExternalMediaPlatform.textContent = `Recurso externo · ${media.platform || 'Web'}`;
+    }
+  } catch (_) {}
+}
+
+if (studentExternalMediaOpenBtn) {
+  studentExternalMediaOpenBtn.addEventListener('click', () => {
+    try {
+      const raw = localStorage.getItem('nexia_media_resource');
+      const media = raw ? JSON.parse(raw) : null;
+      if (media) {
+        media.clicks = (Number(media.clicks) || 0) + 1;
+        localStorage.setItem('nexia_media_resource', JSON.stringify(media));
+        showStudentToast('Clic en recurso externo registrado para analítica docente.');
+      }
+    } catch (_) {}
+  });
+}
+syncStudentExternalMedia();
+
+const postclassChallengeOptions = document.getElementById('postclassChallengeOptions');
+const postclassChallengeCheckBtn = document.getElementById('postclassChallengeCheckBtn');
+const postclassChallengeFeedback = document.getElementById('postclassChallengeFeedback');
+const postclassChallengeFeedbackTitle = document.getElementById('postclassChallengeFeedbackTitle');
+const postclassChallengeFeedbackText = document.getElementById('postclassChallengeFeedbackText');
+const consolidationBadge = document.getElementById('consolidationBadge');
+let selectedPostclassOpt = null;
+
+if (postclassChallengeOptions) {
+  postclassChallengeOptions.addEventListener('click', (event) => {
+    const opt = event.target.closest('[data-postclass-opt]');
+    if (!opt) return;
+    selectedPostclassOpt = opt.dataset.postclassOpt;
+    postclassChallengeOptions.querySelectorAll('[data-postclass-opt]').forEach((el) => {
+      el.classList.toggle('is-selected', el === opt);
+      el.setAttribute('aria-checked', String(el === opt));
+    });
+  });
+}
+
+if (postclassChallengeCheckBtn) {
+  postclassChallengeCheckBtn.addEventListener('click', () => {
+    if (selectedPostclassOpt === null) {
+      showStudentToast('Selecciona una alternativa del desafío postclase.');
+      return;
+    }
+    const isCorrect = selectedPostclassOpt === '0';
+    if (postclassChallengeFeedback && postclassChallengeFeedbackTitle && postclassChallengeFeedbackText) {
+      postclassChallengeFeedback.hidden = false;
+      postclassChallengeFeedback.classList.toggle('quiz-feedback--success', isCorrect);
+      postclassChallengeFeedback.classList.toggle('quiz-feedback--error', !isCorrect);
+      postclassChallengeFeedbackTitle.textContent = isCorrect ? '✓ ¡Desafío consolidado!' : 'ⓘ Revisa el razonamiento';
+      postclassChallengeFeedbackText.textContent = isCorrect
+        ? 'Excelente: sobreescribir el método mantiene la jerarquía limpia mediante polimorfismo.'
+        : 'Duplicar código rompe el principio de reutilización; usa polimorfismo.';
+    }
+    if (isCorrect && consolidationBadge) consolidationBadge.hidden = false;
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem('nexia_quiz_scores', JSON.stringify({
+          comprension: isCorrect ? 88 : 65,
+          aplicacion: isCorrect ? 85 : 60,
+          analisis: isCorrect ? 82 : 58,
+          sintesis: isCorrect ? 90 : 68,
+          razonamiento: isCorrect ? 84 : 62
+        }));
+      } catch (_) {}
+    }
+    if (studentLogic && typeof studentLogic.computeCompetencyRadar === 'function') {
+      const radar = studentLogic.computeCompetencyRadar(typeof localStorage !== 'undefined' ? localStorage : null);
+      const studentPoly = document.getElementById('radarStudentPolygon');
+      if (studentPoly) studentPoly.setAttribute('points', radar.studentPoints);
+    }
+  });
+}
+
 if (studentLogic) {
+  if (typeof studentLogic.updateWeeklyStreak === 'function') {
+    const st = studentLogic.updateWeeklyStreak('get', typeof localStorage !== 'undefined' ? localStorage : null);
+    const streakEl = document.getElementById('streakWeeksCount');
+    if (streakEl) streakEl.textContent = `${st.weeks} semanas`;
+  }
   if (typeof studentLogic.computeCompetencyRadar === 'function') {
     const radar = studentLogic.computeCompetencyRadar(typeof localStorage !== 'undefined' ? localStorage : null);
     const studentPoly = document.getElementById('radarStudentPolygon');
