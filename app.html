@@ -1106,15 +1106,17 @@
 
         <div class="quiz-progress">
           <div class="quiz-progress__top">
-            <span class="quiz-progress__pill">Pregunta diagnóstica</span>
-            <span class="status-chip status-chip--purple">Autoevaluación</span>
+            <span class="quiz-progress__pill">Pregunta 1 de 3</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="status-chip status-chip--amber" id="quizTimerBadge">⏱ 00:00</span>
+              <span class="status-chip status-chip--mint" id="quizSubtotalBadge">Subtotal: 0 pts</span>
+              <span class="status-chip status-chip--purple">Autoevaluación</span>
+            </div>
           </div>
-          <div class="quiz-progress__bars" aria-hidden="true">
+          <div class="quiz-progress__bars quiz-progress__bars--3" aria-hidden="true">
             <span class="is-filled"></span>
-            <span class="is-filled"></span>
-            <span class="is-filled"></span>
-            <span class="is-filled"></span>
-            <span class="is-filled"></span>
+            <span></span>
+            <span></span>
           </div>
         </div>
 
@@ -1125,6 +1127,7 @@
               <button type="button" class="app-btn app-btn--outline app-btn--sm" id="quizHintBtn">Ver pista IA</button>
             </div>
             <p class="quiz-card__hint">Elige una respuesta. Tómate tu tiempo para reflexionar.</p>
+            <p class="quiz-card__note" id="quizTimerStatus" role="status">⏱ Lee con calma: menos de 3 s activa penalización por clic rápido.</p>
 
             <div class="quiz-hint-box" id="quizHintBox" hidden>
               <strong>Pista de NexIA:</strong> <span id="quizHintText">Piensa en cómo una clase hija aprovecha el código de la clase base sin tener que escribirlo nuevamente.</span>
@@ -1151,6 +1154,7 @@
             <div class="quiz-feedback" id="quizFeedback" hidden>
               <p class="quiz-feedback__title" id="quizFeedbackTitle"></p>
               <p class="quiz-feedback__text" id="quizFeedbackText"></p>
+              <p class="quiz-feedback__text" id="quizQuestionPoints" style="font-weight:700;margin-top:6px;"></p>
             </div>
 
             <p class="quiz-card__note" id="quizNote">Tu respuesta te ayudará a encontrar qué conceptos reforzar.</p>

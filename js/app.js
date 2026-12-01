@@ -528,6 +528,113 @@ quizOptions.forEach((opt) => {
 });
 
 const quizLockBanner = document.getElementById('quizLockBanner');
+const quizTimerBadge = document.getElementById('quizTimerBadge');
+const quizTimerStatus = document.getElementById('quizTimerStatus');
+const quizSubtotalBadge = document.getElementById('quizSubtotalBadge');
+const quizQuestionPoints = document.getElementById('quizQuestionPoints');
+
+let quizQuestionIdx = 0;
+let quizAnswersHistory = [];
+let quizPointsHistory = [];
+let quizTimerInterval = null;
+
+function stopQuizQuestionTimer() {
+  if (quizTimerInterval) {
+    window.clearInterval(quizTimerInterval);
+    quizTimerInterval = null;
+  }
+}
+
+function renderQuizTimerTick() {
+  const sec = Math.max(0, Math.floor((Date.now() - quizStartTime) / 1000));
+  const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+  const ss = String(sec % 60).padStart(2, '0');
+  if (quizTimerBadge) {
+    quizTimerBadge.textContent = `⏱ ${mm}:${ss}`;
+    quizTimerBadge.classList.toggle('status-chip--mint', sec >= 3);
+    quizTimerBadge.classList.toggle('status-chip--amber', sec < 3);
+  }
+  if (quizTimerStatus) {
+    quizTimerStatus.textContent = sec >= 3
+      ? '✓ Tiempo mínimo de reflexión cumplido (≥ 3 s): ya puedes responder sin penalización.'
+      : '⏱ Lee con calma: menos de 3 s activa penalización por clic rápido.';
+  }
+}
+
+function startQuizQuestionTimer() {
+  stopQuizQuestionTimer();
+  quizStartTime = Date.now();
+  renderQuizTimerTick();
+  quizTimerInterval = window.setInterval(renderQuizTimerTick, 1000);
+}
+
+function updateQuizSubtotalUI() {
+  const totalPts = quizPointsHistory.reduce((acc, n) => acc + (Number(n) || 0), 0);
+  if (quizSubtotalBadge) {
+    quizSubtotalBadge.textContent = `Subtotal: ${totalPts} pts`;
+  }
+  return totalPts;
+}
+
+function renderQuizQuestion(idx) {
+  if (!window.NexiaStudentLogic || typeof window.NexiaStudentLogic.getCourseQuizQuestions !== 'function') return;
+  const courseId = typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo';
+  const qs = window.NexiaStudentLogic.getCourseQuizQuestions(courseId);
+  if (!qs || qs.length === 0) return;
+
+  quizQuestionIdx = Math.max(0, Math.min(qs.length - 1, idx));
+  const q = qs[quizQuestionIdx];
+  const qTitle = document.querySelector('[data-view="autoevaluacion"] .quiz-card__question');
+  const qOptsWrap = document.getElementById('quizOptions');
+  const qPill = document.querySelector('[data-view="autoevaluacion"] .quiz-progress__pill');
+  const qBars = document.querySelectorAll('[data-view="autoevaluacion"] .quiz-progress__bars span');
+
+  if (qTitle) qTitle.textContent = q.question;
+  if (qPill) qPill.textContent = `Pregunta ${quizQuestionIdx + 1} de ${qs.length}`;
+  qBars.forEach((b, i) => b.classList.toggle('is-filled', i <= quizQuestionIdx));
+
+  const letters = ['A', 'B', 'C', 'D'];
+  if (qOptsWrap) {
+    qOptsWrap.innerHTML = q.options
+      .map((opt, i) => `
+        <button type="button" class="quiz-option" role="radio" aria-checked="false" data-correct="${opt.correct ? 'true' : 'false'}">
+          <span class="quiz-option__letter">${letters[i] || i + 1}</span>
+          <span class="quiz-option__text">${opt.text}</span>
+          <span class="quiz-option__mark" aria-hidden="true"></span>
+        </button>
+      `)
+      .join('');
+    qOptsWrap.querySelectorAll('.quiz-option').forEach((opt) => {
+      opt.addEventListener('click', () => {
+        if (quizEvaluated) return;
+        const now = Date.now();
+        quizClickTimestamps = quizClickTimestamps.filter((ts) => now - ts < 5000);
+        quizClickTimestamps.push(now);
+        qOptsWrap.querySelectorAll('.quiz-option').forEach((o) => {
+          o.classList.remove('is-selected');
+          o.setAttribute('aria-checked', 'false');
+        });
+        opt.classList.add('is-selected');
+        opt.setAttribute('aria-checked', 'true');
+        selectedOption = opt;
+        syncPreclaseLockUI();
+      });
+    });
+  }
+
+  quizAttemptCount = -1;
+  quizUsedHint = false;
+  if (quizHintBox) quizHintBox.hidden = true;
+  if (quizHintBtn) {
+    quizHintBtn.disabled = false;
+    quizHintBtn.textContent = 'Ver pista IA';
+  }
+  if (quizQuestionPoints) quizQuestionPoints.textContent = '';
+  resetQuizState();
+  startQuizQuestionTimer();
+  updateQuizSubtotalUI();
+  syncPreclaseLockUI();
+}
 
 function syncPreclaseLockUI() {
   if (!window.NexiaStudentLogic || typeof window.NexiaStudentLogic.getPreclaseLockState !== 'function') {
@@ -548,6 +655,14 @@ if (typeof window !== 'undefined') {
   window.addEventListener('storage', syncPreclaseLockUI);
 }
 
+document.addEventListener('click', (event) => {
+  const autoTrigger = event.target.closest('[data-nav-target="autoevaluacion"]');
+  if (!autoTrigger) return;
+  quizAnswersHistory = [];
+  quizPointsHistory = [];
+  renderQuizQuestion(0);
+});
+
 if (quizCheckBtn) {
   quizCheckBtn.addEventListener('click', () => {
     const lockState = syncPreclaseLockUI();
@@ -557,12 +672,14 @@ if (quizCheckBtn) {
     }
     if (!selectedOption || quizEvaluated) return;
     quizEvaluated = true;
+    stopQuizQuestionTimer();
 
     const elapsedSec = (Date.now() - quizStartTime) / 1000;
     const rapidGuessing = quizClickTimestamps.length >= 3 || elapsedSec < 3;
     const isCorrect = selectedOption.dataset.correct === 'true';
 
-    quizOptions.forEach((opt) => {
+    const liveQuizOptions = document.querySelectorAll('#quizOptions .quiz-option');
+    liveQuizOptions.forEach((opt) => {
       opt.classList.remove('is-selected');
       const mark = opt.querySelector('.quiz-option__mark');
       if (opt.dataset.correct === 'true') {
@@ -635,62 +752,18 @@ if (quizCheckBtn) {
       }
     }
 
-let quizQuestionIdx = 0;
-let quizAnswersHistory = [];
-
-function renderQuizQuestion(idx) {
-  if (!window.NexiaStudentLogic || typeof window.NexiaStudentLogic.getCourseQuizQuestions !== 'function') return;
-  const courseId = typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo';
-  const qs = window.NexiaStudentLogic.getCourseQuizQuestions(courseId);
-  if (!qs || qs.length === 0) return;
-  quizQuestionIdx = Math.max(0, Math.min(qs.length - 1, idx));
-  const q = qs[quizQuestionIdx];
-  const qTitle = document.querySelector('[data-view="autoevaluacion"] .quiz-card__question');
-  const qOptsWrap = document.getElementById('quizOptions');
-  const qPill = document.querySelector('[data-view="autoevaluacion"] .quiz-progress__pill');
-  const qBars = document.querySelectorAll('[data-view="autoevaluacion"] .quiz-progress__bars span');
-
-  if (qTitle) qTitle.textContent = q.question;
-  if (qPill) qPill.textContent = `Pregunta ${quizQuestionIdx + 1} de ${qs.length}`;
-  qBars.forEach((b, i) => b.classList.toggle('is-filled', i <= quizQuestionIdx));
-  if (qOptsWrap) {
-    qOptsWrap.innerHTML = q.options
-      .map((opt) => `
-        <button type="button" class="quiz-option" role="radio" aria-checked="false" data-correct="${opt.correct ? 'true' : 'false'}">
-          <span class="quiz-option__mark" aria-hidden="true"></span>
-          <span class="quiz-option__text">${opt.text}</span>
-        </button>
-      `)
-      .join('');
-    qOptsWrap.querySelectorAll('.quiz-option').forEach((opt) => {
-      opt.addEventListener('click', () => {
-        if (quizEvaluated) return;
-        quizClickTimestamps.push(Date.now());
-        qOptsWrap.querySelectorAll('.quiz-option').forEach((o) => {
-          o.classList.remove('is-selected');
-          o.setAttribute('aria-checked', 'false');
-        });
-        opt.classList.add('is-selected');
-        opt.setAttribute('aria-checked', 'true');
-        selectedOption = opt;
-        if (quizCheckBtn) quizCheckBtn.disabled = false;
-      });
-    });
-  }
-  resetQuizState();
-}
-
-if (quizNextBtn) {
-  quizNextBtn.addEventListener('click', (event) => {
-    if (!window.NexiaStudentLogic || typeof window.NexiaStudentLogic.getCourseQuizQuestions !== 'function') return;
-    const courseId = typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo';
-    const qs = window.NexiaStudentLogic.getCourseQuizQuestions(courseId);
-    if (quizQuestionIdx < qs.length - 1) {
-      event.stopImmediatePropagation();
-      renderQuizQuestion(quizQuestionIdx + 1);
+    let earnedPts = 0;
+    if (isCorrect) {
+      if (rapidGuessing) earnedPts = 5;
+      else if (quizAttemptCount === 0 && quizUsedHint) earnedPts = 25;
+      else if (quizAttemptCount === 0) earnedPts = 20;
+      else earnedPts = 10;
     }
-  });
-}
+    quizPointsHistory[quizQuestionIdx] = earnedPts;
+    const subtotalPts = updateQuizSubtotalUI();
+    if (quizQuestionPoints) {
+      quizQuestionPoints.textContent = `Puntaje de esta pregunta: +${earnedPts} pts · Subtotal acumulado: ${subtotalPts} pts`;
+    }
 
     quizCheckBtn.hidden = true;
     if (quizResetBtn) quizResetBtn.hidden = false;
@@ -763,8 +836,26 @@ if (quizNextBtn) {
   });
 }
 
+if (quizNextBtn) {
+  quizNextBtn.addEventListener('click', (event) => {
+    if (!window.NexiaStudentLogic || typeof window.NexiaStudentLogic.getCourseQuizQuestions !== 'function') return;
+    const courseId = typeof currentCourseId !== 'undefined' ? currentCourseId : 'poo';
+    const qs = window.NexiaStudentLogic.getCourseQuizQuestions(courseId);
+    if (quizQuestionIdx < qs.length - 1) {
+      event.preventDefault();
+      event.stopPropagation();
+      renderQuizQuestion(quizQuestionIdx + 1);
+    } else {
+      stopQuizQuestionTimer();
+    }
+  });
+}
+
 if (quizResetBtn) {
-  quizResetBtn.addEventListener('click', resetQuizState);
+  quizResetBtn.addEventListener('click', () => {
+    resetQuizState();
+    startQuizQuestionTimer();
+  });
 }
 
 const practiceOptions = document.querySelectorAll('#practiceOptions .quiz-option');
