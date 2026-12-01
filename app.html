@@ -687,13 +687,17 @@
             </div>
           </article>
 
+          <div class="saved-grid" id="conceptSearchResults" hidden></div>
           <p class="material-empty" id="materialEmpty" hidden>No se encontraron materiales con ese criterio.</p>
         </div>
       </section>
 
       <section class="app-view" data-view="leccion" data-group="temas" data-title="Mis temas">
         <div class="view-header">
-          <h1 class="view-title" id="lessonCourseTitle">Programación orientada a objetos</h1>
+          <div class="view-header__top">
+            <h1 class="view-title" id="lessonCourseTitle">Programación orientada a objetos</h1>
+            <span class="status-chip status-chip--mint" id="lessonCompletionChip" hidden>Lectura completada 100 %</span>
+          </div>
           <p class="view-subtitle" id="lessonSubtitle">Herencia y polimorfismo · Concepto 2 de 5</p>
         </div>
 
@@ -721,6 +725,7 @@
                 </div>
                 <h3 class="lesson-card__lead" id="lessonLead">Aprender una vez. Reutilizar muchas.</h3>
                 <p class="lesson-card__text" id="lessonText">La herencia permite crear una clase a partir de otra. La clase hija reutiliza sus atributos y métodos y puede añadir su propio comportamiento.</p>
+                <button type="button" class="app-btn app-btn--sm app-btn--outline highlight-selection-btn" id="highlightSelectionBtn" hidden>Resaltar selección en Mis Apuntes</button>
 
                 <div class="lesson-visuals">
                   <div class="code-block">
@@ -804,7 +809,10 @@
                     <span>03:48</span>
                   </div>
                   <div class="audio-player__controls">
-                    <button type="button" class="audio-player__speed" id="audioSpeedBtn" aria-label="Cambiar velocidad de reproducción">1×</button>
+                    <div class="audio-speed-group">
+                      <button type="button" class="audio-player__speed" data-audio-speed="0.75" aria-label="Velocidad 0.75x">0.75×</button>
+                      <button type="button" class="audio-player__speed" id="audioSpeedBtn" aria-label="Cambiar velocidad de reproducción">1×</button>
+                    </div>
                     <div class="audio-player__center">
                       <button type="button" class="icon-btn" id="audioPrevBtn" aria-label="Retroceder 10 segundos">‹</button>
                       <button type="button" class="play-btn is-paused" id="audioPlayBtn" data-play-toggle aria-label="Reproducir">
@@ -943,6 +951,12 @@
               <p class="chat-bubble chat-bubble--ai">¡Hola! Vamos a descubrir cómo una clase puede aprovechar lo que ya sabe hacer otra.</p>
               <p class="chat-bubble chat-bubble--user">¿Heredar es lo mismo que copiar y pegar código?</p>
               <p class="chat-bubble chat-bubble--ai chat-bubble--mint">No exactamente. Heredar conecta las clases: si mejoras Vehículo, Auto también recibe esa mejora.</p>
+            </div>
+
+            <div class="tutor-quick-prompts" id="tutorQuickPrompts" aria-label="Preguntas rápidas sugeridas">
+              <button type="button" class="tutor-prompt-btn" data-tutor-prompt="¿Puedes explicarme este concepto con un ejemplo de la vida real?">Ejemplo de la vida real</button>
+              <button type="button" class="tutor-prompt-btn" data-tutor-prompt="¿Cuál es el error más común en este tema?">Error más común</button>
+              <button type="button" class="tutor-prompt-btn" data-tutor-prompt="Resúmeme la idea principal de esta tarjeta en una frase.">Idea principal</button>
             </div>
 
             <form class="chat-input" id="chatForm">
@@ -1827,9 +1841,11 @@
           <article class="saved-card" data-saved-type="conceptos" data-saved-search="herencia en poo programación orientada a objetos vehículo auto">
             <div class="saved-card__head">
               <span class="status-chip status-chip--purple">Conceptos</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-              </svg>
+              <button type="button" class="saved-bookmark-btn" aria-label="Quitar de favoritos" title="Quitar de favoritos">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </button>
             </div>
             <h3 class="saved-card__title">Herencia en POO</h3>
             <p class="saved-card__course">Programación Orientada a Objetos</p>
@@ -1845,9 +1861,11 @@
           <article class="saved-card" data-saved-type="fragmentos" data-saved-search="ventajas del polimorfismo programación orientada a objetos python vehiculo">
             <div class="saved-card__head">
               <span class="status-chip status-chip--purple">Fragmentos</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-              </svg>
+              <button type="button" class="saved-bookmark-btn" aria-label="Quitar de favoritos" title="Quitar de favoritos">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </button>
             </div>
             <h3 class="saved-card__title">Ventajas del polimorfismo</h3>
             <p class="saved-card__course">Programación Orientada a Objetos</p>
@@ -1858,9 +1876,11 @@
           <article class="saved-card" data-saved-type="ia" data-saved-search="explicación sencilla de herencia programación orientada a objetos clase hija base">
             <div class="saved-card__head">
               <span class="status-chip status-chip--mint">Explicaciones con IA</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-              </svg>
+              <button type="button" class="saved-bookmark-btn" aria-label="Quitar de favoritos" title="Quitar de favoritos">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </button>
             </div>
             <h3 class="saved-card__title">Explicación sencilla de herencia</h3>
             <p class="saved-card__course">Programación Orientada a Objetos</p>
@@ -1873,9 +1893,11 @@
           <article class="saved-card" data-saved-type="conceptos" data-saved-search="campo magnético física ii formula">
             <div class="saved-card__head">
               <span class="status-chip status-chip--purple">Conceptos</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-              </svg>
+              <button type="button" class="saved-bookmark-btn" aria-label="Quitar de favoritos" title="Quitar de favoritos">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </button>
             </div>
             <h3 class="saved-card__title">Campo magnético</h3>
             <p class="saved-card__course">Física II</p>
@@ -1885,6 +1907,22 @@
             <button type="button" class="app-btn app-btn--primary app-btn--full" data-nav-target="leccion" data-course="fisica" data-concept-index="0">Ver contenido</button>
           </article>
         </div>
+
+        <article class="profile-card" id="myNotesBloc" style="margin-top: 20px;">
+          <div class="saved-header-row">
+            <div>
+              <h2 class="subsection-title subsection-title--inline">Mis Apuntes</h2>
+              <p class="card__sub">Citas y fragmentos subrayados de tus lecturas de la semana.</p>
+            </div>
+            <div class="quiz-card__actions">
+              <button type="button" class="app-btn app-btn--outline app-btn--sm" id="copyNotesBtn">Copiar apuntes</button>
+              <button type="button" class="app-btn app-btn--primary app-btn--sm" id="exportNotesTxtBtn">Exportar TXT</button>
+            </div>
+          </div>
+          <ul class="check-list" id="myNotesList">
+            <li><span class="check-circle" aria-hidden="true">✓</span><span>Aún no has subrayado fragmentos. Usa «Subrayar» o selecciona texto en la lectura.</span></li>
+          </ul>
+        </article>
       </section>
 
       <section class="app-view" data-view="mi-progreso" data-group="progreso" data-title="Mi progreso">
@@ -2928,6 +2966,11 @@ class Perro extends Animal {
       <button type="button" class="app-btn app-btn--outline" id="mobilityExitBtn">Salir</button>
     </div>
   </div>
+
+  <button type="button" class="tutor-fab" id="tutorFloatingBtn" aria-label="Abrir asistente Tutor IA">
+    <span aria-hidden="true">✦</span>
+    <span>Tutor IA</span>
+  </button>
 
   <button type="button" class="doubt-fab" id="markDoubtFab" aria-label="Marcar duda conceptual durante la clase presencial">
     <span class="doubt-fab__dot" aria-hidden="true"></span>

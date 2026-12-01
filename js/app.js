@@ -226,6 +226,8 @@ const materialCards = document.querySelectorAll('.material-card');
 const materialEmpty = document.getElementById('materialEmpty');
 let currentFilter = 'todos';
 
+const conceptSearchResults = document.getElementById('conceptSearchResults');
+
 function applyLibraryFilters() {
   const query = librarySearch ? librarySearch.value.trim().toLowerCase() : '';
   let visibleCount = 0;
@@ -240,8 +242,35 @@ function applyLibraryFilters() {
     if (shouldShow) visibleCount += 1;
   });
 
+  let conceptMatches = [];
+  if (query && conceptSearchResults && window.NexiaStudentLogic && typeof window.NexiaStudentLogic.searchCourseConcepts === 'function') {
+    conceptMatches = window.NexiaStudentLogic.searchCourseConcepts(query);
+    if (conceptMatches.length > 0) {
+      conceptSearchResults.hidden = false;
+      conceptSearchResults.innerHTML = conceptMatches
+        .map((m) => `
+          <article class="saved-card">
+            <div class="saved-card__head">
+              <span class="status-chip status-chip--purple">${m.courseTitle}</span>
+              <span class="space-code-text">Tarjeta ${m.conceptIndex + 1}</span>
+            </div>
+            <h3 class="saved-card__title">${m.title}</h3>
+            <p class="card__sub">${m.lead}</p>
+            <button type="button" class="app-btn app-btn--primary app-btn--sm" data-nav-target="leccion" data-course="${m.courseId}" data-concept-index="${m.conceptIndex}">Ir a tarjeta</button>
+          </article>
+        `)
+        .join('');
+    } else {
+      conceptSearchResults.hidden = true;
+      conceptSearchResults.innerHTML = '';
+    }
+  } else if (conceptSearchResults) {
+    conceptSearchResults.hidden = true;
+    conceptSearchResults.innerHTML = '';
+  }
+
   if (materialEmpty) {
-    materialEmpty.hidden = visibleCount > 0;
+    materialEmpty.hidden = visibleCount > 0 || conceptMatches.length > 0;
   }
 }
 
@@ -358,6 +387,22 @@ if (lessonExplainMoreBtn) {
 if (tutorCloseBtn) {
   tutorCloseBtn.addEventListener('click', () => setTutorCardOpen(false));
 }
+
+const tutorFloatingBtn = document.getElementById('tutorFloatingBtn');
+if (tutorFloatingBtn) {
+  tutorFloatingBtn.addEventListener('click', () => {
+    navigateToView('leccion');
+    setTutorCardOpen(true);
+  });
+}
+
+document.querySelectorAll('.tutor-prompt-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (!chatInput || !chatForm) return;
+    chatInput.value = btn.dataset.tutorPrompt || btn.textContent.trim();
+    chatForm.dispatchEvent(new Event('submit', { cancelable: true }));
+  });
+});
 
 if (chatForm && chatInput && chatLog) {
   chatForm.addEventListener('submit', (event) => {
@@ -1883,6 +1928,23 @@ function renderLessonConcept(delta) {
     }
   }
   setTutorCardOpen(false);
+  const lessonCompletionChip = document.getElementById('lessonCompletionChip');
+  if (studentLogic && typeof studentLogic.recordLessonCardProgress === 'function') {
+    const prog = studentLogic.recordLessonCardProgress(
+      step.courseId,
+      step.index,
+      step.total,
+      typeof localStorage !== 'undefined' ? localStorage : null
+    );
+    if (lessonCompletionChip) {
+      lessonCompletionChip.hidden = !prog.isComplete;
+    }
+  }
+  const audioPanelTitle = document.getElementById('audioPanelTitle');
+  const videoPanelTitle = document.getElementById('videoPanelTitle');
+  if (audioPanelTitle) audioPanelTitle.textContent = `${concept.title} · Audio explicativo`;
+  if (videoPanelTitle) videoPanelTitle.textContent = `${concept.title} · Micro-video`;
+
   if (typeof localStorage !== 'undefined') {
     try {
       localStorage.setItem('nexia_last_reading_card', JSON.stringify({
@@ -1929,9 +1991,11 @@ if (lessonFavoriteBtn && studentLogic) {
         card.innerHTML = `
           <div class="saved-card__head">
             <span class="status-chip status-chip--purple">Conceptos</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-            </svg>
+            <button type="button" class="saved-bookmark-btn" aria-label="Quitar de favoritos" title="Quitar de favoritos">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="#5558F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </button>
           </div>
           <h3 class="saved-card__title">${concept.title}</h3>
           <p class="saved-card__course">${concept.course}</p>
@@ -1951,6 +2015,113 @@ if (lessonFavoriteBtn && studentLogic) {
   });
 }
 
+if (savedGrid) {
+  savedGrid.addEventListener('click', (event) => {
+    const bookmarkBtn = event.target.closest('.saved-bookmark-btn');
+    if (!bookmarkBtn) return;
+    const card = bookmarkBtn.closest('.saved-card');
+    if (!card) return;
+    const cid = card.dataset.bookmarkId;
+    if (cid) {
+      bookmarkedConcepts.delete(cid);
+      if (lessonFavoriteBtn) lessonFavoriteBtn.setAttribute('aria-pressed', 'false');
+    }
+    card.remove();
+    applySavedFilters();
+    showStudentToast('Tarjeta eliminada de tu glosario.');
+  });
+}
+
+const myNotesList = document.getElementById('myNotesList');
+const copyNotesBtn = document.getElementById('copyNotesBtn');
+const exportNotesTxtBtn = document.getElementById('exportNotesTxtBtn');
+const highlightSelectionBtn = document.getElementById('highlightSelectionBtn');
+
+function readMyNotes() {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('nexia_my_notes') : null;
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveNoteFragment(title, quote) {
+  const cleanQuote = String(quote || '').trim();
+  if (!cleanQuote) return;
+  const current = readMyNotes();
+  if (!current.some((n) => n.quote === cleanQuote)) {
+    current.unshift({ title: title || 'Apunte', quote: cleanQuote });
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem('nexia_my_notes', JSON.stringify(current));
+      } catch (_) {}
+    }
+  }
+  renderMyNotesBloc();
+}
+
+function renderMyNotesBloc() {
+  if (!myNotesList) return;
+  const notes = readMyNotes();
+  if (notes.length === 0) {
+    myNotesList.innerHTML = '<li><span class="check-circle" aria-hidden="true">✓</span><span>Aún no has subrayado fragmentos. Usa «Subrayar» o selecciona texto en la lectura.</span></li>';
+    return;
+  }
+  myNotesList.innerHTML = notes
+    .map((n) => `<li><span class="check-circle" aria-hidden="true">✓</span><span><strong>${n.title}:</strong> «${n.quote}»</span></li>`)
+    .join('');
+}
+
+if (lessonText && highlightSelectionBtn) {
+  lessonText.addEventListener('mouseup', () => {
+    const sel = window.getSelection ? window.getSelection().toString().trim() : '';
+    highlightSelectionBtn.hidden = sel.length < 3;
+    highlightSelectionBtn.dataset.selectedQuote = sel;
+  });
+  highlightSelectionBtn.addEventListener('click', () => {
+    const quote = highlightSelectionBtn.dataset.selectedQuote || lessonText.textContent;
+    const title = lessonTitle ? lessonTitle.textContent : 'Lectura';
+    saveNoteFragment(title, quote);
+    lessonText.classList.add('is-highlighted');
+    highlightSelectionBtn.hidden = true;
+    showStudentToast('Fragmento guardado en Mis Apuntes.');
+  });
+}
+
+if (copyNotesBtn) {
+  copyNotesBtn.addEventListener('click', async () => {
+    const notes = readMyNotes();
+    const text = notes.length > 0
+      ? notes.map((n) => `- ${n.title}: "${n.quote}"`).join('\n')
+      : 'Sin apuntes subrayados aún.';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try { await navigator.clipboard.writeText(text); } catch (_) {}
+    }
+    showStudentToast('Apuntes copiados al portapapeles.');
+  });
+}
+
+if (exportNotesTxtBtn) {
+  exportNotesTxtBtn.addEventListener('click', () => {
+    const notes = readMyNotes();
+    const text = notes.length > 0
+      ? notes.map((n) => `- ${n.title}: "${n.quote}"`).join('\n')
+      : 'Sin apuntes subrayados aún.';
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'mis-apuntes-nexia.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+    showStudentToast('Apuntes exportados en TXT.');
+  });
+}
+
+renderMyNotesBloc();
+
 if (lessonHighlightBtn && studentLogic) {
   lessonHighlightBtn.addEventListener('click', () => {
     const step = studentLogic.getCourseConceptStep(currentCourseId, currentConceptIndex, 0);
@@ -1959,7 +2130,10 @@ if (lessonHighlightBtn && studentLogic) {
     const active = studentLogic.toggleConceptState(highlightedConcepts, concept.id);
     lessonHighlightBtn.setAttribute('aria-pressed', String(active));
     if (lessonText) lessonText.classList.toggle('is-highlighted', active);
-    showStudentToast(active ? 'Idea clave subrayada en la lectura.' : 'Subrayado quitado.');
+    if (active) {
+      saveNoteFragment(concept.title, concept.text);
+    }
+    showStudentToast(active ? 'Idea clave subrayada y guardada en Mis Apuntes.' : 'Subrayado quitado.');
   });
 }
 
@@ -2514,6 +2688,17 @@ if (audioPlayBtn && studentLogic) {
     }, 1000);
   });
 }
+
+document.querySelectorAll('[data-audio-speed]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const val = Number(btn.dataset.audioSpeed);
+    if (Number.isFinite(val) && val > 0) {
+      audioSpeed = val;
+      if (audioSpeedBtn) audioSpeedBtn.textContent = `${audioSpeed}×`;
+      showStudentToast(`Velocidad de audio: ${audioSpeed}×`);
+    }
+  });
+});
 
 if (audioSpeedBtn && studentLogic) {
   audioSpeedBtn.addEventListener('click', () => {

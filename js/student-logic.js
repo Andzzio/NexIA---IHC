@@ -1658,6 +1658,61 @@
     return alerts;
   }
 
+  function getSupportedPlaybackSpeeds() {
+    return [0.75, 1, 1.25, 1.5, 2];
+  }
+
+  function recordLessonCardProgress(courseId, conceptIndex, totalConcepts, storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const all = readStorageJson(store, 'nexia_reading_progress', {});
+    const cid = courseId || 'poo';
+    const total = Math.max(1, Number(totalConcepts) || 5);
+    const idx = Math.max(0, Math.min(total - 1, Number(conceptIndex) || 0));
+    const currentSet = new Set(Array.isArray(all[cid]) ? all[cid] : []);
+    currentSet.add(idx);
+    all[cid] = [...currentSet].sort((a, b) => a - b);
+    if (store && typeof store.setItem === 'function') {
+      store.setItem('nexia_reading_progress', JSON.stringify(all));
+    }
+    const isLast = idx >= total - 1;
+    const percent = isLast ? 100 : Math.min(100, Math.round((currentSet.size / total) * 100));
+    return {
+      courseId: cid,
+      visitedCount: currentSet.size,
+      total,
+      percent,
+      isComplete: percent >= 100 || isLast
+    };
+  }
+
+  function searchCourseConcepts(rawQuery) {
+    const q = String(rawQuery || '').trim().toLowerCase();
+    if (!q) return [];
+    const results = [];
+    Object.values(COURSES_CATALOG).forEach((course) => {
+      (course.concepts || []).forEach((concept, idx) => {
+        const haystack = [
+          course.title,
+          concept.title,
+          concept.lead,
+          concept.text,
+          concept.caption
+        ].join(' ').toLowerCase();
+        if (haystack.includes(q)) {
+          results.push({
+            courseId: course.id,
+            courseTitle: course.title,
+            conceptIndex: idx,
+            conceptId: concept.id,
+            title: concept.title,
+            lead: concept.lead
+          });
+        }
+      });
+    });
+    return results;
+  }
+
   return {
     LESSON_CONCEPTS,
     COURSES_CATALOG,
@@ -1701,6 +1756,9 @@
     recordJoinedSpace,
     evaluateSpaceResults,
     evaluateRoutineNotificationPolicy,
-    buildProcrastinationNotifications
+    buildProcrastinationNotifications,
+    getSupportedPlaybackSpeeds,
+    recordLessonCardProgress,
+    searchCourseConcepts
   };
 }));
