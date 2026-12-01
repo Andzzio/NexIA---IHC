@@ -5483,6 +5483,48 @@ body.dark-mode .lesson-card__text.is-highlighted {
   box-shadow: var(--shadow-sm);
 }
 
+.routine-days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.routine-day-pill {
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.routine-day-pill.is-active {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-text-on-primary);
+}
+
+.routine-time-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.onboarding-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.lesson-card.is-critical-priority {
+  border: 2px solid var(--color-amber-solid);
+}
+
 .cal-cell--selected {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;

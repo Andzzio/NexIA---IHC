@@ -1593,6 +1593,71 @@
     };
   }
 
+  const ROUTINE_DAY_KEYS = ['dom', 'lun', 'mar', 'mie', 'jue', 'vie', 'sab'];
+
+  function parseMinutes(hhmm) {
+    const [h, m] = String(hhmm || '19:00').split(':').map((n) => Number(n));
+    return (Number.isFinite(h) ? h : 19) * 60 + (Number.isFinite(m) ? m : 0);
+  }
+
+  function evaluateRoutineNotificationPolicy(routine, nowDate, progressPct) {
+    const cfg = routine || { days: ['lun', 'mie', 'vie'], startTime: '19:00', endTime: '21:00', silenceOutside: true };
+    const date = nowDate instanceof Date ? nowDate : new Date();
+    const dayKey = ROUTINE_DAY_KEYS[date.getDay()];
+    const nowMin = date.getHours() * 60 + date.getMinutes();
+    const startMin = parseMinutes(cfg.startTime);
+    const endMin = parseMinutes(cfg.endTime);
+    const isDaySelected = Array.isArray(cfg.days) && cfg.days.includes(dayKey);
+    const isInsideWindow = isDaySelected && nowMin >= startMin && nowMin <= endMin;
+    const isSilenced = Boolean(cfg.silenceOutside) && !isInsideWindow;
+    const diffToStart = startMin - nowMin;
+    const pct = Number(progressPct) || 0;
+    const shouldSendFiveMinReminder = isDaySelected && pct < 100 && diffToStart >= 0 && diffToStart <= 5;
+
+    return {
+      dayKey,
+      isInsideWindow,
+      isSilenced,
+      shouldSendFiveMinReminder,
+      reminderMessage: shouldSendFiveMinReminder
+        ? `Tu bloque de estudio (${cfg.startTime}–${cfg.endTime}) inicia en ${diffToStart} min.`
+        : ''
+    };
+  }
+
+  function buildProcrastinationNotifications(progressPct, hoursRemaining, lastCardRef, routinePolicy) {
+    const pct = Number(progressPct) || 0;
+    if (pct >= 100) return [];
+    if (routinePolicy && routinePolicy.isSilenced) return [];
+
+    const hrs = Number(hoursRemaining);
+    const card = lastCardRef || { courseId: 'poo', conceptIndex: 1, title: 'Herencia y polimorfismo' };
+    const statusLabel = pct === 0 ? 'Sin iniciar' : `En proceso (${pct} %)`;
+    const alerts = [];
+
+    if (hrs <= 2) {
+      alerts.push({
+        id: 'notif-2h',
+        urgency: '2h',
+        courseId: card.courseId || 'poo',
+        conceptIndex: Number.isFinite(Number(card.conceptIndex)) ? Number(card.conceptIndex) : 0,
+        title: `Faltan 2 horas para la sesión · ${statusLabel}`,
+        text: `Aún tienes tiempo antes de clase (2 h): retoma «${card.title || 'tu lectura'}».`
+      });
+    }
+    if (hrs <= 24) {
+      alerts.push({
+        id: 'notif-24h',
+        urgency: '24h',
+        courseId: card.courseId || 'poo',
+        conceptIndex: Number.isFinite(Number(card.conceptIndex)) ? Number(card.conceptIndex) : 0,
+        title: `Recordatorio 24 horas antes · ${statusLabel}`,
+        text: `Tienes material preclase pendiente (24 h antes): continúa en «${card.title || 'tu lectura'}».`
+      });
+    }
+    return alerts;
+  }
+
   return {
     LESSON_CONCEPTS,
     COURSES_CATALOG,
@@ -1634,6 +1699,8 @@
     getModuleDifficultySummary,
     getJoinedSpaces,
     recordJoinedSpace,
-    evaluateSpaceResults
+    evaluateSpaceResults,
+    evaluateRoutineNotificationPolicy,
+    buildProcrastinationNotifications
   };
 }));

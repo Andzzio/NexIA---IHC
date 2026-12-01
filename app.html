@@ -762,6 +762,9 @@
                   <button type="button" class="app-btn app-btn--primary app-btn--sm" id="lessonExplainMoreBtn" aria-expanded="false" aria-controls="tutorCard">
                     <span>Explicar más</span>
                   </button>
+                  <button type="button" class="app-btn app-btn--outline app-btn--sm toggle-btn" id="lessonDarkModeToggleBtn" aria-pressed="false" aria-label="Alternar modo oscuro en lectura">
+                    <span>Modo oscuro</span>
+                  </button>
                 </div>
 
                 <div class="seniors-panel" id="seniorsPanel" hidden>
@@ -2119,6 +2122,21 @@
               <span id="profileScheduleDisplay">19:00 – 21:00</span>
             </div>
 
+            <div class="routine-days-grid" id="weeklyRoutineGrid" role="group" aria-label="Calendario semanal de estudio">
+              <button type="button" class="routine-day-pill is-active" data-routine-day="lun" aria-pressed="true">Lun</button>
+              <button type="button" class="routine-day-pill" data-routine-day="mar" aria-pressed="false">Mar</button>
+              <button type="button" class="routine-day-pill is-active" data-routine-day="mie" aria-pressed="true">Mié</button>
+              <button type="button" class="routine-day-pill" data-routine-day="jue" aria-pressed="false">Jue</button>
+              <button type="button" class="routine-day-pill is-active" data-routine-day="vie" aria-pressed="true">Vie</button>
+              <button type="button" class="routine-day-pill" data-routine-day="sab" aria-pressed="false">Sáb</button>
+              <button type="button" class="routine-day-pill" data-routine-day="dom" aria-pressed="false">Dom</button>
+            </div>
+
+            <div class="routine-time-row">
+              <label class="form-label">Inicio <input type="time" id="routineStartTime" class="form-input" value="19:00"></label>
+              <label class="form-label">Fin <input type="time" id="routineEndTime" class="form-input" value="21:00"></label>
+            </div>
+
             <div class="setting-toggle-row">
               <span>Silenciar recordatorios fuera de mi horario</span>
               <label class="switch">
@@ -2995,6 +3013,33 @@ class Perro extends Animal {
       <div class="doubt-modal__footer">
         <button type="button" class="app-btn app-btn--outline app-btn--sm" id="cancelSecurityBtn">Cancelar</button>
         <button type="button" class="app-btn app-btn--primary app-btn--sm" id="savePasswordBtn">Actualizar contraseña</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="doubt-modal" id="onboardingModal" role="dialog" aria-modal="true" aria-labelledby="onboardingModalTitle" hidden>
+    <div class="doubt-modal__box">
+      <div class="doubt-modal__head">
+        <h2 class="doubt-modal__title" id="onboardingModalTitle">Elige cómo prefieres aprender</h2>
+        <button type="button" class="mindmap-popover__close" id="onboardingCloseBtn" aria-label="Cerrar">×</button>
+      </div>
+      <p class="card__sub">NexIA adaptará el formato predeterminado de tus micromódulos según tu preferencia.</p>
+      <div class="onboarding-options" role="group" aria-label="Preferencia de aprendizaje">
+        <button type="button" class="doubt-topic-btn is-selected" data-onboard-pref="lectura">
+          <strong>Texto corto (Lectura rápida)</strong>
+          <span>Tarjetas breves con ejemplos y diagramas</span>
+        </button>
+        <button type="button" class="doubt-topic-btn" data-onboard-pref="audio">
+          <strong>Audio / Podcast</strong>
+          <span>Prefiero escuchar explicaciones en audio</span>
+        </button>
+        <button type="button" class="doubt-topic-btn" data-onboard-pref="video">
+          <strong>Diagramas / Micro-videos</strong>
+          <span>Explicaciones visuales interactivas y mapas mentales</span>
+        </button>
+      </div>
+      <div class="doubt-modal__footer">
+        <button type="button" class="app-btn app-btn--primary app-btn--sm" id="onboardingConfirmBtn">Guardar preferencia</button>
       </div>
     </div>
   </div>
