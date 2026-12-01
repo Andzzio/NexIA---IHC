@@ -17,6 +17,27 @@
 </head>
 <body class="app-body docente-body">
   <a href="#contenido-principal" class="skip-link">Saltar al contenido</a>
+  <svg class="svg-sprite" aria-hidden="true">
+    <defs>
+      <symbol id="illus-team" viewBox="0 0 220 130">
+        <rect x="74" y="14" width="38" height="24" rx="5" fill="#FFFFFF" stroke="#5558F5" stroke-width="1.6"/>
+        <line x1="80" y1="22" x2="104" y2="22" stroke="#5558F5" stroke-width="1.6" stroke-linecap="round"/>
+        <line x1="80" y1="29" x2="96" y2="29" stroke="#14B8A6" stroke-width="1.6" stroke-linecap="round"/>
+        <rect x="128" y="16" width="30" height="20" rx="5" fill="#5558F5"/>
+        <line x1="134" y1="24" x2="152" y2="24" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+        <line x1="134" y1="30" x2="146" y2="30" stroke="#C7C8FB" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="62" cy="54" r="14" fill="#F2C5A0" stroke="#181A20" stroke-width="1.5"/>
+        <path d="M48 52C48 40 76 38 76 52C70 46 54 46 48 52Z" fill="#181A20"/>
+        <path d="M38 112C38 86 48 74 62 74C76 74 86 86 86 112Z" fill="#7C7FF7" stroke="#181A20" stroke-width="1.5"/>
+        <circle cx="158" cy="54" r="14" fill="#8D5A3C" stroke="#181A20" stroke-width="1.5"/>
+        <circle cx="158" cy="40" r="12" fill="#181A20"/>
+        <path d="M134 112C134 86 144 74 158 74C172 74 182 86 182 112Z" fill="#14B8A6" stroke="#181A20" stroke-width="1.5"/>
+        <rect x="78" y="76" width="64" height="38" rx="6" fill="#5558F5" stroke="#181A20" stroke-width="1.5"/>
+        <polygon points="110,90 114,96 110,102 106,96" fill="#FFFFFF"/>
+        <rect x="68" y="114" width="84" height="6" rx="3" fill="#FFFFFF" stroke="#181A20" stroke-width="1.5"/>
+      </symbol>
+    </defs>
+  </svg>
 
   <header class="app-topbar">
     <div class="app-topbar__brand">
@@ -677,6 +698,9 @@
                 <h2 class="spaces-promo-card__title">El conocimiento crece cuando se comparte.</h2>
                 <p class="spaces-promo-card__text">Conecta con tu grupo y pon a prueba lo que sabes, una pregunta a la vez.</p>
               </div>
+              <div class="spaces-promo-card__illus-box">
+                <svg viewBox="0 0 220 130" aria-hidden="true"><use href="#illus-team"></use></svg>
+              </div>
               <ol class="spaces-promo-steps">
                 <li><strong>01</strong><span>Ingresa el código</span></li>
                 <li><strong>02</strong><span>Encuentra tu espacio</span></li>
@@ -704,6 +728,8 @@
               <ul class="check-list" id="docJoinedQuizWeakAreas"></ul>
             </div>
           </article>
+
+          <p class="view-footnote">Solo necesitas el código de tu espacio para comenzar.</p>
         </div>
       </section>
 
