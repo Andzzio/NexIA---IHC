@@ -1193,6 +1193,42 @@ const mobilityPlayBtn = document.getElementById('mobilityPlayBtn');
 const mobilityExitBtn = document.getElementById('mobilityExitBtn');
 let mobilityAudioPlaying = true;
 
+let mobilityWakeLock = null;
+
+async function syncMobilityBackgroundApis(enabled) {
+  if (typeof navigator === 'undefined') return;
+  if (enabled) {
+    if (navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+      try {
+        mobilityWakeLock = await navigator.wakeLock.request('screen');
+      } catch (_) {}
+    }
+    if ('mediaSession' in navigator && navigator.mediaSession) {
+      try {
+        if (typeof MediaMetadata === 'function') {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: 'NexIA — Audio en segundo plano',
+            artist: 'Modo Movilidad'
+          });
+        }
+        navigator.mediaSession.setActionHandler('play', () => {
+          mobilityAudioPlaying = true;
+          if (mobilityPlayBtn) mobilityPlayBtn.textContent = 'Pausar audio';
+        });
+        navigator.mediaSession.setActionHandler('pause', () => {
+          mobilityAudioPlaying = false;
+          if (mobilityPlayBtn) mobilityPlayBtn.textContent = 'Reanudar audio';
+        });
+      } catch (_) {}
+    }
+  } else if (mobilityWakeLock && typeof mobilityWakeLock.release === 'function') {
+    try {
+      await mobilityWakeLock.release();
+    } catch (_) {}
+    mobilityWakeLock = null;
+  }
+}
+
 function setMobilityMode(enabled) {
   document.body.classList.toggle('mobility-mode', enabled);
   if (mobilityToggleBtn) {
@@ -1201,6 +1237,7 @@ function setMobilityMode(enabled) {
   if (mobilityAudioBar) {
     mobilityAudioBar.hidden = !enabled;
   }
+  syncMobilityBackgroundApis(enabled);
 }
 
 if (mobilityToggleBtn) {
@@ -1379,6 +1416,24 @@ function getCurrentTimeLabel() {
   return `${hh}:${mm}`;
 }
 
+const postclassLockNotice = document.getElementById('postclassLockNotice');
+
+function syncClassAndPostclassVisibility() {
+  if (!window.NexiaStudentLogic) return;
+  const store = typeof localStorage !== 'undefined' ? localStorage : null;
+  if (markDoubtFab && typeof window.NexiaStudentLogic.isDuringClassSchedule === 'function') {
+    markDoubtFab.hidden = !window.NexiaStudentLogic.isDuringClassSchedule(store);
+  }
+  if (postclassLockNotice && typeof window.NexiaStudentLogic.isPostclassUnlocked === 'function') {
+    postclassLockNotice.hidden = window.NexiaStudentLogic.isPostclassUnlocked(store);
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', syncClassAndPostclassVisibility);
+}
+syncClassAndPostclassVisibility();
+
 function renderRecordedDoubts() {
   if (!postclassDoubtsList) return;
   if (doubtsCountTag) {
@@ -1555,12 +1610,20 @@ function renderDynamicNotifications() {
     listWrap.appendChild(btn);
   });
   if (notifDot) notifDot.hidden = false;
+  if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && alerts[0]) {
+    try {
+      new Notification(alerts[0].title, { body: alerts[0].text });
+    } catch (_) {}
+  }
 }
 
 if (notifBtn && notifPopover) {
   renderDynamicNotifications();
   notifBtn.addEventListener('click', (event) => {
     event.stopPropagation();
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default' && typeof Notification.requestPermission === 'function') {
+      Notification.requestPermission().catch(() => {});
+    }
     const opening = notifPopover.hidden;
     if (opening) renderDynamicNotifications();
     notifPopover.hidden = !opening;

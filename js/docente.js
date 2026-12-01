@@ -1099,6 +1099,39 @@ function buildPrintablePdfHtml({ course, date, moduleLabel, assimilation, partic
   return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Reporte Preclase — ${escapeHtml(course)}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#1E1E2E;-webkit-print-color-adjust:exact;print-color-adjust:exact;}h1{margin:0 0 6px;font-size:22px;}h2{margin:22px 0 10px;font-size:15px;}table{border-collapse:collapse;width:100%;margin-top:8px;font-size:13px;}th,td{border:1px solid #D1D5DB;padding:8px 10px;text-align:left;}th{background:#F3F4F6;}</style></head><body><h1>${escapeHtml(course)}</h1><p>Fecha: ${escapeHtml(date)} · Módulo: ${escapeHtml(moduleLabel)} · Asimilación general: <strong>${escapeHtml(assimilation)}</strong> · Participación: <strong>${escapeHtml(participation)}</strong></p><h2>Errores frecuentes por concepto (gráfico)</h2>${barsHtml}<h2>Detalle por estudiante</h2><table><thead><tr><th>Estudiante</th><th>Estado</th><th>Acierto</th><th>Tiempo</th><th>Pistas</th></tr></thead><tbody>${students.map((s) => `<tr><td>${escapeHtml(s.name)}</td><td>${statusLabel(s.status)}</td><td>${s.score == null ? '—' : `${s.score}%`}</td><td>${s.time}</td><td>${s.hints}</td></tr>`).join('')}</tbody></table></body></html>`;
 }
 
+function buildBinaryPdf(title, lines) {
+  const safe = (txt) => String(txt || '').replace(/[()\\]/g, '\\$&').replace(/[^\x20-\x7E]/g, ' ');
+  const textOps = [
+    'BT',
+    '/F1 14 Tf',
+    '50 760 Td',
+    `(${safe(title)}) Tj`,
+    '/F1 10 Tf',
+    ...lines.map((line, i) => `0 ${i === 0 ? -24 : -16} Td (${safe(line)}) Tj`),
+    'ET'
+  ].join('\n');
+  const objs = [
+    '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+    '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+    '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj',
+    '4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
+    `5 0 obj << /Length ${textOps.length} >> stream\n${textOps}\nendstream endobj`
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  objs.forEach((o) => {
+    offsets.push(pdf.length);
+    pdf += `${o}\n`;
+  });
+  const xrefStart = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  offsets.slice(1).forEach((off) => {
+    pdf += `${String(off).padStart(10, '0')} 00000 n \n`;
+  });
+  pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+  return pdf;
+}
+
 document.querySelectorAll('[data-export]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const format = btn.dataset.export;
@@ -1110,55 +1143,40 @@ document.querySelectorAll('[data-export]').forEach((btn) => {
     const participation = document.getElementById('kpiParticipacion')?.textContent || '78%';
 
     if (format === 'excel') {
-      const csvRows = [
-        ['Curso', course],
-        ['Fecha', date],
-        ['Módulo', moduleLabel],
-        ['Participación', participation],
-        ['Asimilación general', assimilation],
-        [],
-        ['Estudiante', 'Estado', 'Acierto (%)', 'Correctas', 'Incorrectas', 'Pistas', 'Tiempo', 'Dificultades'],
-        ...students.map((s) => [
-          s.name,
-          statusLabel(s.status),
-          s.score == null ? '—' : `${s.score}%`,
-          s.correct,
-          s.incorrect,
-          s.hints,
-          s.time,
-          s.fails.join(' | ') || 'Ninguna'
-        ])
-      ];
-      const csvContent = `\uFEFF${csvRows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n')}`;
-      triggerReportDownload('Reporte_Preclase_POO.csv', csvContent, 'text/csv;charset=utf-8;');
+      const tableRows = students.map((s) => `
+        <tr>
+          <td>${escapeHtml(s.name)}</td>
+          <td>${escapeHtml(statusLabel(s.status))}</td>
+          <td>${s.score == null ? '—' : `${s.score}%`}</td>
+          <td>${s.correct}</td>
+          <td>${s.incorrect}</td>
+          <td>${s.hints}</td>
+          <td>${escapeHtml(s.time)}</td>
+          <td>${escapeHtml(s.fails.join(' | ') || 'Ninguna')}</td>
+        </tr>`).join('');
+      const excelHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+        <head><meta charset="UTF-8"></head>
+        <body>
+          <table>
+            <tr><th>Curso</th><td>${escapeHtml(course)}</td></tr>
+            <tr><th>Fecha</th><td>${escapeHtml(date)}</td></tr>
+            <tr><th>Módulo</th><td>${escapeHtml(moduleLabel)}</td></tr>
+            <tr><th>Participación</th><td>${escapeHtml(participation)}</td></tr>
+            <tr><th>Asimilación</th><td>${escapeHtml(assimilation)}</td></tr>
+            <tr><th>Estudiante</th><th>Estado</th><th>Acierto (%)</th><th>Correctas</th><th>Incorrectas</th><th>Pistas</th><th>Tiempo</th><th>Dificultades</th></tr>
+            ${tableRows}
+          </table>
+        </body></html>`;
+      triggerReportDownload('Reporte_Preclase_POO.xls', excelHtml, 'application/vnd.ms-excel;charset=utf-8;');
     } else {
-      const printableHtml = buildPrintablePdfHtml({
-        course,
-        date,
-        moduleLabel,
-        assimilation,
-        participation,
-        bars: moduleData[currentModuleKey]?.bars
-      });
-      let printed = false;
-      try {
-        if (typeof window.open === 'function') {
-          const printWin = window.open('', '_blank', 'width=900,height=700');
-          if (printWin) {
-            printWin.document.open();
-            printWin.document.write(printableHtml);
-            printWin.document.close();
-            printWin.focus();
-            if (typeof printWin.print === 'function') printWin.print();
-            printed = true;
-          }
-        }
-      } catch {
-        printed = false;
-      }
-      if (!printed) {
-        triggerReportDownload('Reporte_Preclase_POO_PDF.html', printableHtml, 'text/html;charset=utf-8;');
-      }
+      const pdfLines = [
+        `Curso: ${course} | Fecha: ${date}`,
+        `Modulo: ${moduleLabel} | Participacion: ${participation} | Asimilacion: ${assimilation}`,
+        ...students.slice(0, 12).map((s) => `${s.name} - ${statusLabel(s.status)} - ${s.score == null ? '-' : `${s.score}%`}`)
+      ];
+      const pdfBinary = buildBinaryPdf('NexIA - Reporte de Analitica Preclase', pdfLines);
+      triggerReportDownload('Reporte_Preclase_POO.pdf', pdfBinary, 'application/pdf');
     }
 
     try {
@@ -2425,16 +2443,17 @@ function registerSimulatedMediaClick() {
   showToast('Clic multimedia registrado en analítica.');
 }
 
-document.getElementById('previewMediaBtn')?.addEventListener('click', () => {
+function runMediaPreview({ silentInvalid = false } = {}) {
   const input = document.getElementById('mediaUrlInput');
   const errEl = document.getElementById('mediaUrlError');
   const preview = document.getElementById('mediaPreview');
   const frame = document.getElementById('mediaPreviewFrame');
-  const parsed = parseSupportedMediaUrl(input?.value);
+  const raw = input?.value || '';
+  const parsed = parseSupportedMediaUrl(raw);
 
   if (!parsed) {
     if (preview) preview.hidden = true;
-    if (errEl) {
+    if (errEl && !silentInvalid) {
       errEl.textContent = 'Enlace no válido o plataforma no soportada';
       errEl.hidden = false;
     }
@@ -2450,7 +2469,13 @@ document.getElementById('previewMediaBtn')?.addEventListener('click', () => {
   if (frame) frame.innerHTML = parsed.embedHtml;
   if (preview) preview.hidden = false;
   renderMediaClicks();
-  showToast(`Vista previa de ${parsed.label} lista.`);
+  if (!silentInvalid) showToast(`Vista previa de ${parsed.label} lista.`);
+}
+
+document.getElementById('previewMediaBtn')?.addEventListener('click', () => runMediaPreview({ silentInvalid: false }));
+document.getElementById('mediaUrlInput')?.addEventListener('input', () => runMediaPreview({ silentInvalid: true }));
+document.getElementById('mediaUrlInput')?.addEventListener('paste', () => {
+  setTimeout(() => runMediaPreview({ silentInvalid: true }), 0);
 });
 
 document.getElementById('simulateMediaClickBtn')?.addEventListener('click', registerSimulatedMediaClick);

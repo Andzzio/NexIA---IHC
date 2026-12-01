@@ -1951,6 +1951,23 @@
     return sessions;
   }
 
+  function isDuringClassSchedule(storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!store || typeof store.getItem !== 'function') return false;
+    if (store.getItem('nexia_class_in_session') === 'true') return true;
+    const lockObj = readStorageJson(store, 'nexia_preclase_lock', null);
+    return Boolean(lockObj && lockObj.isLocked);
+  }
+
+  function isPostclassUnlocked(storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!store || typeof store.getItem !== 'function') return true;
+    const flag = store.getItem('nexia_postclass_unlocked');
+    if (flag === 'false') return false;
+    if (flag === 'true') return true;
+    return true;
+  }
+
   return {
     LESSON_CONCEPTS,
     COURSES_CATALOG,
@@ -2004,6 +2021,8 @@
     checkVideoCheckpoint,
     evaluateSimulationDecision,
     computeCompetencyRadar,
-    scheduleSpacedRepetitionSessions
+    scheduleSpacedRepetitionSessions,
+    isDuringClassSchedule,
+    isPostclassUnlocked
   };
 }));
