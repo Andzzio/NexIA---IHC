@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20261129">
+  <link rel="stylesheet" href="css/styles.css?v=20261202">
 </head>
-<body>
+<body class="landing-body">
   <a href="#contenido-principal" class="skip-link">Saltar al contenido</a>
 
   <header class="site-header">
@@ -98,8 +98,14 @@
               NexIA conecta micromódulos preclase del estudiante con un panel docente de dudas, participación y dinámicas de nivelación.
             </p>
             <div class="hero-cta-row">
-              <a href="login.html?role=estudiante" class="hero-cta hero-cta--primary">Soy estudiante</a>
-              <a href="login.html?role=docente" class="hero-cta hero-cta--secondary">Soy docente</a>
+              <a href="login.html?role=estudiante" class="hero-cta hero-cta--primary">
+                <span>Soy estudiante</span>
+                <span class="hero-cta__arrow" aria-hidden="true">→</span>
+              </a>
+              <a href="login.html?role=docente" class="hero-cta hero-cta--secondary">
+                <span>Soy docente</span>
+                <span class="hero-cta__arrow" aria-hidden="true">↗</span>
+              </a>
             </div>
             <p class="hero-footnote">Una sola plataforma. Dos experiencias conectadas.</p>
           </div>
@@ -115,29 +121,48 @@
               </div>
 
               <div class="showcase-floating-pill">
-                <span aria-hidden="true">✓</span>
+                <span class="showcase-floating-pill__dot" aria-hidden="true">✓</span>
                 <span>Diagnóstico listo para clase</span>
               </div>
             </div>
 
             <div class="showcase-route-card">
-              <span class="pill-badge pill-badge--purple">PANEL DOCENTE</span>
+              <div class="route-card__top">
+                <span class="pill-badge pill-badge--purple">PANEL DOCENTE</span>
+                <span class="meta-chip meta-chip--live">En vivo</span>
+              </div>
               <h2 class="route-card__title">Temas con mayor duda</h2>
               <p class="route-card__subtitle">Participación 78% · Comprensión 64%</p>
 
               <div class="route-card__meta">
-                <span class="meta-chip">3 críticos</span>
-                <span class="meta-chip">En vivo</span>
+                <span class="meta-chip meta-chip--warn">3 temas críticos</span>
+                <span class="meta-chip">Semana 8 · POO</span>
               </div>
 
               <div class="route-card__modules">
                 <div class="module-item module-item--done">
                   <span class="module-item__check" aria-hidden="true">✓</span>
-                  <span>Herencia — 78% comprensión</span>
+                  <div class="module-item__content">
+                    <div class="module-item__row">
+                      <span>Herencia</span>
+                      <span class="module-item__score module-item__score--ok">78% comprensión</span>
+                    </div>
+                    <div class="module-item__bar" aria-hidden="true">
+                      <span class="module-item__fill module-item__fill--ok" style="width: 78%;"></span>
+                    </div>
+                  </div>
                 </div>
                 <div class="module-item module-item--next">
-                  <span class="module-item__num">!</span>
-                  <span>Polimorfismo — priorizar en clase</span>
+                  <span class="module-item__num" aria-hidden="true">!</span>
+                  <div class="module-item__content">
+                    <div class="module-item__row">
+                      <span>Polimorfismo</span>
+                      <span class="module-item__score module-item__score--priority">Priorizar en clase</span>
+                    </div>
+                    <div class="module-item__bar" aria-hidden="true">
+                      <span class="module-item__fill module-item__fill--priority" style="width: 42%;"></span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -148,13 +173,16 @@
 
     <section class="section-pathway" id="para-quien">
       <div class="container">
-        <h2 class="section-title">
-          Una plataforma.<br>
-          Dos roles que se refuerzan.
-        </h2>
+        <header class="section-header">
+          <p class="section-eyebrow">ROLES CONECTADOS</p>
+          <h2 class="section-title">
+            Una plataforma.<br>
+            Dos roles que se refuerzan.
+          </h2>
+        </header>
 
         <div class="pathway-grid">
-          <article class="pathway-card">
+          <article class="pathway-card pathway-card--student">
             <p class="pathway-card__from">Estudiante</p>
             <h3 class="pathway-card__to">
               <span class="pathway-card__arrow" aria-hidden="true">↳</span>
@@ -163,7 +191,7 @@
             <p class="pathway-card__result">Lee, practica y llega preparado</p>
           </article>
 
-          <article class="pathway-card">
+          <article class="pathway-card pathway-card--teacher">
             <p class="pathway-card__from">Docente</p>
             <h3 class="pathway-card__to">
               <span class="pathway-card__arrow" aria-hidden="true">↳</span>
@@ -172,7 +200,7 @@
             <p class="pathway-card__result">Ve dudas, participación y rezagos</p>
           </article>
 
-          <article class="pathway-card">
+          <article class="pathway-card pathway-card--session">
             <p class="pathway-card__from">Sesión presencial</p>
             <h3 class="pathway-card__to">
               <span class="pathway-card__arrow" aria-hidden="true">↳</span>
@@ -186,8 +214,11 @@
 
     <section class="section-steps" id="como-funciona">
       <div class="container">
-        <h2 class="section-title">Del material preclase al foco en aula.</h2>
-        <p class="section-subtitle">Tres pasos compartidos entre estudiante y docente.</p>
+        <header class="section-header">
+          <p class="section-eyebrow">FLUJO EN 3 PASOS</p>
+          <h2 class="section-title">Del material preclase al foco en aula.</h2>
+          <p class="section-subtitle">Tres pasos compartidos entre estudiante y docente.</p>
+        </header>
 
         <div class="steps-grid">
           <article class="step-card">
@@ -219,10 +250,13 @@
 
     <section class="section-features" id="funcionalidades">
       <div class="container">
-        <h2 class="section-title">
-          Lo que necesita cada rol.<br>
-          En la misma experiencia.
-        </h2>
+        <header class="section-header section-header--on-dark">
+          <p class="section-eyebrow section-eyebrow--on-dark">EXPERIENCIA POR ROL</p>
+          <h2 class="section-title">
+            Lo que necesita cada rol.<br>
+            En la misma experiencia.
+          </h2>
+        </header>
 
         <div class="features-grid">
           <article class="feature-card feature-card--purple">
@@ -319,6 +353,7 @@
       <div class="container">
         <div class="progress-grid">
           <div class="progress-left">
+            <p class="section-eyebrow">IMPACTO MEDIBLE</p>
             <h2 class="section-title">
               Visibilidad para el aula.<br>
               Claridad para el estudiante.
@@ -382,7 +417,10 @@
 
           <div class="progress-right">
             <div class="radar-card">
-              <h3 class="radar-card__title">Áreas cognitivas del grupo</h3>
+              <div class="radar-card__head">
+                <h3 class="radar-card__title">Áreas cognitivas del grupo</h3>
+                <p class="radar-card__sub">Comparación entre el umbral definido por el docente y el logro actual.</p>
+              </div>
 
               <div class="radar-legend">
                 <span class="radar-legend__item radar-legend__item--before">
@@ -396,29 +434,34 @@
               </div>
 
               <div class="radar-chart-container">
-                <svg class="radar-svg" viewBox="0 0 380 300" role="img" aria-labelledby="radarTitle radarDesc">
+                <svg class="radar-svg" viewBox="0 0 420 310" role="img" aria-labelledby="radarTitle radarDesc">
                   <title id="radarTitle">Áreas cognitivas del grupo en NexIA</title>
                   <desc id="radarDesc">Comparación entre mínimo docente y resultado actual del grupo por área cognitiva.</desc>
-                  <polygon points="190,45 299,124 257,252 123,252 81,124" fill="none" stroke="#EAECEF" stroke-width="1" />
-                  <polygon points="190,74 272,133 240,229 140,229 108,133" fill="none" stroke="#EAECEF" stroke-width="1" />
-                  <polygon points="190,103 244,142 224,206 156,206 136,142" fill="none" stroke="#EAECEF" stroke-width="1" />
-                  <polygon points="190,132 217,151 207,183 173,183 163,151" fill="none" stroke="#EAECEF" stroke-width="1" />
+                  <polygon points="210,48 319,127 277,255 143,255 101,127" fill="none" stroke="#E2E8F0" stroke-width="1" />
+                  <polygon points="210,77 292,136 260,232 160,232 128,136" fill="none" stroke="#E2E8F0" stroke-width="1" />
+                  <polygon points="210,106 264,145 244,209 176,209 156,145" fill="none" stroke="#E2E8F0" stroke-width="1" />
+                  <polygon points="210,135 237,154 227,186 193,186 183,154" fill="none" stroke="#E2E8F0" stroke-width="1" />
 
-                  <line x1="190" y1="160" x2="190" y2="45" stroke="#EAECEF" stroke-width="1" />
-                  <line x1="190" y1="160" x2="299" y2="124" stroke="#EAECEF" stroke-width="1" />
-                  <line x1="190" y1="160" x2="257" y2="252" stroke="#EAECEF" stroke-width="1" />
-                  <line x1="190" y1="160" x2="123" y2="252" stroke="#EAECEF" stroke-width="1" />
-                  <line x1="190" y1="160" x2="81" y2="124" stroke="#EAECEF" stroke-width="1" />
+                  <line x1="210" y1="163" x2="210" y2="48" stroke="#E2E8F0" stroke-width="1" />
+                  <line x1="210" y1="163" x2="319" y2="127" stroke="#E2E8F0" stroke-width="1" />
+                  <line x1="210" y1="163" x2="277" y2="255" stroke="#E2E8F0" stroke-width="1" />
+                  <line x1="210" y1="163" x2="143" y2="255" stroke="#E2E8F0" stroke-width="1" />
+                  <line x1="210" y1="163" x2="101" y2="127" stroke="#E2E8F0" stroke-width="1" />
 
-                  <polygon points="190,106 244,143 226,209 164,196 142,144" fill="rgba(163, 165, 247, 0.25)" stroke="#989AF5" stroke-width="1.8" stroke-dasharray="5 4" />
+                  <polygon points="210,109 264,146 246,212 184,199 162,147" fill="rgba(20, 184, 166, 0.14)" stroke="#14B8A6" stroke-width="2" stroke-dasharray="5 4" />
 
-                  <polygon points="190,68 281,130 245,235 132,240 105,132" fill="rgba(85, 88, 245, 0.20)" stroke="#5558F5" stroke-width="2.2" />
+                  <polygon points="210,71 301,133 265,238 152,243 125,135" fill="rgba(91, 95, 239, 0.20)" stroke="#5B5FEF" stroke-width="2.4" />
+                  <circle cx="210" cy="71" r="4" fill="#5B5FEF" stroke="#FFFFFF" stroke-width="1.5" />
+                  <circle cx="301" cy="133" r="4" fill="#5B5FEF" stroke="#FFFFFF" stroke-width="1.5" />
+                  <circle cx="265" cy="238" r="4" fill="#5B5FEF" stroke="#FFFFFF" stroke-width="1.5" />
+                  <circle cx="152" cy="243" r="4" fill="#5B5FEF" stroke="#FFFFFF" stroke-width="1.5" />
+                  <circle cx="125" cy="135" r="4" fill="#5B5FEF" stroke="#FFFFFF" stroke-width="1.5" />
 
-                  <text x="190" y="30" text-anchor="middle" class="radar-label">Comprender</text>
-                  <text x="315" y="130" text-anchor="start" class="radar-label">Aplicar</text>
-                  <text x="268" y="274" text-anchor="start" class="radar-label">Analizar</text>
-                  <text x="112" y="274" text-anchor="end" class="radar-label">Crear</text>
-                  <text x="65" y="130" text-anchor="end" class="radar-label">Evaluar</text>
+                  <text x="210" y="30" text-anchor="middle" class="radar-label">Comprender</text>
+                  <text x="332" y="132" text-anchor="start" class="radar-label">Aplicar</text>
+                  <text x="288" y="280" text-anchor="start" class="radar-label">Analizar</text>
+                  <text x="132" y="280" text-anchor="end" class="radar-label">Crear</text>
+                  <text x="88" y="132" text-anchor="end" class="radar-label">Evaluar</text>
                 </svg>
               </div>
             </div>
@@ -431,14 +474,21 @@
   <footer class="site-footer">
     <div class="container">
       <div class="footer-cta">
+        <p class="footer-cta__eyebrow">EMPIEZA HOY CON NEXIA</p>
         <h2 class="footer-cta__title">
           Estudiante o docente:<br>
           la clase empieza mejor preparada.
         </h2>
         <p class="footer-cta__subtitle">
-          Inicia sesión y elige tu experiencia. Docente demo: docente@gmail.com
+          Inicia sesión y elige tu experiencia conectada en segundos.
         </p>
-        <a href="login.html" class="hero-cta hero-cta--primary footer-cta__btn">Ir a iniciar sesión</a>
+        <div class="footer-cta__actions">
+          <a href="login.html" class="hero-cta footer-cta__btn">
+            <span>Ir a iniciar sesión</span>
+            <span class="hero-cta__arrow" aria-hidden="true">→</span>
+          </a>
+          <p class="footer-cta__demo">Docente demo: <strong>docente@gmail.com</strong></p>
+        </div>
       </div>
 
       <hr class="footer-divider">
