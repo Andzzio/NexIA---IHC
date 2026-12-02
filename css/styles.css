@@ -174,13 +174,27 @@ section[id] {
 }
 
 .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.site-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background-color: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(226, 232, 240, 0.85);
-  position: sticky;
-  top: 0;
-  z-index: 100;
+  z-index: -1;
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  body.is-menu-open {
+    overflow: hidden;
+  }
 }
 
 .header-inner {
@@ -241,12 +255,15 @@ section[id] {
   left: 0;
   right: 0;
   bottom: 0;
+  height: calc(100vh - 76px);
+  height: calc(100dvh - 76px);
   background-color: #FFFFFF;
   z-index: 99;
   padding: 28px 20px 36px;
   flex-direction: column;
   justify-content: space-between;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .mobile-drawer.is-open {
@@ -283,8 +300,10 @@ section[id] {
 }
 
 .mobile-drawer__link:hover,
-.mobile-drawer__link:active {
-  background-color: #F5F7FF;
+.mobile-drawer__link:active,
+.mobile-drawer__link.is-active,
+.mobile-drawer__link[aria-current="location"] {
+  background-color: #EEF2FF;
   color: var(--color-primary-dark);
 }
 
@@ -1866,10 +1885,16 @@ section[id] {
     transition: all 0.2s ease-in-out;
   }
 
-  .desktop-nav__link:hover,
-  .desktop-nav__link[aria-current="location"] {
+  .desktop-nav__link:hover {
     background-color: #F5F7FF;
     color: var(--color-primary-dark);
+  }
+
+  .desktop-nav__link.is-active,
+  .desktop-nav__link[aria-current="location"] {
+    background-color: #EEF2FF;
+    color: var(--color-primary-dark);
+    font-weight: 700;
   }
 
   .header-cta-desktop {
